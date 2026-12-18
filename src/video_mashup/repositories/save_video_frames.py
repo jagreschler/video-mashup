@@ -36,7 +36,7 @@ class SaveVideoFrames:
                     (video_id, frame.time, frame.fingerprint),
                 )
             connection.execute("COMMIT")
-        except sqlite3.Error:
+        except Exception:
             connection.execute("ROLLBACK")
             raise
 

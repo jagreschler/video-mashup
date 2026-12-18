@@ -14,24 +14,25 @@ class SampleVideoFrames:
         sample_fps: float,
     ) -> VideoFrames:
         capture = cv2.VideoCapture(path)
-        if capture.isOpened() is False:
+        try:
+            if capture.isOpened() is False:
+                raise RuntimeError(f"Could not open video: {relative_path}")
+            native_fps = float(capture.get(cv2.CAP_PROP_FPS))
+            frame_count = float(capture.get(cv2.CAP_PROP_FRAME_COUNT))
+            duration = self._duration(native_fps=native_fps, frame_count=frame_count)
+            frames = self._sample(
+                capture=capture,
+                native_fps=native_fps,
+                sample_fps=sample_fps,
+            )
+            return VideoFrames(
+                path=relative_path,
+                fps=native_fps,
+                duration=duration,
+                frames=tuple(frames),
+            )
+        finally:
             capture.release()
-            raise RuntimeError(f"Could not open video: {relative_path}")
-        native_fps = float(capture.get(cv2.CAP_PROP_FPS))
-        frame_count = float(capture.get(cv2.CAP_PROP_FRAME_COUNT))
-        duration = self._duration(native_fps=native_fps, frame_count=frame_count)
-        frames = self._sample(
-            capture=capture,
-            native_fps=native_fps,
-            sample_fps=sample_fps,
-        )
-        capture.release()
-        return VideoFrames(
-            path=relative_path,
-            fps=native_fps,
-            duration=duration,
-            frames=tuple(frames),
-        )
 
     def _duration(self, *, native_fps: float, frame_count: float) -> float:
         if native_fps <= 0:
