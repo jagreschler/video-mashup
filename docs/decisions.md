@@ -46,6 +46,16 @@ The HTML page embeds JPEG thumbnails as `data:image/jpeg;base64,...` so the file
 
 This snapshot is version `0.2.0`.
 
+## 2026-12-18 — Plan writes an editable mash-up project file
+
+`video-mashup plan` reads the same SQLite fingerprint database that `scan` writes. The default path stays `~/.video-mashup/fingerprints.sqlite3`. Optional positional names select scanned videos by exact path or filename. With no names, every scanned video that has frames is used. Planning needs at least two such videos.
+
+The planner opens on the video that takes part in the strongest cross-video match, starting `--min-shot` seconds before that cut when the timestamp allows it. Each later cut looks in the window from `--min-shot` to `--max-shot` after the current in time. A cut never returns to the same video. Distances at most `--max-distance` are `match` cuts. If none exist in the window, the lowest-distance cross-video cut is kept as a `fallback` cut. Ties prefer the less recently used video, then path and timestamp order.
+
+The plan stops when the shots reach `--target-length`, trimming the last shot, or when no further valid cut exists. `--min-shot` must be at least 1.0. `--max-shot` must be at least `--min-shot`. `--target-length` must be greater than 0. The default output is `mashup.json`, written with indent 2 so a person can edit it. Filmora XML export is left for a later change.
+
+This snapshot is version `0.3.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

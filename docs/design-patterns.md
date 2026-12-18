@@ -12,6 +12,8 @@ A command does one job. The class name is a verb, and the method is `call`. Call
 - `RankCandidates` reads stored fingerprints, ranks match-cut pairs, and writes the HTML report. File: `src/video_mashup/commands/rank_candidates.py`.
 - `ReadFrameThumbnail` extracts one frame, resizes it, and returns a JPEG data URI. File: `src/video_mashup/commands/read_frame_thumbnail.py`.
 - `WriteCandidatesReport` writes the HTML file, creating parent folders when needed. File: `src/video_mashup/commands/write_candidates_report.py`.
+- `PlanMashup` reads stored fingerprints, builds a shot sequence, and writes the JSON project. File: `src/video_mashup/commands/plan_mashup.py`.
+- `WriteProjectFile` writes the pretty-printed mash-up JSON, creating parent folders when needed. File: `src/video_mashup/commands/write_project_file.py`.
 
 ## Query
 
@@ -25,6 +27,11 @@ A query answers a question and leaves the files alone.
 - `DeduplicateMatchCuts` keeps one match when nearby frames fall within 2.0 seconds. File: `src/video_mashup/queries/deduplicate_match_cuts.py`.
 - `RankCandidatePairs` sorts pairs and keeps the top `--top-pairs`. File: `src/video_mashup/queries/rank_candidate_pairs.py`.
 - `FormatTimestamp` writes a sample time as `M:SS.ss`. File: `src/video_mashup/queries/format_timestamp.py`.
+- `FindPlanVideos` returns the scanned videos named on the command line, or every video with frames. File: `src/video_mashup/queries/find_plan_videos.py`.
+- `FindOpeningShot` picks the first video and in time from the strongest cross-video match. File: `src/video_mashup/queries/find_opening_shot.py`.
+- `FindNextCut` picks the next match or fallback cut inside the shot window. File: `src/video_mashup/queries/find_next_cut.py`.
+- `BuildMashupShots` walks those cuts until the target length or no further cut. File: `src/video_mashup/queries/build_mashup_shots.py`.
+- `GroupStoredFrames` groups stored frames by video id. File: `src/video_mashup/queries/group_stored_frames.py`.
 
 ## Value object
 
@@ -38,6 +45,10 @@ A value object is a small frozen record passed from one command to another. It h
 - `MatchCut` holds one matching frame pair and its Hamming distance. File: `src/video_mashup/value_objects/match_cut.py`.
 - `CandidatePair` holds two video paths, the distinct cuts, and the distance stats. File: `src/video_mashup/value_objects/candidate_pair.py`.
 - `CandidatesResult` holds the video count, max distance, ranked pairs, and report path. File: `src/video_mashup/value_objects/candidates_result.py`.
+- `ShotTransition` holds one cut type, distance, and the two timestamps. File: `src/video_mashup/value_objects/shot_transition.py`.
+- `MashupShot` holds one planned shot and its optional outgoing cut. File: `src/video_mashup/value_objects/mashup_shot.py`.
+- `MashupPlan` holds the plan settings, shots, total duration, and output path. File: `src/video_mashup/value_objects/mashup_plan.py`.
+- `PlannedCut` holds the next video and the cut timestamps chosen for one shot. File: `src/video_mashup/value_objects/planned_cut.py`.
 
 ## Repository
 
@@ -50,10 +61,11 @@ A repository reads and writes the SQLite fingerprint database. Other code asks t
 
 An entry point is the command-line program. It reads the arguments and calls the command that does the work.
 
-- `cli.py` builds the parser and dispatches `scan` and `candidates`. File: `src/video_mashup/entry_points/cli.py`.
+- `cli.py` builds the parser and dispatches `scan`, `candidates`, and `plan`. File: `src/video_mashup/entry_points/cli.py`.
 - `scan_subcommand.py` checks the folder and `--fps`, then calls `ScanVideos`. File: `src/video_mashup/entry_points/scan_subcommand.py`.
 - `candidates_subcommand.py` checks the database and flags, then calls `RankCandidates`. File: `src/video_mashup/entry_points/candidates_subcommand.py`.
 - `candidates_summary.py` prints the ranked plain-text summary. File: `src/video_mashup/entry_points/candidates_summary.py`.
+- `plan_subcommand.py` checks the database and flags, then calls `PlanMashup`. File: `src/video_mashup/entry_points/plan_subcommand.py`.
 
 ## Presenter
 

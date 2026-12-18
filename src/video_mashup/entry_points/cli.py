@@ -2,6 +2,7 @@ import argparse
 from importlib.metadata import version
 
 from video_mashup.entry_points.candidates_subcommand import candidates_subcommand
+from video_mashup.entry_points.plan_subcommand import plan_subcommand
 from video_mashup.entry_points.scan_subcommand import scan_subcommand
 
 
@@ -26,13 +27,24 @@ def main(argv: list[str] | None = None) -> None:
             open_browser=arguments.no_open is False,
         )
         return
+    if arguments.command == "plan":
+        plan_subcommand(
+            video_names=tuple(arguments.videos),
+            db_path=arguments.db,
+            output_path=arguments.output,
+            target_length=arguments.target_length,
+            min_shot=arguments.min_shot,
+            max_shot=arguments.max_shot,
+            max_distance=arguments.max_distance,
+        )
+        return
     parser.print_help()
 
 
 def build_parser(*, package_version: str) -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="video-mashup",
-        description="Scan videos and rank match-cut candidates.",
+        description="Scan videos, rank match-cut candidates, and plan a mash-up.",
     )
     parser.add_argument(
         "--version",
@@ -57,6 +69,17 @@ def build_parser(*, package_version: str) -> argparse.ArgumentParser:
     candidates.add_argument("--top-cuts", type=int, default=6)
     candidates.add_argument("--report", default=None)
     candidates.add_argument("--no-open", action="store_true")
+    plan = subcommands.add_parser(
+        "plan",
+        help="Build a match-cut mash-up plan and write a JSON project file.",
+    )
+    plan.add_argument("videos", nargs="*")
+    plan.add_argument("--db", default=None)
+    plan.add_argument("--output", default="mashup.json")
+    plan.add_argument("--target-length", type=float, default=30.0)
+    plan.add_argument("--min-shot", type=float, default=2.0)
+    plan.add_argument("--max-shot", type=float, default=5.0)
+    plan.add_argument("--max-distance", type=int, default=10)
     return parser
 
 

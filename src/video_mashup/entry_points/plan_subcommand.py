@@ -1,0 +1,72 @@
+import sys
+from pathlib import Path
+
+from video_mashup.commands.plan_mashup import PlanMashup
+from video_mashup.queries.default_db_path import DefaultDbPath
+from video_mashup.value_objects.mashup_plan import MashupPlan
+
+
+def plan_subcommand(
+    *,
+    video_names: tuple[str, ...],
+    db_path: str | None,
+    output_path: str,
+    target_length: float,
+    min_shot: float,
+    max_shot: float,
+    max_distance: int,
+) -> None:
+    chosen_db = db_path
+    if chosen_db is None:
+        default_db = DefaultDbPath()
+        chosen_db = default_db.call()
+    database = Path(chosen_db).expanduser()
+    if database.is_file() is False:
+        print(f"Database not found: {chosen_db}", file=sys.stderr)
+        raise SystemExit(1)
+    if target_length <= 0:
+        print("--target-length must be greater than 0", file=sys.stderr)
+        raise SystemExit(1)
+    if min_shot < 1.0:
+        print("--min-shot must be at least 1.0", file=sys.stderr)
+        raise SystemExit(1)
+    if max_shot < min_shot:
+        print("--max-shot must be greater than or equal to --min-shot", file=sys.stderr)
+        raise SystemExit(1)
+    if max_distance < 0 or max_distance > 64:
+        print("--max-distance must be between 0 and 64", file=sys.stderr)
+        raise SystemExit(1)
+    planner = PlanMashup()
+    try:
+        plan = planner.call(
+            db_path=str(database),
+            output_path=output_path,
+            video_names=video_names,
+            target_length=target_length,
+            min_shot=min_shot,
+            max_shot=max_shot,
+            max_distance=max_distance,
+        )
+    except (RuntimeError, OSError) as error:
+        print(str(error), file=sys.stderr)
+        raise SystemExit(1)
+    print(_summary(plan=plan))
+
+
+def _summary(*, plan: MashupPlan) -> str:
+    match_count = 0
+    fallback_count = 0
+    for shot in plan.shots:
+        transition = shot.transition_out
+        if transition is None:
+            continue
+        if transition.type == "match":
+            match_count = match_count + 1
+        if transition.type == "fallback":
+            fallback_count = fallback_count + 1
+    shot_count = len(plan.shots)
+    return (
+        f"{shot_count} shots, {plan.total_duration_seconds:.3f} seconds, "
+        f"{match_count} match cuts, {fallback_count} fallback cuts\n"
+        f"Saved {plan.output_path}"
+    )
