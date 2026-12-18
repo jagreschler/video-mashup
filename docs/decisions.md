@@ -82,6 +82,16 @@ This snapshot is version `0.5.0`.
 
 This snapshot is version `0.6.0`.
 
+## 2026-12-18 — Prune removes cached videos whose files are gone
+
+`video-mashup prune [FOLDER]` deletes stored videos whose files are no longer on disk, and the frames that belong to them. `--db` uses the same default as `scan`. A missing database prints a short message on stderr and exits 1.
+
+When `FOLDER` is given, it is expanded and resolved. If that path is not an existing directory, prune exits 1 and leaves the database alone, so an unmounted drive or a typo cannot wipe valid entries. Scope uses `Path(video.path).resolve().is_relative_to(folder)`. With no folder, every stored video is in scope.
+
+`FindMissingVideos` returns the in-scope videos whose files are missing. `DeleteVideos` counts those frames, then deletes the video ids in one transaction. `PRAGMA foreign_keys = ON` and `ON DELETE CASCADE` remove the frames. Running prune again removes 0 and leaves the remaining videos and frames as they are.
+
+This snapshot is version `0.7.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

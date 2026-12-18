@@ -4,6 +4,7 @@ from importlib.metadata import version
 from video_mashup.entry_points.candidates_subcommand import candidates_subcommand
 from video_mashup.entry_points.export_subcommand import export_subcommand
 from video_mashup.entry_points.plan_subcommand import plan_subcommand
+from video_mashup.entry_points.prune_subcommand import prune_subcommand
 from video_mashup.entry_points.scan_subcommand import scan_subcommand
 
 
@@ -47,6 +48,12 @@ def main(argv: list[str] | None = None) -> None:
             output_path=arguments.output,
             fps=arguments.fps,
             name=arguments.name,
+        )
+        return
+    if arguments.command == "prune":
+        prune_subcommand(
+            folder=arguments.folder,
+            db_path=arguments.db,
         )
         return
     parser.print_help()
@@ -101,6 +108,12 @@ def build_parser(*, package_version: str) -> argparse.ArgumentParser:
     export.add_argument("--output", default=None)
     export.add_argument("--fps", type=int, default=30)
     export.add_argument("--name", default=None)
+    prune = subcommands.add_parser(
+        "prune",
+        help="Remove cached videos whose files are no longer on disk.",
+    )
+    prune.add_argument("folder", nargs="?", default=None)
+    prune.add_argument("--db", default=None)
     return parser
 
 

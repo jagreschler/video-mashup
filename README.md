@@ -1,6 +1,6 @@
 # video-mashup
 
-`video-mashup` scans a folder of videos, samples frames, and stores perceptual fingerprints in a SQLite database. It can then rank which video pairs share match-cut frames and write an HTML preview of those moments. It can also plan a match-cut mash-up and write an editable JSON project file. Export turns that project into a Final Cut Pro 7 XML timeline that Wondershare Filmora imports via File → Import Media → Import Timeline XML. Scanning, ranking, planning, and export do not use AI tokens.
+`video-mashup` scans a folder of videos, samples frames, and stores perceptual fingerprints in a SQLite database. It can then rank which video pairs share match-cut frames and write an HTML preview of those moments. It can also plan a match-cut mash-up and write an editable JSON project file. Export turns that project into a Final Cut Pro 7 XML timeline that Wondershare Filmora imports via File → Import Media → Import Timeline XML. Prune removes cached videos whose files are gone. Scanning, ranking, planning, export, and prune do not use AI tokens.
 
 ## Install or update
 
@@ -30,6 +30,8 @@ pytest
 `video-mashup plan [VIDEOS...]` builds a match-cut mash-up sequence and writes a JSON project file. If no videos are named, it uses every scanned video in the database.
 
 `video-mashup export [PROJECT]` reads a mash-up JSON project and writes a Final Cut Pro 7 XML timeline. The default project is `mashup.json`.
+
+`video-mashup prune [FOLDER]` removes cached videos, and their stored frames, whose files are no longer on disk. If `FOLDER` is given, only missing videos under that folder are removed.
 
 ## Options
 
