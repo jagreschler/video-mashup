@@ -12,7 +12,7 @@ def main(argv: list[str] | None = None) -> None:
         scan_subcommand(
             folder=arguments.folder,
             fps=arguments.fps,
-            output=arguments.output,
+            db_path=arguments.db,
         )
         return
     parser.print_help()
@@ -31,11 +31,11 @@ def build_parser(*, package_version: str) -> argparse.ArgumentParser:
     subcommands = parser.add_subparsers(dest="command", required=False)
     scan = subcommands.add_parser(
         "scan",
-        help="Sample frames from videos in a folder and write frames.json.",
+        help="Sample frames from videos in a folder and store fingerprints.",
     )
     scan.add_argument("folder")
     scan.add_argument("--fps", type=float, default=2.0)
-    scan.add_argument("--output", default="frames.json")
+    scan.add_argument("--db", default=None)
     return parser
 
 

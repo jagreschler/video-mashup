@@ -1,0 +1,12 @@
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class CachedVideo:
+    id: int
+    path: str
+    file_size: int
+    mtime_ns: int
+    fps: float
+    duration: float
+    sample_fps: float

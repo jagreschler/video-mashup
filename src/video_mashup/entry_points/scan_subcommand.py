@@ -2,10 +2,11 @@ import sys
 from pathlib import Path
 
 from video_mashup.commands.scan_videos import ScanVideos
-from video_mashup.value_objects.frame_index import FrameIndex
+from video_mashup.queries.default_db_path import DefaultDbPath
+from video_mashup.value_objects.scan_result import ScanResult
 
 
-def scan_subcommand(*, folder: str, fps: float, output: str) -> None:
+def scan_subcommand(*, folder: str, fps: float, db_path: str | None) -> None:
     folder_path = Path(folder)
     if folder_path.is_dir() is False:
         print(f"Folder not found: {folder}", file=sys.stderr)
@@ -13,25 +14,29 @@ def scan_subcommand(*, folder: str, fps: float, output: str) -> None:
     if fps <= 0:
         print("--fps must be greater than 0", file=sys.stderr)
         raise SystemExit(1)
+    chosen_db = db_path
+    if chosen_db is None:
+        default_db = DefaultDbPath()
+        chosen_db = default_db.call()
     scanner = ScanVideos()
     try:
-        index = scanner.call(folder=folder, sample_fps=fps, output=output)
-    except RuntimeError as error:
+        result = scanner.call(folder=folder, sample_fps=fps, db_path=chosen_db)
+    except (RuntimeError, OSError) as error:
         print(str(error), file=sys.stderr)
         raise SystemExit(1)
-    summary = _summary(index=index, output=output)
+    summary = _summary(result=result)
     print(summary)
 
 
-def _summary(*, index: FrameIndex, output: str) -> str:
-    video_count = len(index.videos)
-    frame_count = 0
-    for video in index.videos:
-        frame_count = frame_count + len(video.frames)
+def _summary(*, result: ScanResult) -> str:
     video_word = "videos"
-    if video_count == 1:
+    if result.scanned == 1:
         video_word = "video"
     frame_word = "frames"
-    if frame_count == 1:
+    if result.frames_stored == 1:
         frame_word = "frame"
-    return f"Scanned {video_count} {video_word}, {frame_count} {frame_word} -> {output}"
+    return (
+        f"Scanned {result.scanned} {video_word}, "
+        f"{result.cached} cached, "
+        f"{result.frames_stored} {frame_word} stored -> {result.db_path}"
+    )
