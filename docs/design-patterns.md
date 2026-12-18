@@ -9,6 +9,9 @@ A command does one job. The class name is a verb, and the method is `call`. Call
 - `ComputeFrameHash` hashes one frame. File: `src/video_mashup/commands/compute_frame_hash.py`.
 - `SampleVideoFrames` reads one video and fingerprints the sampled frames. File: `src/video_mashup/commands/sample_video_frames.py`.
 - `ScanVideos` finds videos, samples new or changed ones, and stores fingerprints. File: `src/video_mashup/commands/scan_videos.py`.
+- `RankCandidates` reads stored fingerprints, ranks match-cut pairs, and writes the HTML report. File: `src/video_mashup/commands/rank_candidates.py`.
+- `ReadFrameThumbnail` extracts one frame, resizes it, and returns a JPEG data URI. File: `src/video_mashup/commands/read_frame_thumbnail.py`.
+- `WriteCandidatesReport` writes the HTML file, creating parent folders when needed. File: `src/video_mashup/commands/write_candidates_report.py`.
 
 ## Query
 
@@ -16,6 +19,12 @@ A query answers a question and leaves the files alone.
 
 - `FindVideoFiles` returns the relative paths of videos under a folder. File: `src/video_mashup/queries/find_video_files.py`.
 - `DefaultDbPath` returns `~/.video-mashup/fingerprints.sqlite3`. File: `src/video_mashup/queries/default_db_path.py`.
+- `DefaultReportPath` returns `~/.video-mashup/candidates.html`. File: `src/video_mashup/queries/default_report_path.py`.
+- `HammingDistance` returns the bit count between two 64-bit hex fingerprints. File: `src/video_mashup/queries/hamming_distance.py`.
+- `FindMatchCuts` compares frames from different videos and builds candidate pairs. File: `src/video_mashup/queries/find_match_cuts.py`.
+- `DeduplicateMatchCuts` keeps one match when nearby frames fall within 2.0 seconds. File: `src/video_mashup/queries/deduplicate_match_cuts.py`.
+- `RankCandidatePairs` sorts pairs and keeps the top `--top-pairs`. File: `src/video_mashup/queries/rank_candidate_pairs.py`.
+- `FormatTimestamp` writes a sample time as `M:SS.ss`. File: `src/video_mashup/queries/format_timestamp.py`.
 
 ## Value object
 
@@ -25,17 +34,30 @@ A value object is a small frozen record passed from one command to another. It h
 - `VideoFrames` holds one video's path, frame rate, duration, and sampled fingerprints. File: `src/video_mashup/value_objects/video_frames.py`.
 - `CachedVideo` holds one stored video row. File: `src/video_mashup/value_objects/cached_video.py`.
 - `ScanResult` holds how many videos were scanned or cached, the frame count, and the database path. File: `src/video_mashup/value_objects/scan_result.py`.
+- `StoredFrame` holds one stored video id, sample time, and fingerprint. File: `src/video_mashup/value_objects/stored_frame.py`.
+- `MatchCut` holds one matching frame pair and its Hamming distance. File: `src/video_mashup/value_objects/match_cut.py`.
+- `CandidatePair` holds two video paths, the distinct cuts, and the distance stats. File: `src/video_mashup/value_objects/candidate_pair.py`.
+- `CandidatesResult` holds the video count, max distance, ranked pairs, and report path. File: `src/video_mashup/value_objects/candidates_result.py`.
 
 ## Repository
 
 A repository reads and writes the SQLite fingerprint database. Other code asks the repository instead of opening the database itself.
 
-- `FingerprintStore` opens one connection for a scan, creates the `videos` and `frames` tables, and looks up a stored video. File: `src/video_mashup/repositories/fingerprint_store.py`.
+- `FingerprintStore` opens one connection, creates the `videos` and `frames` tables, looks up a stored video, and lists videos and frames. File: `src/video_mashup/repositories/fingerprint_store.py`.
 - `SaveVideoFrames` upserts one video and replaces that video's frames in a transaction. File: `src/video_mashup/repositories/save_video_frames.py`.
 
 ## Entry point
 
 An entry point is the command-line program. It reads the arguments and calls the command that does the work.
 
-- `cli.py` builds the parser and dispatches `scan`. File: `src/video_mashup/entry_points/cli.py`.
+- `cli.py` builds the parser and dispatches `scan` and `candidates`. File: `src/video_mashup/entry_points/cli.py`.
 - `scan_subcommand.py` checks the folder and `--fps`, then calls `ScanVideos`. File: `src/video_mashup/entry_points/scan_subcommand.py`.
+- `candidates_subcommand.py` checks the database and flags, then calls `RankCandidates`. File: `src/video_mashup/entry_points/candidates_subcommand.py`.
+- `candidates_summary.py` prints the ranked plain-text summary. File: `src/video_mashup/entry_points/candidates_summary.py`.
+
+## Presenter
+
+A presenter turns a result into text or HTML. It does not read the database.
+
+- `RenderCandidatesReport` builds the self-contained HTML page. File: `src/video_mashup/presenters/render_candidates_report.py`.
+- `RenderCutCard` builds one side-by-side cut, including a missing-video placeholder. File: `src/video_mashup/presenters/render_cut_card.py`.

@@ -2,6 +2,7 @@ import sqlite3
 from pathlib import Path
 
 from video_mashup.value_objects.cached_video import CachedVideo
+from video_mashup.value_objects.stored_frame import StoredFrame
 
 _VIDEOS = """
 CREATE TABLE IF NOT EXISTS videos (
@@ -75,6 +76,50 @@ class FingerprintStore:
             duration=row[5],
             sample_fps=row[6],
         )
+
+    def list_videos(self) -> tuple[CachedVideo, ...]:
+        connection = self.connection()
+        rows = connection.execute(
+            """
+            SELECT id, path, file_size, mtime_ns, fps, duration, sample_fps
+            FROM videos
+            ORDER BY id
+            """,
+        ).fetchall()
+        videos: list[CachedVideo] = []
+        for row in rows:
+            videos.append(
+                CachedVideo(
+                    id=row[0],
+                    path=row[1],
+                    file_size=row[2],
+                    mtime_ns=row[3],
+                    fps=row[4],
+                    duration=row[5],
+                    sample_fps=row[6],
+                ),
+            )
+        return tuple(videos)
+
+    def list_frames(self) -> tuple[StoredFrame, ...]:
+        connection = self.connection()
+        rows = connection.execute(
+            """
+            SELECT video_id, time, fingerprint
+            FROM frames
+            ORDER BY video_id, time, id
+            """,
+        ).fetchall()
+        frames: list[StoredFrame] = []
+        for row in rows:
+            frames.append(
+                StoredFrame(
+                    video_id=row[0],
+                    time=row[1],
+                    fingerprint=row[2],
+                ),
+            )
+        return tuple(frames)
 
     def frame_count_for(self, *, paths: tuple[str, ...]) -> int:
         if len(paths) == 0:

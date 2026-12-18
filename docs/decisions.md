@@ -34,6 +34,18 @@ The summary prints how many videos were scanned, how many were cached, how many 
 
 A missing folder, or `--fps` of 0 or less, prints a short message on stderr and exits 1.
 
+## 2026-12-18 — Candidates ranks match-cut pairs and writes an HTML preview
+
+`video-mashup candidates` reads the fingerprint database and ranks which video pairs are the best mash-up candidates. It compares frames only from different videos, with the lower video id first. Hamming distance is the bit count of the XOR of two 64-bit fingerprints. A pair of frames is a match cut when that distance is at most `--max-distance`. The default is 10.
+
+Nearby matches in the same video pair collapse into one distinct cut. Matches sort by distance, then the two timestamps. A later match is dropped when both of its timestamps sit within 2.0 seconds of a kept match. One long matching shot then counts as one cut, not a stack of adjacent frames.
+
+Pairs rank by the most distinct cuts, then the lowest best distance, then the lowest average distance, then the two paths. `--top-pairs` keeps the top of that list. The command prints a plain ranked summary and writes a self-contained HTML page. The default report path is `~/.video-mashup/candidates.html`. `--no-open` skips the browser. A missing database, a `--max-distance` outside 0–64, or a `--top-pairs` or `--top-cuts` of 0 or less prints a short message on stderr and exits 1.
+
+The HTML page embeds JPEG thumbnails as `data:image/jpeg;base64,...` so the file stands alone. Each thumbnail is at most 320 pixels wide. A video that has moved or been deleted shows a "Video file not found" card, and the rest of the report still renders. Paths and names are HTML-escaped. Running the command again overwrites the same report file.
+
+This snapshot is version `0.2.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.
