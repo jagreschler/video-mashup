@@ -2,6 +2,7 @@ import argparse
 from importlib.metadata import version
 
 from video_mashup.entry_points.candidates_subcommand import candidates_subcommand
+from video_mashup.entry_points.export_subcommand import export_subcommand
 from video_mashup.entry_points.plan_subcommand import plan_subcommand
 from video_mashup.entry_points.scan_subcommand import scan_subcommand
 
@@ -38,13 +39,21 @@ def main(argv: list[str] | None = None) -> None:
             max_distance=arguments.max_distance,
         )
         return
+    if arguments.command == "export":
+        export_subcommand(
+            project_path=arguments.project,
+            output_path=arguments.output,
+            fps=arguments.fps,
+            name=arguments.name,
+        )
+        return
     parser.print_help()
 
 
 def build_parser(*, package_version: str) -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="video-mashup",
-        description="Scan videos, rank match-cut candidates, and plan a mash-up.",
+        description="Scan videos, plan a mash-up, and export a Filmora timeline.",
     )
     parser.add_argument(
         "--version",
@@ -80,6 +89,14 @@ def build_parser(*, package_version: str) -> argparse.ArgumentParser:
     plan.add_argument("--min-shot", type=float, default=2.0)
     plan.add_argument("--max-shot", type=float, default=5.0)
     plan.add_argument("--max-distance", type=int, default=10)
+    export = subcommands.add_parser(
+        "export",
+        help="Write a Final Cut Pro 7 XML timeline from a mash-up project.",
+    )
+    export.add_argument("project", nargs="?", default=None)
+    export.add_argument("--output", default=None)
+    export.add_argument("--fps", type=int, default=30)
+    export.add_argument("--name", default=None)
     return parser
 
 
