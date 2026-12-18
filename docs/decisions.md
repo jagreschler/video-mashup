@@ -56,6 +56,14 @@ The plan stops when the shots reach `--target-length`, trimming the last shot, o
 
 This snapshot is version `0.3.0`.
 
+## 2026-12-18 — Frame matching uses NumPy XOR and a popcount table
+
+`candidates` and `plan` compare tens of thousands of 64-bit fingerprints. Parsing each hex string inside the inner loop made that take minutes. Each query now parses a video's fingerprints to `uint64` once.
+
+`HammingMatrix` XORs two `uint64` arrays and counts bits with a 65,536-entry `uint8` lookup table, four 16-bit lookups per hash. Rows are compared in blocks of 128 so the temporary matrix stays small. `FindMatchCuts`, `FindOpeningShot`, and `FindNextCut` keep the same matches, distances, and tie-breaking as the scalar loop. `HammingDistance` remains for single-pair checks.
+
+This snapshot is version `0.4.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

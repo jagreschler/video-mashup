@@ -1,5 +1,9 @@
+import numpy as np
+
 from video_mashup.queries.deduplicate_match_cuts import DeduplicateMatchCuts
-from video_mashup.queries.hamming_distance import HammingDistance
+from video_mashup.queries.group_stored_frames import GroupStoredFrames
+from video_mashup.queries.hamming_matrix import HammingMatrix
+from video_mashup.queries.parse_fingerprint_hashes import ParseFingerprintHashes
 from video_mashup.value_objects.cached_video import CachedVideo
 from video_mashup.value_objects.candidate_pair import CandidatePair
 from video_mashup.value_objects.match_cut import MatchCut
@@ -14,7 +18,9 @@ class FindMatchCuts:
         frames: tuple[StoredFrame, ...],
         max_distance: int,
     ) -> tuple[CandidatePair, ...]:
-        frames_by_video = self._group_frames(frames=frames)
+        grouper = GroupStoredFrames()
+        frames_by_video = grouper.call(frames=frames)
+        hashes_by_video = self._hashes(frames_by_video=frames_by_video)
         pairs: list[CandidatePair] = []
         for index, video_a in enumerate(videos):
             for video_b in videos[index + 1 :]:
@@ -22,6 +28,7 @@ class FindMatchCuts:
                     video_a=video_a,
                     video_b=video_b,
                     frames_by_video=frames_by_video,
+                    hashes_by_video=hashes_by_video,
                     max_distance=max_distance,
                 )
                 if pair is None:
@@ -29,19 +36,16 @@ class FindMatchCuts:
                 pairs.append(pair)
         return tuple(pairs)
 
-    def _group_frames(
+    def _hashes(
         self,
         *,
-        frames: tuple[StoredFrame, ...],
-    ) -> dict[int, list[StoredFrame]]:
-        grouped: dict[int, list[StoredFrame]] = {}
-        for frame in frames:
-            bucket = grouped.get(frame.video_id)
-            if bucket is None:
-                grouped[frame.video_id] = [frame]
-            else:
-                bucket.append(frame)
-        return grouped
+        frames_by_video: dict[int, list[StoredFrame]],
+    ) -> dict[int, np.ndarray]:
+        parser = ParseFingerprintHashes()
+        hashes: dict[int, np.ndarray] = {}
+        for video_id, frames in frames_by_video.items():
+            hashes[video_id] = parser.call(frames=frames)
+        return hashes
 
     def _pair(
         self,
@@ -49,6 +53,7 @@ class FindMatchCuts:
         video_a: CachedVideo,
         video_b: CachedVideo,
         frames_by_video: dict[int, list[StoredFrame]],
+        hashes_by_video: dict[int, np.ndarray],
         max_distance: int,
     ) -> CandidatePair | None:
         frames_a = frames_by_video.get(video_a.id, [])
@@ -58,6 +63,8 @@ class FindMatchCuts:
             video_b=video_b,
             frames_a=frames_a,
             frames_b=frames_b,
+            hashes_a=hashes_by_video.get(video_a.id),
+            hashes_b=hashes_by_video.get(video_b.id),
             max_distance=max_distance,
         )
         if len(raw) == 0:
@@ -86,25 +93,30 @@ class FindMatchCuts:
         video_b: CachedVideo,
         frames_a: list[StoredFrame],
         frames_b: list[StoredFrame],
+        hashes_a: np.ndarray | None,
+        hashes_b: np.ndarray | None,
         max_distance: int,
     ) -> list[MatchCut]:
-        hasher = HammingDistance()
         cuts: list[MatchCut] = []
-        for frame_a in frames_a:
-            for frame_b in frames_b:
-                distance = hasher.call(
-                    left=frame_a.fingerprint,
-                    right=frame_b.fingerprint,
-                )
-                if distance > max_distance:
-                    continue
-                cuts.append(
-                    MatchCut(
-                        path_a=video_a.path,
-                        path_b=video_b.path,
-                        time_a=frame_a.time,
-                        time_b=frame_b.time,
-                        distance=distance,
-                    ),
-                )
+        if hashes_a is None or hashes_b is None:
+            return cuts
+        if len(frames_a) == 0 or len(frames_b) == 0:
+            return cuts
+        matrix = HammingMatrix()
+        distances = matrix.call(left=hashes_a, right=hashes_b)
+        hits = np.argwhere(distances <= max_distance)
+        for hit in hits:
+            row = int(hit[0])
+            col = int(hit[1])
+            frame_a = frames_a[row]
+            frame_b = frames_b[col]
+            cuts.append(
+                MatchCut(
+                    path_a=video_a.path,
+                    path_b=video_b.path,
+                    time_a=frame_a.time,
+                    time_b=frame_b.time,
+                    distance=int(distances[row, col]),
+                ),
+            )
         return cuts

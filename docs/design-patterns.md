@@ -23,6 +23,8 @@ A query answers a question and leaves the files alone.
 - `DefaultDbPath` returns `~/.video-mashup/fingerprints.sqlite3`. File: `src/video_mashup/queries/default_db_path.py`.
 - `DefaultReportPath` returns `~/.video-mashup/candidates.html`. File: `src/video_mashup/queries/default_report_path.py`.
 - `HammingDistance` returns the bit count between two 64-bit hex fingerprints. File: `src/video_mashup/queries/hamming_distance.py`.
+- `HammingMatrix` returns the Hamming distances between two arrays of 64-bit fingerprints. File: `src/video_mashup/queries/hamming_matrix.py`.
+- `ParseFingerprintHashes` turns stored hex fingerprints into a `uint64` array. File: `src/video_mashup/queries/parse_fingerprint_hashes.py`.
 - `FindMatchCuts` compares frames from different videos and builds candidate pairs. File: `src/video_mashup/queries/find_match_cuts.py`.
 - `DeduplicateMatchCuts` keeps one match when nearby frames fall within 2.0 seconds. File: `src/video_mashup/queries/deduplicate_match_cuts.py`.
 - `RankCandidatePairs` sorts pairs and keeps the top `--top-pairs`. File: `src/video_mashup/queries/rank_candidate_pairs.py`.

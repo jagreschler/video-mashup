@@ -1,5 +1,6 @@
 from video_mashup.queries.group_stored_frames import GroupStoredFrames
-from video_mashup.queries.hamming_distance import HammingDistance
+from video_mashup.queries.hamming_matrix import HammingMatrix
+from video_mashup.queries.parse_fingerprint_hashes import ParseFingerprintHashes
 from video_mashup.value_objects.cached_video import CachedVideo
 from video_mashup.value_objects.planned_cut import PlannedCut
 from video_mashup.value_objects.stored_frame import StoredFrame
@@ -21,70 +22,37 @@ class FindNextCut:
     ) -> PlannedCut | None:
         grouper = GroupStoredFrames()
         grouped = grouper.call(frames=frames)
-        window_start = current_in + min_shot
-        window_end = current_in + max_shot
-        if current.duration < window_end:
-            window_end = current.duration
-        best = None
-        hasher = HammingDistance()
-        for frame_a in grouped.get(current.id, []):
-            if frame_a.time + 0.0005 < window_start:
-                continue
-            if frame_a.time - 0.0005 > window_end:
-                continue
-            shot_duration = frame_a.time - current_in
-            remaining_after = remaining - shot_duration
-            needed = min_shot
-            if remaining_after < min_shot:
-                needed = remaining_after
-            if needed < 0:
-                needed = 0.0
-            candidate = self._best_for_frame(
-                frame_a=frame_a,
-                current=current,
-                videos=videos,
-                grouped=grouped,
-                hasher=hasher,
-                max_distance=max_distance,
-                needed=needed,
-                last_used=last_used,
-                best=best,
-            )
-            best = candidate
-        if best is None:
-            return None
-        return PlannedCut(
-            video_b=best[6],
-            from_seconds=best[4],
-            to_seconds=best[5],
-            distance=best[1],
-            type=best[7],
+        window = self._window(
+            frames=grouped.get(current.id, []),
+            current=current,
+            current_in=current_in,
+            min_shot=min_shot,
+            max_shot=max_shot,
         )
-
-    def _best_for_frame(
-        self,
-        *,
-        frame_a: StoredFrame,
-        current: CachedVideo,
-        videos: tuple[CachedVideo, ...],
-        grouped: dict[int, list[StoredFrame]],
-        hasher: HammingDistance,
-        max_distance: int,
-        needed: float,
-        last_used: dict[str, int],
-        best,
-    ):
-        for video_b in videos:
-            if video_b.id == current.id:
-                continue
-            for frame_b in grouped.get(video_b.id, []):
+        targets = self._targets(current=current, videos=videos, grouped=grouped)
+        if len(window) == 0 or len(targets) == 0:
+            return None
+        parser = ParseFingerprintHashes()
+        left = parser.call(frames=window)
+        right_frames = [item[1] for item in targets]
+        right = parser.call(frames=right_frames)
+        matrix = HammingMatrix()
+        distances = matrix.call(left=left, right=right)
+        best = None
+        for row, frame_a in enumerate(window):
+            needed = self._needed(
+                frame_a=frame_a,
+                current_in=current_in,
+                min_shot=min_shot,
+                remaining=remaining,
+            )
+            for col, target in enumerate(targets):
+                video_b = target[0]
+                frame_b = target[1]
                 leftover = video_b.duration - frame_b.time
                 if leftover + 0.0005 < needed:
                     continue
-                distance = hasher.call(
-                    left=frame_a.fingerprint,
-                    right=frame_b.fingerprint,
-                )
+                distance = int(distances[row, col])
                 kind = "fallback"
                 rank = 1
                 if distance <= max_distance:
@@ -103,4 +71,66 @@ class FindNextCut:
                 )
                 if best is None or candidate[:6] < best[:6]:
                     best = candidate
-        return best
+        if best is None:
+            return None
+        return PlannedCut(
+            video_b=best[6],
+            from_seconds=best[4],
+            to_seconds=best[5],
+            distance=best[1],
+            type=best[7],
+        )
+
+    def _window(
+        self,
+        *,
+        frames: list[StoredFrame],
+        current: CachedVideo,
+        current_in: float,
+        min_shot: float,
+        max_shot: float,
+    ) -> list[StoredFrame]:
+        window_start = current_in + min_shot
+        window_end = current_in + max_shot
+        if current.duration < window_end:
+            window_end = current.duration
+        chosen: list[StoredFrame] = []
+        for frame in frames:
+            if frame.time + 0.0005 < window_start:
+                continue
+            if frame.time - 0.0005 > window_end:
+                continue
+            chosen.append(frame)
+        return chosen
+
+    def _targets(
+        self,
+        *,
+        current: CachedVideo,
+        videos: tuple[CachedVideo, ...],
+        grouped: dict[int, list[StoredFrame]],
+    ) -> list[tuple[CachedVideo, StoredFrame]]:
+        targets: list[tuple[CachedVideo, StoredFrame]] = []
+        for video_b in videos:
+            if video_b.id == current.id:
+                continue
+            for frame_b in grouped.get(video_b.id, []):
+                targets.append((video_b, frame_b))
+        return targets
+
+    def _needed(
+        self,
+        *,
+        frame_a: StoredFrame,
+        current_in: float,
+        min_shot: float,
+        remaining: float,
+    ) -> float:
+        shot_duration = frame_a.time - current_in
+        remaining_after = remaining - shot_duration
+        needed = min_shot
+        if remaining_after < min_shot:
+            needed = remaining_after
+        if needed < 0:
+            needed = 0.0
+        return needed
