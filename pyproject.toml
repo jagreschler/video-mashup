@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "video-mashup"
+version = "0.1.0"
+description = "Scan videos and fingerprint sampled frames for a mash-up."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "opencv-python-headless",
+    "numpy",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+]
+
+[project.scripts]
+video-mashup = "video_mashup.entry_points.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "tests"]
