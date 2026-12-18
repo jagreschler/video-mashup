@@ -59,6 +59,8 @@ pytest
 
 `--name NAME` sets the sequence name shown in Filmora. The default is the output file stem.
 
+`--different-dates` skips match cuts between videos that share the same calendar date. The default is off.
+
 ## Glossary
 
 **Perceptual fingerprint** — a 16-character hash of how a frame looks. Frames that look alike get the same or a nearby fingerprint, even after a resize.

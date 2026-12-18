@@ -1,6 +1,7 @@
 import numpy as np
 
 from video_mashup.queries.deduplicate_match_cuts import DeduplicateMatchCuts
+from video_mashup.queries.find_video_date import FindVideoDate
 from video_mashup.queries.group_stored_frames import GroupStoredFrames
 from video_mashup.queries.hamming_matrix import HammingMatrix
 from video_mashup.queries.parse_fingerprint_hashes import ParseFingerprintHashes
@@ -17,13 +18,17 @@ class FindMatchCuts:
         videos: tuple[CachedVideo, ...],
         frames: tuple[StoredFrame, ...],
         max_distance: int,
+        different_dates: bool = False,
     ) -> tuple[CandidatePair, ...]:
         grouper = GroupStoredFrames()
         frames_by_video = grouper.call(frames=frames)
         hashes_by_video = self._hashes(frames_by_video=frames_by_video)
+        dates = self._dates(videos=videos, different_dates=different_dates)
         pairs: list[CandidatePair] = []
         for index, video_a in enumerate(videos):
             for video_b in videos[index + 1 :]:
+                if different_dates is True and dates[video_a.id] == dates[video_b.id]:
+                    continue
                 pair = self._pair(
                     video_a=video_a,
                     video_b=video_b,
@@ -46,6 +51,20 @@ class FindMatchCuts:
         for video_id, frames in frames_by_video.items():
             hashes[video_id] = parser.call(frames=frames)
         return hashes
+
+    def _dates(
+        self,
+        *,
+        videos: tuple[CachedVideo, ...],
+        different_dates: bool,
+    ) -> dict[int, str]:
+        dates: dict[int, str] = {}
+        if different_dates is False:
+            return dates
+        finder = FindVideoDate()
+        for video in videos:
+            dates[video.id] = finder.call(path=video.path, mtime_ns=video.mtime_ns)
+        return dates
 
     def _pair(
         self,

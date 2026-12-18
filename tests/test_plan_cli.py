@@ -15,6 +15,7 @@ def test_plan_help_lists_options() -> None:
     assert "--min-shot" in result.stdout
     assert "--max-shot" in result.stdout
     assert "--max-distance" in result.stdout
+    assert "--different-dates" in result.stdout
 
 
 def test_plan_filters_videos_and_writes_json_summary(tmp_path: Path) -> None:

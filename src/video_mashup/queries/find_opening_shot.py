@@ -1,5 +1,6 @@
 import numpy as np
 
+from video_mashup.queries.find_video_date import FindVideoDate
 from video_mashup.queries.group_stored_frames import GroupStoredFrames
 from video_mashup.queries.hamming_matrix import HammingMatrix
 from video_mashup.queries.parse_fingerprint_hashes import ParseFingerprintHashes
@@ -15,10 +16,16 @@ class FindOpeningShot:
         frames: tuple[StoredFrame, ...],
         min_shot: float,
         max_distance: int,
+        different_dates: bool = False,
     ) -> tuple[CachedVideo, float]:
         grouper = GroupStoredFrames()
         grouped = grouper.call(frames=frames)
-        best = self._strongest(videos=videos, grouped=grouped, max_distance=max_distance)
+        best = self._strongest(
+            videos=videos,
+            grouped=grouped,
+            max_distance=max_distance,
+            different_dates=different_dates,
+        )
         if best is None:
             ordered = sorted(videos, key=self._path_key)
             return ordered[0], 0.0
@@ -40,11 +47,17 @@ class FindOpeningShot:
         videos: tuple[CachedVideo, ...],
         grouped: dict[int, list[StoredFrame]],
         max_distance: int,
+        different_dates: bool,
     ):
         parser = ParseFingerprintHashes()
         hashes = {}
+        dates = {}
+        date_finder = FindVideoDate()
         for video in videos:
             hashes[video.id] = parser.call(frames=grouped.get(video.id, []))
+            if different_dates is True:
+                found = date_finder.call(path=video.path, mtime_ns=video.mtime_ns)
+                dates[video.id] = found
         matrix = HammingMatrix()
         best = None
         for video_a in videos:
@@ -52,6 +65,8 @@ class FindOpeningShot:
             hashes_a = hashes[video_a.id]
             for video_b in videos:
                 if video_a.id == video_b.id:
+                    continue
+                if different_dates is True and dates[video_a.id] == dates[video_b.id]:
                     continue
                 frames_b = grouped.get(video_b.id, [])
                 hashes_b = hashes[video_b.id]
