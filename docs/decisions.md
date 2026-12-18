@@ -74,6 +74,14 @@ Each unique source video is probed once with OpenCV. A missing or unreadable fil
 
 This snapshot is version `0.5.0`.
 
+## 2026-12-18 — Different dates skips same-day match cuts
+
+`--different-dates` on `candidates` and `plan` keeps clips from the same calendar date from matching each other. The date comes from the filename, then the closest parent folder, then the local calendar date of the stored `mtime_ns`. A `YYYY-MM-DD` match must parse as a real date, so values such as `9999-99-99` are ignored. The regex does not use word boundaries, because a name like `2017-01-14_16-31-21.mp4` has `_` right after the date.
+
+`FindVideoDate` is a pure query. Existing databases already store `mtime_ns`, so the flag needs no re-scan. When the flag is on, same-date pairs are skipped before `HammingMatrix` runs. `plan` will not open or cut across a same-date pair. If no cross-date cut remains, planning stops the same way it stops when no further valid cut exists.
+
+This snapshot is version `0.6.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

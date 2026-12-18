@@ -15,6 +15,7 @@ class RankCandidates:
         top_pairs: int,
         top_cuts: int,
         report_path: str,
+        different_dates: bool = False,
     ) -> CandidatesResult:
         store = FingerprintStore(path=db_path)
         with store:
@@ -25,6 +26,7 @@ class RankCandidates:
             videos=videos,
             frames=frames,
             max_distance=max_distance,
+            different_dates=different_dates,
         )
         ranker = RankCandidatePairs()
         ranked = ranker.call(pairs=found, top_pairs=top_pairs)

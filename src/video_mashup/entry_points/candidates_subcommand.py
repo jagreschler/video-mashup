@@ -16,6 +16,7 @@ def candidates_subcommand(
     top_cuts: int,
     report_path: str | None,
     open_browser: bool,
+    different_dates: bool,
 ) -> None:
     chosen_db = db_path
     if chosen_db is None:
@@ -46,6 +47,7 @@ def candidates_subcommand(
             top_pairs=top_pairs,
             top_cuts=top_cuts,
             report_path=chosen_report,
+            different_dates=different_dates,
         )
     except (RuntimeError, OSError) as error:
         print(str(error), file=sys.stderr)

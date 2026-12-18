@@ -17,6 +17,7 @@ class BuildMashupShots:
         min_shot: float,
         max_shot: float,
         max_distance: int,
+        different_dates: bool = False,
     ) -> tuple[MashupShot, ...]:
         opener = FindOpeningShot()
         current, current_in = opener.call(
@@ -24,6 +25,7 @@ class BuildMashupShots:
             frames=frames,
             min_shot=min_shot,
             max_distance=max_distance,
+            different_dates=different_dates,
         )
         shots: list[MashupShot] = []
         last_used: dict[str, int] = {}
@@ -56,6 +58,7 @@ class BuildMashupShots:
                 max_distance=max_distance,
                 remaining=remaining,
                 last_used=last_used,
+                different_dates=different_dates,
             )
             if cut is None:
                 duration = min(available, max_shot, remaining)

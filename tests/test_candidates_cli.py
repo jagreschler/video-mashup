@@ -15,6 +15,7 @@ def test_candidates_help_lists_options() -> None:
     assert "--top-cuts" in result.stdout
     assert "--report" in result.stdout
     assert "--no-open" in result.stdout
+    assert "--different-dates" in result.stdout
 
 
 def test_no_open_skips_the_browser(tmp_path: Path, monkeypatch) -> None:

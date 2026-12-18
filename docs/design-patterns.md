@@ -38,6 +38,7 @@ A query answers a question and leaves the files alone.
 - `BuildMashupShots` walks those cuts until the target length or no further cut. File: `src/video_mashup/queries/build_mashup_shots.py`.
 - `GroupStoredFrames` groups stored frames by video id. File: `src/video_mashup/queries/group_stored_frames.py`.
 - `ReadProjectFile` reads `mashup.json` and returns validated shots. File: `src/video_mashup/queries/read_project_file.py`.
+- `FindVideoDate` returns the calendar date of a video from its path or stored modified time. File: `src/video_mashup/queries/find_video_date.py`.
 
 ## Value object
 

@@ -1,3 +1,4 @@
+from video_mashup.queries.find_video_date import FindVideoDate
 from video_mashup.queries.group_stored_frames import GroupStoredFrames
 from video_mashup.queries.hamming_matrix import HammingMatrix
 from video_mashup.queries.parse_fingerprint_hashes import ParseFingerprintHashes
@@ -19,6 +20,7 @@ class FindNextCut:
         max_distance: int,
         remaining: float,
         last_used: dict[str, int],
+        different_dates: bool = False,
     ) -> PlannedCut | None:
         grouper = GroupStoredFrames()
         grouped = grouper.call(frames=frames)
@@ -29,7 +31,9 @@ class FindNextCut:
             min_shot=min_shot,
             max_shot=max_shot,
         )
-        targets = self._targets(current=current, videos=videos, grouped=grouped)
+        targets = self._targets(
+            current=current, videos=videos, grouped=grouped, different_dates=different_dates,
+        )
         if len(window) == 0 or len(targets) == 0:
             return None
         parser = ParseFingerprintHashes()
@@ -109,11 +113,20 @@ class FindNextCut:
         current: CachedVideo,
         videos: tuple[CachedVideo, ...],
         grouped: dict[int, list[StoredFrame]],
+        different_dates: bool,
     ) -> list[tuple[CachedVideo, StoredFrame]]:
         targets: list[tuple[CachedVideo, StoredFrame]] = []
+        current_date = None
+        finder = FindVideoDate()
+        if different_dates is True:
+            current_date = finder.call(path=current.path, mtime_ns=current.mtime_ns)
         for video_b in videos:
             if video_b.id == current.id:
                 continue
+            if different_dates is True:
+                other_date = finder.call(path=video_b.path, mtime_ns=video_b.mtime_ns)
+                if other_date == current_date:
+                    continue
             for frame_b in grouped.get(video_b.id, []):
                 targets.append((video_b, frame_b))
         return targets

@@ -15,6 +15,7 @@ def plan_subcommand(
     min_shot: float,
     max_shot: float,
     max_distance: int,
+    different_dates: bool,
 ) -> None:
     chosen_db = db_path
     if chosen_db is None:
@@ -46,6 +47,7 @@ def plan_subcommand(
             min_shot=min_shot,
             max_shot=max_shot,
             max_distance=max_distance,
+            different_dates=different_dates,
         )
     except (RuntimeError, OSError) as error:
         print(str(error), file=sys.stderr)

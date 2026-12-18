@@ -26,6 +26,7 @@ def main(argv: list[str] | None = None) -> None:
             top_cuts=arguments.top_cuts,
             report_path=arguments.report,
             open_browser=arguments.no_open is False,
+            different_dates=arguments.different_dates,
         )
         return
     if arguments.command == "plan":
@@ -37,6 +38,7 @@ def main(argv: list[str] | None = None) -> None:
             min_shot=arguments.min_shot,
             max_shot=arguments.max_shot,
             max_distance=arguments.max_distance,
+            different_dates=arguments.different_dates,
         )
         return
     if arguments.command == "export":
@@ -78,6 +80,7 @@ def build_parser(*, package_version: str) -> argparse.ArgumentParser:
     candidates.add_argument("--top-cuts", type=int, default=6)
     candidates.add_argument("--report", default=None)
     candidates.add_argument("--no-open", action="store_true")
+    candidates.add_argument("--different-dates", action="store_true")
     plan = subcommands.add_parser(
         "plan",
         help="Build a match-cut mash-up plan and write a JSON project file.",
@@ -89,6 +92,7 @@ def build_parser(*, package_version: str) -> argparse.ArgumentParser:
     plan.add_argument("--min-shot", type=float, default=2.0)
     plan.add_argument("--max-shot", type=float, default=5.0)
     plan.add_argument("--max-distance", type=int, default=10)
+    plan.add_argument("--different-dates", action="store_true")
     export = subcommands.add_parser(
         "export",
         help="Write a Final Cut Pro 7 XML timeline from a mash-up project.",
