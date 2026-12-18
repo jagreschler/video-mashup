@@ -14,6 +14,9 @@ A command does one job. The class name is a verb, and the method is `call`. Call
 - `WriteCandidatesReport` writes the HTML file, creating parent folders when needed. File: `src/video_mashup/commands/write_candidates_report.py`.
 - `PlanMashup` reads stored fingerprints, builds a shot sequence, and writes the JSON project. File: `src/video_mashup/commands/plan_mashup.py`.
 - `WriteProjectFile` writes the pretty-printed mash-up JSON, creating parent folders when needed. File: `src/video_mashup/commands/write_project_file.py`.
+- `ProbeVideoMetadata` reads width, height, fps, and duration for each source video. File: `src/video_mashup/commands/probe_video_metadata.py`.
+- `ExportTimeline` reads a project, probes videos, and writes the XML timeline. File: `src/video_mashup/commands/export_timeline.py`.
+- `WriteTimelineXml` writes the XML file, creating parent folders when needed. File: `src/video_mashup/commands/write_timeline_xml.py`.
 
 ## Query
 
@@ -34,6 +37,7 @@ A query answers a question and leaves the files alone.
 - `FindNextCut` picks the next match or fallback cut inside the shot window. File: `src/video_mashup/queries/find_next_cut.py`.
 - `BuildMashupShots` walks those cuts until the target length or no further cut. File: `src/video_mashup/queries/build_mashup_shots.py`.
 - `GroupStoredFrames` groups stored frames by video id. File: `src/video_mashup/queries/group_stored_frames.py`.
+- `ReadProjectFile` reads `mashup.json` and returns validated shots. File: `src/video_mashup/queries/read_project_file.py`.
 
 ## Value object
 
@@ -51,6 +55,9 @@ A value object is a small frozen record passed from one command to another. It h
 - `MashupShot` holds one planned shot and its optional outgoing cut. File: `src/video_mashup/value_objects/mashup_shot.py`.
 - `MashupPlan` holds the plan settings, shots, total duration, and output path. File: `src/video_mashup/value_objects/mashup_plan.py`.
 - `PlannedCut` holds the next video and the cut timestamps chosen for one shot. File: `src/video_mashup/value_objects/planned_cut.py`.
+- `ProjectShot` holds one exported shot's path and in/out times. File: `src/video_mashup/value_objects/project_shot.py`.
+- `VideoMetadata` holds one source video's size, frame rate, and duration. File: `src/video_mashup/value_objects/video_metadata.py`.
+- `ExportResult` holds the shot count, duration, fps, and saved XML path. File: `src/video_mashup/value_objects/export_result.py`.
 
 ## Repository
 
@@ -63,11 +70,12 @@ A repository reads and writes the SQLite fingerprint database. Other code asks t
 
 An entry point is the command-line program. It reads the arguments and calls the command that does the work.
 
-- `cli.py` builds the parser and dispatches `scan`, `candidates`, and `plan`. File: `src/video_mashup/entry_points/cli.py`.
+- `cli.py` builds the parser and dispatches `scan`, `candidates`, `plan`, and `export`. File: `src/video_mashup/entry_points/cli.py`.
 - `scan_subcommand.py` checks the folder and `--fps`, then calls `ScanVideos`. File: `src/video_mashup/entry_points/scan_subcommand.py`.
 - `candidates_subcommand.py` checks the database and flags, then calls `RankCandidates`. File: `src/video_mashup/entry_points/candidates_subcommand.py`.
 - `candidates_summary.py` prints the ranked plain-text summary. File: `src/video_mashup/entry_points/candidates_summary.py`.
 - `plan_subcommand.py` checks the database and flags, then calls `PlanMashup`. File: `src/video_mashup/entry_points/plan_subcommand.py`.
+- `export_subcommand.py` checks `--fps`, then calls `ExportTimeline`. File: `src/video_mashup/entry_points/export_subcommand.py`.
 
 ## Presenter
 
@@ -75,3 +83,5 @@ A presenter turns a result into text or HTML. It does not read the database.
 
 - `RenderCandidatesReport` builds the self-contained HTML page. File: `src/video_mashup/presenters/render_candidates_report.py`.
 - `RenderCutCard` builds one side-by-side cut, including a missing-video placeholder. File: `src/video_mashup/presenters/render_cut_card.py`.
+- `RenderFcpXml` builds the Final Cut Pro 7 `xmeml` document. File: `src/video_mashup/presenters/render_fcp_xml.py`.
+- `AppendFcpClip` adds one video or audio clipitem, including file metadata and links. File: `src/video_mashup/presenters/append_fcp_clip.py`.

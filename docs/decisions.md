@@ -52,7 +52,7 @@ This snapshot is version `0.2.0`.
 
 The planner opens on the video that takes part in the strongest cross-video match, starting `--min-shot` seconds before that cut when the timestamp allows it. Each later cut looks in the window from `--min-shot` to `--max-shot` after the current in time. A cut never returns to the same video. Distances at most `--max-distance` are `match` cuts. If none exist in the window, the lowest-distance cross-video cut is kept as a `fallback` cut. Ties prefer the less recently used video, then path and timestamp order.
 
-The plan stops when the shots reach `--target-length`, trimming the last shot, or when no further valid cut exists. `--min-shot` must be at least 1.0. `--max-shot` must be at least `--min-shot`. `--target-length` must be greater than 0. The default output is `mashup.json`, written with indent 2 so a person can edit it. Filmora XML export is left for a later change.
+The plan stops when the shots reach `--target-length`, trimming the last shot, or when no further valid cut exists. `--min-shot` must be at least 1.0. `--max-shot` must be at least `--min-shot`. `--target-length` must be greater than 0. The default output is `mashup.json`, written with indent 2 so a person can edit it.
 
 This snapshot is version `0.3.0`.
 
@@ -63,6 +63,16 @@ This snapshot is version `0.3.0`.
 `HammingMatrix` XORs two `uint64` arrays and counts bits with a 65,536-entry `uint8` lookup table, four 16-bit lookups per hash. Rows are compared in blocks of 128 so the temporary matrix stays small. `FindMatchCuts`, `FindOpeningShot`, and `FindNextCut` keep the same matches, distances, and tie-breaking as the scalar loop. `HammingDistance` remains for single-pair checks.
 
 This snapshot is version `0.4.0`.
+
+## 2026-12-18 — Export writes a Final Cut Pro 7 timeline for Filmora
+
+`video-mashup export` reads `mashup.json` and writes `xmeml` version 4. Filmora imports that file with File → Import Media → Import Timeline XML. Shot duration always comes from `out_seconds - in_seconds`, so a hand edit of those times wins over a stale `duration_seconds`.
+
+Each unique source video is probed once with OpenCV. A missing or unreadable file falls back to 1920×1080, the sequence frame rate, and the latest out time used for that video. The first shot's resolution becomes the sequence size. Clips sit back-to-back. The first use of a video writes a full `<file>` element, and later shots reference the same file id. `pathurl` is `file://localhost` plus a URL-encoded absolute path.
+
+`--fps` must be greater than 0. A missing project, invalid JSON, empty shots, or `out_seconds` that is not after `in_seconds` prints a short message on stderr and exits 1.
+
+This snapshot is version `0.5.0`.
 
 ## 2026-12-18 — Release tag matches pyproject.toml
 
