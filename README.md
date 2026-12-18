@@ -1,6 +1,6 @@
 # video-mashup
 
-`video-mashup` scans a folder of videos, samples frames, and stores perceptual fingerprints in a SQLite database. It can then rank which video pairs share match-cut frames and write an HTML preview of those moments. Scanning and ranking do not use AI tokens.
+`video-mashup` scans a folder of videos, samples frames, and stores perceptual fingerprints in a SQLite database. It can then rank which video pairs share match-cut frames and write an HTML preview of those moments. It can also plan a match-cut mash-up and write an editable JSON project file. Scanning, ranking, and planning do not use AI tokens.
 
 ## Install or update
 
@@ -27,6 +27,8 @@ pytest
 
 `video-mashup candidates` ranks video pairs that share match-cut frames and writes an HTML preview of those moments.
 
+`video-mashup plan [VIDEOS...]` builds a match-cut mash-up sequence and writes a JSON project file. If no videos are named, it uses every scanned video in the database.
+
 ## Options
 
 `--fps 2.0` sets how many frames to sample each second. The default is 2.0.
@@ -43,6 +45,14 @@ pytest
 
 `--no-open` writes the HTML report without opening it in the default browser.
 
+`--output PATH` sets the JSON project file to write. The default is `mashup.json`.
+
+`--target-length 30.0` sets the desired mash-up length in seconds. The default is 30.0.
+
+`--min-shot 2.0` sets the shortest shot length in seconds. The default is 2.0.
+
+`--max-shot 5.0` sets the longest shot length in seconds. The default is 5.0.
+
 ## Glossary
 
 **Perceptual fingerprint** — a 16-character hash of how a frame looks. Frames that look alike get the same or a nearby fingerprint, even after a resize.
@@ -50,3 +60,5 @@ pytest
 **Cached video** — a video whose path, size, modified time, and sample rate already match the database, so `scan` skips sampling it again.
 
 **Match cut** — two frames from different videos whose fingerprints are within `--max-distance` bits of each other.
+
+**Mash-up plan** — a JSON list of shots, each naming a video, an in time, an out time, and the cut that leaves that shot.
