@@ -10,7 +10,7 @@ A command does one job. The class name is a verb, and the method is `call`. Call
 - `SampleVideoFrames` reads one video and fingerprints the sampled frames. File: `src/video_mashup/commands/sample_video_frames.py`.
 - `ScanVideos` finds videos, samples new or changed ones, and stores fingerprints. File: `src/video_mashup/commands/scan_videos.py`.
 - `DetectSceneCuts` runs the FFmpeg scene filter and returns cut timestamps. File: `src/video_mashup/commands/detect_scene_cuts.py`.
-- `ScanSong` detects scene cuts for one video or a folder and saves each song. File: `src/video_mashup/commands/scan_song.py`.
+- `ScanSong` detects scene cuts for one video or a folder, skips songs already saved unless forced, and saves each song. File: `src/video_mashup/commands/scan_song.py`.
 - `RankCandidates` reads stored fingerprints, ranks match-cut pairs, and writes the HTML report. File: `src/video_mashup/commands/rank_candidates.py`.
 - `ScoreCandidateCuts` seeks candidate frames and scores each cut with visual similarity. File: `src/video_mashup/commands/score_candidate_cuts.py`.
 - `ReadFrameThumbnail` extracts one frame, resizes it, and returns a JPEG data URI. File: `src/video_mashup/commands/read_frame_thumbnail.py`.
@@ -109,7 +109,7 @@ An entry point is the command-line program. It reads the arguments and calls the
 
 - `cli.py` builds the parser and dispatches `scan`, `scan-song`, `candidates`, `plan`, `export`, `prune`, and `embed`. File: `src/video_mashup/entry_points/cli.py`.
 - `scan_subcommand.py` checks the folder and `--fps`, then calls `ScanVideos`. File: `src/video_mashup/entry_points/scan_subcommand.py`.
-- `scan_song_subcommand.py` checks `PATH`, `--threshold`, and `--min-gap`, then calls `ScanSong`. File: `src/video_mashup/entry_points/scan_song_subcommand.py`.
+- `scan_song_subcommand.py` checks `PATH`, `--threshold`, `--min-gap`, and `--force`, then calls `ScanSong` and prints progress. File: `src/video_mashup/entry_points/scan_song_subcommand.py`.
 - `candidates_subcommand.py` checks the database and flags, then calls `RankCandidates`. File: `src/video_mashup/entry_points/candidates_subcommand.py`.
 - `candidates_summary.py` prints the ranked plain-text summary. File: `src/video_mashup/entry_points/candidates_summary.py`.
 - `plan_subcommand.py` checks the database and flags, then calls `PlanMashup`. File: `src/video_mashup/entry_points/plan_subcommand.py`.

@@ -244,6 +244,14 @@ Song cuts become shot durations from `0.0` through the song duration. A trailing
 
 This snapshot is version `0.26.0`.
 
+## 2026-12-19 — Scan-song skips saved songs and prints progress
+
+A folder of finished song videos can take a long time, and a rerun used to call FFmpeg again for every file. `scan-song` now skips a song whose name is already in SQLite. `--force` rescans and overwrites that row.
+
+The command prints `Found N video(s) to scan...` before the loop, then one flushed line per video: `[i/N] name — K cuts` or `[i/N] name — skipped`. The last line reports how many songs were saved and skipped.
+
+This snapshot is version `0.27.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

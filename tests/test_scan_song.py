@@ -35,9 +35,9 @@ def test_scan_song_saves_scene_cuts_for_one_file(tmp_path: Path) -> None:
         ["scan-song", str(video), "--name", "sunset", "--audio", str(audio), "--db", str(db_path)],
     )
     assert result.returncode == 0, result.stderr
-    assert "sunset:" in result.stdout
+    assert "[1/1] sunset —" in result.stdout
     assert "cuts" in result.stdout
-    assert str(db_path) in result.stdout
+    assert "Saved 1 song(s)." in result.stdout
     rows = _rows(db_path)
     assert len(rows) == 1
     assert rows[0][0] == "sunset"
@@ -57,8 +57,8 @@ def test_scan_song_folder_saves_each_video_by_stem(tmp_path: Path) -> None:
     db_path = tmp_path / "fingerprints.sqlite3"
     result = run_cli(["scan-song", str(folder), "--db", str(db_path)])
     assert result.returncode == 0, result.stderr
-    assert "beach:" in result.stdout
-    assert "hike:" in result.stdout
+    assert "[1/2] beach —" in result.stdout
+    assert "[2/2] hike —" in result.stdout
     rows = _rows(db_path)
     names = []
     for row in rows:
