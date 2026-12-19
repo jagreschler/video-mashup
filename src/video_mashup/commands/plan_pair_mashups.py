@@ -9,6 +9,7 @@ from video_mashup.queries.rank_candidate_pairs import RankCandidatePairs
 from video_mashup.queries.rank_visual_pairs import RankVisualPairs
 from video_mashup.repositories.fingerprint_store import FingerprintStore
 from video_mashup.repositories.frame_embeddings import FrameEmbeddings
+from video_mashup.repositories.mashup_history import MashupHistory
 from video_mashup.value_objects.candidate_pair import CandidatePair
 
 
@@ -46,7 +47,12 @@ class PlanPairMashups:
         used: list[str] = []
         namer = BuildPairPlanPath()
         planner = PlanMashup()
+        history = MashupHistory(path=db_path)
+        used_combos = history.used_combos()
         for pair in pairs:
+            combo_key = history.combo_key(paths=(pair.path_a, pair.path_b))
+            if combo_key in used_combos:
+                continue
             output_path = namer.call(
                 folder=str(folder), path_a=pair.path_a, path_b=pair.path_b, used=tuple(used),
             )

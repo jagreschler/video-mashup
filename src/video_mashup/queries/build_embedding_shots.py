@@ -1,29 +1,33 @@
+import json
+
 from video_mashup.queries.find_embedding_cuts import FindEmbeddingCuts
 from video_mashup.value_objects.mashup_shot import MashupShot
 from video_mashup.value_objects.planned_cut import PlannedCut
 from video_mashup.value_objects.shot_transition import ShotTransition
 
-
 class BuildEmbeddingShots:
     def call(
-        self, *, videos, embeddings, target_length: float, min_shot: float, max_shot: float,
-        min_similarity: float, different_dates: bool = False, same_name: bool = False, max_videos: int = 8) -> tuple[MashupShot, ...]:
+        self, *, videos, embeddings, target_length: float, min_shot: float, max_shot: float, min_similarity: float,
+        different_dates: bool = False, same_name: bool = False, max_videos: int = 8, used_combos: tuple[str, ...] = ()) -> tuple[MashupShot, ...]:
         finder = FindEmbeddingCuts()
         pairs = finder.call(videos=videos, embeddings=embeddings, min_similarity=min_similarity, different_dates=different_dates, same_name=same_name)
         by_path = {video.path: video for video in videos}
         starts = self._openings(videos=videos, pairs=pairs, min_shot=min_shot, by_path=by_path)
-        best = None
-        best_key = None
+        best, best_key, fallback, fallback_key = None, None, None, None
         for current, current_in in starts:
             shots, avg_similarity = self._walk(
-                current=current, current_in=current_in, pairs=pairs, by_path=by_path, target_length=target_length,
-                min_shot=min_shot, max_shot=max_shot, max_videos=max_videos)
+                current=current, current_in=current_in, pairs=pairs, by_path=by_path, target_length=target_length, min_shot=min_shot, max_shot=max_shot, max_videos=max_videos)
             key = self._key(shots=shots, target_length=target_length, avg_similarity=avg_similarity)
+            if fallback is None or key > fallback_key:
+                fallback, fallback_key = shots, key
+            if self._combo_key(shots=shots) in used_combos:
+                continue
             if best is None or key > best_key:
                 best, best_key = shots, key
-        if best is None or len(best) == 0:
+        chosen = best if best is not None else fallback
+        if chosen is None or len(chosen) == 0:
             raise RuntimeError("Could not build a mash-up plan from the scanned videos")
-        return best
+        return chosen
     def _openings(self, *, videos, pairs, min_shot: float, by_path):
         ranked = []
         for pair in pairs:
@@ -33,8 +37,8 @@ class BuildEmbeddingShots:
                     video = by_path.get(path)
                     if video is None:
                         continue
-                    start = 0.0 if cut_time < min_shot else cut_time - min_shot
-                    if start < 0:
+                    start = cut_time - min_shot
+                    if cut_time < min_shot or start < 0:
                         start = 0.0
                     ranked.append((-score, -(video.duration - start), video.path, start, video))
         ranked.sort(key=self._opening_key)
@@ -53,6 +57,9 @@ class BuildEmbeddingShots:
         return tuple(chosen)
     def _opening_key(self, item):
         return item[:4]
+    def _combo_key(self, *, shots):
+        paths = {shot.video_path for shot in shots}
+        return json.dumps(sorted(paths))
     def _key(self, *, shots, target_length: float, avg_similarity: float):
         total = 0.0
         paths = set()
@@ -65,10 +72,7 @@ class BuildEmbeddingShots:
         shots: list[MashupShot] = []
         last_used: dict[str, int] = {}
         used = {current.path}
-        cumulative = 0.0
-        step = 0
-        score_sum = 0.0
-        cuts = 0
+        cumulative, step, score_sum, cuts = 0.0, 0, 0.0, 0
         while cumulative + 0.0005 < target_length:
             remaining = target_length - cumulative
             available = current.duration - current_in
@@ -77,9 +81,7 @@ class BuildEmbeddingShots:
             if remaining <= max_shot and available + 0.0005 >= remaining:
                 shots.append(self._shot(len(shots) + 1, current, current_in, remaining, None))
                 break
-            found = self._next_cut(
-                current=current, current_in=current_in, pairs=pairs, by_path=by_path, min_shot=min_shot, max_shot=max_shot,
-                remaining=remaining, last_used=last_used, used_videos=used, max_videos=max_videos)
+            found = self._next_cut(current=current, current_in=current_in, pairs=pairs, by_path=by_path, min_shot=min_shot, max_shot=max_shot, remaining=remaining, last_used=last_used, used_videos=used, max_videos=max_videos)
             if found is None:
                 duration = min(available, max_shot, remaining)
                 if duration <= 0:
@@ -115,9 +117,7 @@ class BuildEmbeddingShots:
                     continue
                 leftover = planned.video_b.duration - planned.to_seconds
                 remaining_after = remaining - (planned.from_seconds - current_in)
-                needed = min_shot if remaining_after >= min_shot else remaining_after
-                if needed < 0:
-                    needed = 0.0
+                needed = min_shot if remaining_after >= min_shot else max(remaining_after, 0.0)
                 if leftover + 0.0005 < needed:
                     continue
                 score = 0.0 if cut.similarity is None else cut.similarity
@@ -145,5 +145,4 @@ class BuildEmbeddingShots:
         if transition is not None:
             rounded_transition = ShotTransition(
                 type=transition.type, distance=transition.distance, from_seconds=round(transition.from_seconds, 3), to_seconds=round(transition.to_seconds, 3))
-        return MashupShot(
-            index=index, video_path=video.path, in_seconds=rounded_in, out_seconds=round(rounded_in + rounded_duration, 3), duration_seconds=rounded_duration, transition_out=rounded_transition)
+        return MashupShot(index=index, video_path=video.path, in_seconds=rounded_in, out_seconds=round(rounded_in + rounded_duration, 3), duration_seconds=rounded_duration, transition_out=rounded_transition)

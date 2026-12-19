@@ -11,6 +11,7 @@ class ExportTimelineFolder:
         folder: str,
         output_dir: str | None,
         fps: int,
+        db_path: str | None = None,
     ) -> tuple[str, ...]:
         finder = FindProjectFiles()
         projects = finder.call(folder=folder)
@@ -32,6 +33,7 @@ class ExportTimelineFolder:
                 output_path=str(output),
                 fps=fps,
                 name=stem,
+                db_path=db_path,
             )
             written.append(str(output))
         return tuple(written)

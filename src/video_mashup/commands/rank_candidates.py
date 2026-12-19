@@ -9,6 +9,7 @@ from video_mashup.queries.rank_candidate_pairs import RankCandidatePairs
 from video_mashup.queries.rank_visual_pairs import RankVisualPairs
 from video_mashup.repositories.fingerprint_store import FingerprintStore
 from video_mashup.repositories.frame_embeddings import FrameEmbeddings
+from video_mashup.repositories.mashup_history import MashupHistory
 from video_mashup.value_objects.candidate_pair import CandidatePair
 from video_mashup.value_objects.candidates_result import CandidatesResult
 
@@ -41,7 +42,7 @@ class RankCandidates:
             video_count=len(videos), max_distance=max_distance, pairs=ranked, report_path=report_path,
         )
         renderer = RenderCandidatesReport()
-        html = renderer.call(result=result, top_cuts=top_cuts)
+        html = renderer.call(result=result, top_cuts=top_cuts, used=self._used(db_path=db_path, pairs=ranked))
         writer = WriteCandidatesReport()
         writer.call(path=report_path, html=html)
         return result
@@ -82,6 +83,19 @@ class RankCandidates:
         scored = scorer.call(pairs=trimmed, min_similarity=min_similarity)
         visual = RankVisualPairs()
         return visual.call(pairs=scored, top_pairs=top_pairs, top_cuts=top_cuts)
+
+    def _used(self, *, db_path: str, pairs: tuple[CandidatePair, ...]) -> dict[tuple[str, str], str]:
+        history = MashupHistory(path=db_path)
+        found: dict[tuple[str, str], str] = {}
+        for pair in pairs:
+            saved = history.find_pair(path_a=pair.path_a, path_b=pair.path_b)
+            if saved is None:
+                continue
+            label = saved.project_path
+            if saved.xml_path is not None:
+                label = saved.xml_path
+            found[(pair.path_a, pair.path_b)] = label
+        return found
 
     def _trim_cuts(self, *, pairs: tuple[CandidatePair, ...], pool_cuts: int) -> tuple[CandidatePair, ...]:
         trimmed: list[CandidatePair] = []
