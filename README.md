@@ -63,6 +63,8 @@ pytest
 
 `--max-shot 5.0` sets the longest shot length in seconds. The default is 5.0.
 
+`--max-videos 8` caps how many distinct source videos a `plan` mash-up may use. The default is 8.
+
 `--fps 30` sets the export sequence frame rate. The default is 30.
 
 `--name NAME` sets the sequence name shown in Filmora. The default is the output file stem.

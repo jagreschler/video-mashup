@@ -16,6 +16,7 @@ def test_plan_help_lists_options() -> None:
     assert "--max-shot" in result.stdout
     assert "--max-distance" in result.stdout
     assert "--different-dates" in result.stdout
+    assert "--max-videos" in result.stdout
 
 
 def test_plan_filters_videos_and_writes_json_summary(tmp_path: Path) -> None:
@@ -107,3 +108,9 @@ def test_plan_errors_for_missing_db_unknown_video_and_bad_flags(tmp_path: Path) 
     assert "min-shot" in bad_min.stderr
     assert "max-shot" in bad_max.stderr
     assert "max-distance" in bad_distance.stderr
+
+    bad_videos = run_cli(
+        ["plan", "--db", str(db_path), "--max-videos", "1", "--output", str(tmp_path / "e.json")],
+    )
+    assert bad_videos.returncode == 1
+    assert "max-videos" in bad_videos.stderr

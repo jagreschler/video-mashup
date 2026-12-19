@@ -11,48 +11,44 @@ from video_mashup.value_objects.stored_frame import StoredFrame
 
 class FindOpeningShot:
     def call(
-        self,
-        *,
-        videos: tuple[CachedVideo, ...],
-        frames: tuple[StoredFrame, ...],
-        min_shot: float,
-        max_distance: int,
-        different_dates: bool = False,
-        same_name: bool = False,
+        self, *, videos: tuple[CachedVideo, ...], frames: tuple[StoredFrame, ...], min_shot: float,
+        max_distance: int, different_dates: bool = False, same_name: bool = False,
     ) -> tuple[CachedVideo, float]:
-        grouper = GroupStoredFrames()
-        grouped = grouper.call(frames=frames)
-        best = self._strongest(
-            videos=videos,
-            grouped=grouped,
-            max_distance=max_distance,
-            different_dates=different_dates,
-            same_name=same_name,
+        found = self.openings(
+            videos=videos, frames=frames, min_shot=min_shot, max_distance=max_distance,
+            different_dates=different_dates, same_name=same_name,
         )
-        if best is None:
+        if len(found) == 0:
             ordered = sorted(videos, key=self._path_key)
             return ordered[0], 0.0
-        video = best[0]
-        cut_time = best[1]
-        if cut_time < min_shot:
-            return video, 0.0
-        start = cut_time - min_shot
-        if start < 0:
-            start = 0.0
-        return video, start
+        return found[0]
+
+    def openings(
+        self, *, videos: tuple[CachedVideo, ...], frames: tuple[StoredFrame, ...], min_shot: float,
+        max_distance: int, different_dates: bool = False, same_name: bool = False,
+    ) -> tuple[tuple[CachedVideo, float], ...]:
+        grouper = GroupStoredFrames()
+        grouped = grouper.call(frames=frames)
+        ranked = self._ranked(
+            videos=videos, grouped=grouped, min_shot=min_shot, max_distance=max_distance,
+            different_dates=different_dates, same_name=same_name,
+        )
+        chosen: list[tuple[CachedVideo, float]] = []
+        seen: set[tuple[str, float]] = set()
+        for item in ranked:
+            key = (item[4].path, item[3])
+            if key in seen:
+                continue
+            seen.add(key)
+            chosen.append((item[4], item[3]))
+            if len(chosen) >= 15:
+                break
+        return tuple(chosen)
 
     def _path_key(self, video: CachedVideo) -> str:
         return video.path
 
-    def _strongest(
-        self,
-        *,
-        videos: tuple[CachedVideo, ...],
-        grouped: dict[int, list[StoredFrame]],
-        max_distance: int,
-        different_dates: bool,
-        same_name: bool,
-    ):
+    def _ranked(self, *, videos, grouped, min_shot: float, max_distance: int, different_dates: bool, same_name: bool):
         parser = ParseFingerprintHashes()
         hashes = {}
         dates = {}
@@ -61,10 +57,9 @@ class FindOpeningShot:
         for video in videos:
             hashes[video.id] = parser.call(frames=grouped.get(video.id, []))
             if different_dates is True:
-                found = date_finder.call(path=video.path, mtime_ns=video.mtime_ns)
-                dates[video.id] = found
+                dates[video.id] = date_finder.call(path=video.path, mtime_ns=video.mtime_ns)
         matrix = HammingMatrix()
-        best = None
+        found = []
         for video_a in videos:
             frames_a = grouped.get(video_a.id, [])
             hashes_a = hashes[video_a.id]
@@ -80,51 +75,31 @@ class FindOpeningShot:
                 if len(frames_a) == 0 or len(frames_b) == 0:
                     continue
                 distances = matrix.call(left=hashes_a, right=hashes_b)
-                best = self._consider(
-                    best=best,
-                    video_a=video_a,
-                    video_b=video_b,
-                    frames_a=frames_a,
-                    frames_b=frames_b,
-                    distances=distances,
-                    max_distance=max_distance,
-                )
-        if best is None:
-            return None
-        return (best[6], best[7])
+                found.extend(self._matches(
+                    video_a=video_a, frames_a=frames_a, frames_b=frames_b,
+                    distances=distances, max_distance=max_distance, min_shot=min_shot,
+                ))
+        found.sort(key=self._opening_key)
+        return found
 
-    def _consider(
-        self,
-        *,
-        best,
-        video_a: CachedVideo,
-        video_b: CachedVideo,
-        frames_a: list[StoredFrame],
-        frames_b: list[StoredFrame],
-        distances,
-        max_distance: int,
-    ):
-        local_min = int(distances.min())
-        if best is not None and local_min > best[1]:
-            return best
-        rows, cols = np.nonzero(distances == local_min)
+    def _opening_key(self, item):
+        return item[:4]
+
+    def _matches(self, *, video_a, frames_a, frames_b, distances, max_distance: int, min_shot: float):
+        rows, cols = np.nonzero(distances <= max_distance)
+        found = []
         for row, col in zip(rows, cols):
-            distance = local_min
-            rank = 1
-            if distance <= max_distance:
-                rank = 0
             frame_a = frames_a[int(row)]
-            frame_b = frames_b[int(col)]
-            candidate = (
-                rank,
-                distance,
-                video_a.path,
-                frame_a.time,
-                video_b.path,
-                frame_b.time,
-                video_a,
-                frame_a.time,
-            )
-            if best is None or candidate[:6] < best[:6]:
-                best = candidate
-        return best
+            distance = int(distances[int(row), int(col)])
+            start = self._start(cut_time=frame_a.time, min_shot=min_shot)
+            room = video_a.duration - start
+            found.append((distance, -room, video_a.path, start, video_a, frame_a.time))
+        return found
+
+    def _start(self, *, cut_time: float, min_shot: float) -> float:
+        if cut_time < min_shot:
+            return 0.0
+        start = cut_time - min_shot
+        if start < 0:
+            return 0.0
+        return start

@@ -24,7 +24,11 @@ def plan_subcommand(
     same_name: bool = False,
     pairs_dir: str | None = None,
     top_pairs: int = 20,
+    max_videos: int = 8,
 ) -> None:
+    if max_videos < 2:
+        print("--max-videos must be at least 2", file=sys.stderr)
+        raise SystemExit(1)
     if min_similarity < 0.0 or min_similarity > 1.0:
         print("--min-similarity must be between 0.0 and 1.0", file=sys.stderr)
         raise SystemExit(1)
@@ -94,6 +98,7 @@ def plan_subcommand(
             group=chosen_group,
             name=chosen_name,
             same_name=same_name,
+            max_videos=max_videos,
         )
     except (RuntimeError, OSError) as error:
         print(str(error), file=sys.stderr)

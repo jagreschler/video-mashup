@@ -10,33 +10,21 @@ from video_mashup.value_objects.stored_frame import StoredFrame
 
 class FindNextCut:
     def call(
-        self,
-        *,
-        current: CachedVideo,
-        current_in: float,
-        videos: tuple[CachedVideo, ...],
-        frames: tuple[StoredFrame, ...],
-        min_shot: float,
-        max_shot: float,
-        max_distance: int,
-        remaining: float,
-        last_used: dict[str, int],
-        different_dates: bool = False,
-        same_name: bool = False,
-        rejected: tuple[tuple[str, float, float], ...] = (),
+        self, *, current: CachedVideo, current_in: float, videos: tuple[CachedVideo, ...],
+        frames: tuple[StoredFrame, ...], min_shot: float, max_shot: float, max_distance: int,
+        remaining: float, last_used: dict[str, int], different_dates: bool = False,
+        same_name: bool = False, rejected: tuple[tuple[str, float, float], ...] = (),
+        used_videos: frozenset[str] = frozenset(), max_videos: int = 8,
     ) -> PlannedCut | None:
         grouper = GroupStoredFrames()
         grouped = grouper.call(frames=frames)
         window = self._window(
-            frames=grouped.get(current.id, []),
-            current=current,
-            current_in=current_in,
-            min_shot=min_shot,
-            max_shot=max_shot,
+            frames=grouped.get(current.id, []), current=current, current_in=current_in,
+            min_shot=min_shot, max_shot=max_shot,
         )
         targets = self._targets(
             current=current, videos=videos, grouped=grouped, different_dates=different_dates,
-            same_name=same_name,
+            same_name=same_name, used_videos=used_videos, max_videos=max_videos,
         )
         if len(window) == 0 or len(targets) == 0:
             return None
@@ -64,43 +52,19 @@ class FindNextCut:
                 if key in rejected:
                     continue
                 distance = int(distances[row, col])
-                kind = "fallback"
-                rank = 1
-                if distance <= max_distance:
-                    kind = "match"
-                    rank = 0
+                if distance > max_distance:
+                    continue
                 used = last_used.get(video_b.path, -1)
-                candidate = (
-                    rank,
-                    distance,
-                    used,
-                    video_b.path,
-                    frame_a.time,
-                    frame_b.time,
-                    video_b,
-                    kind,
-                )
-                if best is None or candidate[:6] < best[:6]:
+                candidate = (distance, used, video_b.path, frame_a.time, frame_b.time, video_b)
+                if best is None or candidate[:5] < best[:5]:
                     best = candidate
         if best is None:
             return None
         return PlannedCut(
-            video_b=best[6],
-            from_seconds=best[4],
-            to_seconds=best[5],
-            distance=best[1],
-            type=best[7],
+            video_b=best[5], from_seconds=best[3], to_seconds=best[4], distance=best[0], type="match",
         )
 
-    def _window(
-        self,
-        *,
-        frames: list[StoredFrame],
-        current: CachedVideo,
-        current_in: float,
-        min_shot: float,
-        max_shot: float,
-    ) -> list[StoredFrame]:
+    def _window(self, *, frames, current, current_in: float, min_shot: float, max_shot: float):
         window_start = current_in + min_shot
         window_end = current_in + max_shot
         if current.duration < window_end:
@@ -115,22 +79,20 @@ class FindNextCut:
         return chosen
 
     def _targets(
-        self,
-        *,
-        current: CachedVideo,
-        videos: tuple[CachedVideo, ...],
-        grouped: dict[int, list[StoredFrame]],
-        different_dates: bool,
-        same_name: bool,
-    ) -> list[tuple[CachedVideo, StoredFrame]]:
+        self, *, current, videos, grouped, different_dates: bool, same_name: bool,
+        used_videos: frozenset[str], max_videos: int,
+    ):
         targets: list[tuple[CachedVideo, StoredFrame]] = []
         current_date = None
         finder = FindVideoDate()
         namer = FindFilenameTokens()
+        capped = len(used_videos) >= max_videos
         if different_dates is True:
             current_date = finder.call(path=current.path, mtime_ns=current.mtime_ns)
         for video_b in videos:
             if video_b.id == current.id:
+                continue
+            if capped is True and video_b.path not in used_videos:
                 continue
             if different_dates is True:
                 other_date = finder.call(path=video_b.path, mtime_ns=video_b.mtime_ns)

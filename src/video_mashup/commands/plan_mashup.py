@@ -14,7 +14,7 @@ class PlanMashup:
         self, *, db_path: str, output_path: str, video_names: tuple[str, ...], target_length: float,
         min_shot: float, max_shot: float, max_distance: int, different_dates: bool = False,
         refine: bool = True, min_similarity: float = 0.65, group: str | None = None,
-        name: str | None = None, same_name: bool = False,
+        name: str | None = None, same_name: bool = False, max_videos: int = 8,
     ) -> MashupPlan:
         store = FingerprintStore(path=db_path)
         with store:
@@ -43,7 +43,7 @@ class PlanMashup:
             chosen=chosen, frames=tuple(chosen_frames), embeddings=embeddings,
             target_length=target_length, min_shot=min_shot, max_shot=max_shot,
             max_distance=max_distance, different_dates=different_dates, refine=refine,
-            min_similarity=min_similarity, same_name=same_name,
+            min_similarity=min_similarity, same_name=same_name, max_videos=max_videos,
         )
         total = 0.0
         for shot in shots:
@@ -60,6 +60,7 @@ class PlanMashup:
     def _shots(
         self, *, chosen, frames, embeddings, target_length: float, min_shot: float, max_shot: float,
         max_distance: int, different_dates: bool, refine: bool, min_similarity: float, same_name: bool,
+        max_videos: int,
     ):
         embedded = []
         embedded_map = {}
@@ -74,13 +75,13 @@ class PlanMashup:
             return builder.call(
                 videos=tuple(embedded), embeddings=embedded_map, target_length=target_length,
                 min_shot=min_shot, max_shot=max_shot, min_similarity=min_similarity,
-                different_dates=different_dates, same_name=same_name,
+                different_dates=different_dates, same_name=same_name, max_videos=max_videos,
             )
         builder = BuildMashupShots()
         return builder.call(
             videos=chosen, frames=frames, target_length=target_length, min_shot=min_shot,
             max_shot=max_shot, max_distance=max_distance, different_dates=different_dates,
-            refine=refine, min_similarity=min_similarity, same_name=same_name,
+            refine=refine, min_similarity=min_similarity, same_name=same_name, max_videos=max_videos,
         )
 
     def _in_group(self, *, videos, group: str):
