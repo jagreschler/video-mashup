@@ -54,6 +54,30 @@ class FrameEmbeddings:
             connection.execute("ROLLBACK")
             raise
 
+    def load_by_video(
+        self,
+        *,
+        video_ids: tuple[int, ...],
+    ) -> dict[int, tuple[tuple[float, bytes], ...]]:
+        loaded: dict[int, tuple[tuple[float, bytes], ...]] = {}
+        for video_id in video_ids:
+            loaded[video_id] = self._embedded_frames(video_id=video_id)
+        return loaded
+
+    def _embedded_frames(self, *, video_id: int) -> tuple[tuple[float, bytes], ...]:
+        connection = self._store.connection()
+        cursor = connection.execute(
+            "SELECT time, embedding FROM frames "
+            "WHERE video_id = ? AND embedding IS NOT NULL "
+            "ORDER BY time, id",
+            (video_id,),
+        )
+        rows = cursor.fetchall()
+        frames: list[tuple[float, bytes]] = []
+        for row in rows:
+            frames.append((float(row[0]), bytes(row[1])))
+        return tuple(frames)
+
     def _missing_frames(self, *, video_id: int) -> tuple[tuple[int, float], ...]:
         connection = self._store.connection()
         cursor = connection.execute(

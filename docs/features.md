@@ -32,6 +32,8 @@ Score candidate match cuts by visual similarity, drop weak hash matches, and ran
 
 Store local DINOv2 embeddings for scanned frames that do not already have one. Code: `src/video_mashup/commands/embed_frames.py`, `src/video_mashup/commands/embed_videos.py`, `src/video_mashup/repositories/fingerprint_store.py`, `src/video_mashup/repositories/frame_embeddings.py`, `src/video_mashup/value_objects/embed_result.py`, `src/video_mashup/entry_points/embed_subcommand.py`, `src/video_mashup/entry_points/cli.py`. Test: `tests/test_frame_embeddings.py`.
 
+Match candidates and plan transitions with stored DINOv2 embeddings, falling back to dHash when embeddings are missing. Code: `src/video_mashup/queries/cosine_matrix.py`, `src/video_mashup/queries/find_embedding_cuts.py`, `src/video_mashup/queries/build_embedding_shots.py`, `src/video_mashup/repositories/frame_embeddings.py`, `src/video_mashup/commands/rank_candidates.py`, `src/video_mashup/commands/plan_mashup.py`. Test: `tests/test_embedding_matching.py`.
+
 On merge to `main`, tag `v<version>` from `pyproject.toml` and publish a GitHub Release. Code: `.github/workflows/release.yml`. Test: none; the workflow runs on `main`.
 
 Run pytest on pull requests into `main`. Code: `.github/workflows/ci.yml`. Test: the suite under `tests/`.

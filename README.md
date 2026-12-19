@@ -25,9 +25,9 @@ pytest
 
 `video-mashup scan FOLDER` samples frames from every video under `FOLDER` and stores the fingerprints in SQLite.
 
-`video-mashup candidates` ranks video pairs that share match-cut frames and writes an HTML preview of those moments.
+`video-mashup candidates` ranks video pairs that share match-cut frames and writes an HTML preview of those moments. When stored DINOv2 embeddings are present, it ranks those pairs by cosine similarity.
 
-`video-mashup plan [VIDEOS...]` builds a match-cut mash-up sequence and writes a JSON project file. If no videos are named, it uses every scanned video in the database.
+`video-mashup plan [VIDEOS...]` builds a match-cut mash-up sequence and writes a JSON project file. If no videos are named, it uses every scanned video in the database. When stored DINOv2 embeddings are present, it picks transitions by cosine similarity.
 
 `video-mashup export [PROJECT]` reads a mash-up JSON project and writes a Final Cut Pro 7 XML timeline. The default project is `mashup.json`.
 
@@ -65,9 +65,9 @@ pytest
 
 `--different-dates` skips match cuts between videos that share the same calendar date. The default is off.
 
-`--min-similarity 0.65` sets the lowest visual score a `candidates` cut or a refined `plan` match cut may keep. The default is 0.65.
+`--min-similarity 0.65` sets the lowest cosine or visual score a `candidates` cut or `plan` match cut may keep. The default is 0.65.
 
-`--no-visual-score` keeps hash-only ranking in `candidates` and skips OpenCV visual scoring.
+`--no-visual-score` keeps hash-only ranking in `candidates` and skips embedding and OpenCV visual scoring.
 
 `--no-refine` keeps the 2 fps hash timestamps and skips frame-level cut refinement.
 
