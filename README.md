@@ -36,6 +36,9 @@ pytest
 `video-mashup export FOLDER` writes one XML timeline for each `.json` project directly inside FOLDER.
 
 `video-mashup prune [FOLDER]` removes cached videos, and their stored frames, whose files are no longer on disk. If `FOLDER` is given, only missing videos under that folder are removed.
+Prune also deletes a saved mash-up when both its JSON project and XML timeline are gone.
+If the JSON project is still on disk and the XML file is gone, prune clears the stored XML path and keeps the mash-up.
+A later `plan` can reuse a video combination after prune removes that mash-up.
 
 `video-mashup embed` stores a local DINOv2 embedding for each scanned frame that does not already have one.
 

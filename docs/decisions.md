@@ -220,6 +220,14 @@ Each batch slot plans against the current mash-up history. If the chosen combina
 
 This snapshot is version `0.23.0`.
 
+## 2026-12-19 — Prune reconciles mash-up history with files on disk
+
+`prune` already removed cached videos whose files were gone. Saved mash-up rows stayed in SQLite after the JSON or XML was deleted, so `plan` kept skipping those combinations and `candidates` could link to a missing XML.
+
+`PruneMissingMashups` now checks every `mashups` row. If neither `project_path` nor `xml_path` exists on disk, the row is deleted. If the project file exists and the stored XML file does not, `xml_path` is set back to `NULL`. If the XML file exists, the row is kept. Running prune again removes 0 mash-ups. After a deleted mash-up is pruned, a later `plan` can use that video combination again. Folder-scoped video pruning still reconciles the whole mash-up history, because project files are not limited to the video folder.
+
+This snapshot is version `0.24.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.
