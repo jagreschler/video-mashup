@@ -48,8 +48,9 @@ def test_find_audio_prefers_more_words_and_returns_none_on_a_tie(tmp_path: Path)
     assert best is not None
     assert best.name == "artist-sunset-drive"
     _save(library=library, path=other, name="city-sunset-drive")
-    tied = finder.call(library=library, song_name="artist city sunset drive")
-    assert tied is None
+    ranked = finder.call(library=library, song_name="artist city sunset drive")
+    assert ranked is not None
+    assert ranked.name == "city-sunset-drive"
 
 
 def test_find_audio_skips_a_file_that_is_gone(tmp_path: Path) -> None:

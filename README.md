@@ -26,6 +26,8 @@ pytest
 `video-mashup scan FOLDER` samples frames from every video under `FOLDER` and stores the fingerprints in SQLite.
 
 `video-mashup scan-audio FOLDER` finds audio files under `FOLDER` and stores them in SQLite.
+Hidden files and folders whose names start with `.` are skipped, and a rerun removes old hidden rows.
+Export matches a song to a scanned file by shared title words, ignoring dates, track numbers, and bitrate tags.
 `--db PATH` chooses the SQLite file. The default is `~/.video-mashup/fingerprints.sqlite3`.
 
 `video-mashup scan-song PATH` detects scene cuts in a finished music video and saves the timestamps in SQLite.
@@ -46,6 +48,7 @@ pytest
 
 `video-mashup preview PATH` writes a self-contained HTML gallery of planned mash-ups so you can pick which `.xml` to open in Filmora.
 `PATH` can be a folder of mash-up `.json` files or one mash-up `.json` file.
+Durations in the gallery are shown to one decimal place.
 `--output PATH` chooses the HTML file. A folder defaults to `preview.html` inside that folder. A single JSON file defaults to `<stem>-preview.html` beside it.
 `--no-open` writes the HTML gallery without opening it in the default browser.
 

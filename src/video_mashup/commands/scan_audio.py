@@ -23,6 +23,7 @@ class ScanAudio:
             audio = AudioFile(path=str(resolved), name=resolved.stem, created_at=created_at)
             library.save(audio=audio)
             saved = saved + 1
+        library.delete_hidden()
         matched = self._matched(db_path=db_path, library=library)
         stored = Path(db_path).expanduser()
         return ScanAudioResult(saved=saved, matched=matched, db_path=str(stored))

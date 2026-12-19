@@ -28,6 +28,20 @@ class AudioLibrary:
         finally:
             connection.close()
 
+    def delete_hidden(self) -> None:
+        if self._path.is_file() is False:
+            return
+        connection = self._connect()
+        try:
+            rows = connection.execute("SELECT path FROM audio_files").fetchall()
+            for row in rows:
+                stored = Path(row[0])
+                if stored.name.startswith(".") is True:
+                    connection.execute("DELETE FROM audio_files WHERE path = ?", (row[0],))
+            connection.commit()
+        finally:
+            connection.close()
+
     def list_all(self) -> tuple[AudioFile, ...]:
         if self._path.is_file() is False:
             return ()
