@@ -304,6 +304,12 @@ After each mash-up file is written, `PlanMashupBatch` calls an optional progress
 
 This snapshot is version `0.34.0`.
 
+## 2026-12-19 — Plan shots through a strategy factory
+
+`PlanMashup` no longer chooses the shot builder itself. `ShotStrategyFactory` returns one strategy: song match when song durations are present, embedding match when at least two chosen videos have embeddings, and dHash match otherwise. Each strategy stores the inputs it needs and returns the same shot tuple from `call()`. Song mode still sets the plan target length to the sum of the song shot durations.
+
+This snapshot is version `0.35.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.
