@@ -20,6 +20,8 @@ def candidates_subcommand(
     group: str | None,
     min_similarity: float,
     visual_score: bool,
+    name: str | None = None,
+    same_name: bool = False,
 ) -> None:
     if min_similarity < 0.0 or min_similarity > 1.0:
         print("--min-similarity must be between 0.0 and 1.0", file=sys.stderr)
@@ -29,6 +31,12 @@ def candidates_subcommand(
         chosen_group = chosen_group.strip()
         if chosen_group == "":
             print("--group must not be empty", file=sys.stderr)
+            raise SystemExit(1)
+    chosen_name = name
+    if chosen_name is not None:
+        chosen_name = chosen_name.strip()
+        if chosen_name == "":
+            print("--name must not be empty", file=sys.stderr)
             raise SystemExit(1)
     chosen_db = db_path
     if chosen_db is None:
@@ -63,6 +71,8 @@ def candidates_subcommand(
             group=chosen_group,
             min_similarity=min_similarity,
             visual_score=visual_score,
+            name=chosen_name,
+            same_name=same_name,
         )
     except (RuntimeError, OSError) as error:
         print(str(error), file=sys.stderr)

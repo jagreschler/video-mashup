@@ -21,14 +21,12 @@ class BuildMashupShots:
         different_dates: bool = False,
         refine: bool = True,
         min_similarity: float = 0.65,
+        same_name: bool = False,
     ) -> tuple[MashupShot, ...]:
         opener = FindOpeningShot()
         current, current_in = opener.call(
-            videos=videos,
-            frames=frames,
-            min_shot=min_shot,
-            max_distance=max_distance,
-            different_dates=different_dates,
+            videos=videos, frames=frames, min_shot=min_shot, max_distance=max_distance,
+            different_dates=different_dates, same_name=same_name,
         )
         shots: list[MashupShot] = []
         last_used: dict[str, int] = {}
@@ -50,7 +48,7 @@ class BuildMashupShots:
                 current=current, current_in=current_in, videos=videos, frames=frames,
                 min_shot=min_shot, max_shot=max_shot, max_distance=max_distance,
                 remaining=remaining, last_used=last_used, different_dates=different_dates,
-                refine=refine, min_similarity=min_similarity,
+                refine=refine, min_similarity=min_similarity, same_name=same_name,
             )
             if cut is None:
                 duration = min(available, max_shot, remaining)
@@ -88,6 +86,7 @@ class BuildMashupShots:
         different_dates: bool,
         refine: bool,
         min_similarity: float,
+        same_name: bool,
     ) -> PlannedCut | None:
         finder = FindNextCut()
         rejected: list[tuple[str, float, float]] = []
@@ -96,7 +95,7 @@ class BuildMashupShots:
                 current=current, current_in=current_in, videos=videos, frames=frames,
                 min_shot=min_shot, max_shot=max_shot, max_distance=max_distance,
                 remaining=remaining, last_used=last_used, different_dates=different_dates,
-                rejected=tuple(rejected),
+                same_name=same_name, rejected=tuple(rejected),
             )
             if cut is None or refine is False or cut.type != "match":
                 return cut

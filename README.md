@@ -63,6 +63,10 @@ pytest
 
 `--name NAME` sets the sequence name shown in Filmora. The default is the output file stem.
 
+`--name TEXT` keeps only `candidates` and `plan` videos whose filename stem contains TEXT, ignoring case.
+
+`--same-name` keeps only pairs whose filenames share a descriptive word after date and camera noise is removed.
+
 `--different-dates` skips match cuts between videos that share the same calendar date. The default is off.
 
 `--min-similarity 0.65` sets the lowest cosine or visual score a `candidates` cut or `plan` match cut may keep. The default is 0.65.

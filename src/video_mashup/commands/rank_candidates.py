@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from video_mashup.commands.score_candidate_cuts import ScoreCandidateCuts
 from video_mashup.commands.write_candidates_report import WriteCandidatesReport
 from video_mashup.presenters.render_candidates_report import RenderCandidatesReport
@@ -13,17 +15,9 @@ from video_mashup.value_objects.candidates_result import CandidatesResult
 
 class RankCandidates:
     def call(
-        self,
-        *,
-        db_path: str,
-        max_distance: int,
-        top_pairs: int,
-        top_cuts: int,
-        report_path: str,
-        different_dates: bool = False,
-        group: str | None = None,
-        min_similarity: float = 0.65,
-        visual_score: bool = True,
+        self, *, db_path: str, max_distance: int, top_pairs: int, top_cuts: int, report_path: str,
+        different_dates: bool = False, group: str | None = None, min_similarity: float = 0.65,
+        visual_score: bool = True, name: str | None = None, same_name: bool = False,
     ) -> CandidatesResult:
         store = FingerprintStore(path=db_path)
         with store:
@@ -31,27 +25,20 @@ class RankCandidates:
             frames = store.list_frames()
             if group is not None:
                 videos, frames = self._in_group(videos=videos, frames=frames, group=group)
+            if name is not None:
+                videos, frames = self._named(videos=videos, frames=frames, name=name)
             ids = []
             for video in videos:
                 ids.append(video.id)
             loader = FrameEmbeddings(store=store)
             embeddings = loader.load_by_video(video_ids=tuple(ids))
         ranked = self._rank(
-            videos=videos,
-            frames=frames,
-            embeddings=embeddings,
-            max_distance=max_distance,
-            top_pairs=top_pairs,
-            top_cuts=top_cuts,
-            min_similarity=min_similarity,
-            visual_score=visual_score,
-            different_dates=different_dates,
+            videos=videos, frames=frames, embeddings=embeddings, max_distance=max_distance,
+            top_pairs=top_pairs, top_cuts=top_cuts, min_similarity=min_similarity,
+            visual_score=visual_score, different_dates=different_dates, same_name=same_name,
         )
         result = CandidatesResult(
-            video_count=len(videos),
-            max_distance=max_distance,
-            pairs=ranked,
-            report_path=report_path,
+            video_count=len(videos), max_distance=max_distance, pairs=ranked, report_path=report_path,
         )
         renderer = RenderCandidatesReport()
         html = renderer.call(result=result, top_cuts=top_cuts)
@@ -60,17 +47,8 @@ class RankCandidates:
         return result
 
     def _rank(
-        self,
-        *,
-        videos,
-        frames,
-        embeddings,
-        max_distance: int,
-        top_pairs: int,
-        top_cuts: int,
-        min_similarity: float,
-        visual_score: bool,
-        different_dates: bool,
+        self, *, videos, frames, embeddings, max_distance: int, top_pairs: int, top_cuts: int,
+        min_similarity: float, visual_score: bool, different_dates: bool, same_name: bool,
     ) -> tuple[CandidatePair, ...]:
         embedded = 0
         for video in videos:
@@ -79,19 +57,15 @@ class RankCandidates:
         if visual_score is True and embedded >= 2:
             finder = FindEmbeddingCuts()
             found = finder.call(
-                videos=videos,
-                embeddings=embeddings,
-                min_similarity=min_similarity,
-                different_dates=different_dates,
+                videos=videos, embeddings=embeddings, min_similarity=min_similarity,
+                different_dates=different_dates, same_name=same_name,
             )
             visual = RankVisualPairs()
             return visual.call(pairs=found, top_pairs=top_pairs, top_cuts=top_cuts)
         finder = FindMatchCuts()
         found = finder.call(
-            videos=videos,
-            frames=frames,
-            max_distance=max_distance,
-            different_dates=different_dates,
+            videos=videos, frames=frames, max_distance=max_distance,
+            different_dates=different_dates, same_name=same_name,
         )
         ranker = RankCandidatePairs()
         if visual_score is False:
@@ -109,22 +83,14 @@ class RankCandidates:
         visual = RankVisualPairs()
         return visual.call(pairs=scored, top_pairs=top_pairs, top_cuts=top_cuts)
 
-    def _trim_cuts(
-        self,
-        *,
-        pairs: tuple[CandidatePair, ...],
-        pool_cuts: int,
-    ) -> tuple[CandidatePair, ...]:
+    def _trim_cuts(self, *, pairs: tuple[CandidatePair, ...], pool_cuts: int) -> tuple[CandidatePair, ...]:
         trimmed: list[CandidatePair] = []
         for pair in pairs:
             cuts = pair.cuts[:pool_cuts]
             trimmed.append(
                 CandidatePair(
-                    path_a=pair.path_a,
-                    path_b=pair.path_b,
-                    cuts=cuts,
-                    best_distance=pair.best_distance,
-                    average_distance=pair.average_distance,
+                    path_a=pair.path_a, path_b=pair.path_b, cuts=cuts,
+                    best_distance=pair.best_distance, average_distance=pair.average_distance,
                 ),
             )
         return tuple(trimmed)
@@ -136,9 +102,25 @@ class RankCandidates:
             if video.group == group:
                 chosen.append(video)
                 ids.add(video.id)
+        return tuple(chosen), self._frames_for(frames=frames, ids=ids)
+
+    def _named(self, *, videos, frames, name: str):
+        needle = name.lower()
+        chosen = []
+        ids = set()
+        for video in videos:
+            file_path = Path(video.path)
+            stem = file_path.stem
+            lowered = stem.lower()
+            if needle in lowered:
+                chosen.append(video)
+                ids.add(video.id)
+        return tuple(chosen), self._frames_for(frames=frames, ids=ids)
+
+    def _frames_for(self, *, frames, ids):
         kept = []
         for frame in frames:
             included = frame.video_id in ids
             if included is True:
                 kept.append(frame)
-        return tuple(chosen), tuple(kept)
+        return tuple(kept)
