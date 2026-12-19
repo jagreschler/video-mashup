@@ -2,6 +2,7 @@ from pathlib import Path
 
 import cv2
 
+from video_mashup.queries.extract_frame_features import ExtractFrameFeatures
 from video_mashup.queries.score_frame_similarity import ScoreFrameSimilarity
 from video_mashup.value_objects.candidate_pair import CandidatePair
 from video_mashup.value_objects.match_cut import MatchCut
@@ -64,7 +65,7 @@ class ScoreCandidateCuts:
         if frame_a is None or frame_b is None:
             return cut
         scorer = ScoreFrameSimilarity()
-        similarity = scorer.call(left=frame_a, right=frame_b)
+        similarity = scorer.score_features(left=frame_a, right=frame_b)
         return MatchCut(
             path_a=cut.path_a,
             path_b=cut.path_b,
@@ -85,8 +86,13 @@ class ScoreCandidateCuts:
         if key in cache:
             return cache[key]
         frame = self._read(path=path, time=time)
-        cache[key] = frame
-        return frame
+        if frame is None:
+            cache[key] = None
+            return None
+        extractor = ExtractFrameFeatures()
+        features = extractor.call(frame=frame)
+        cache[key] = features
+        return features
 
     def _read(self, *, path: str, time: float):
         capture = cv2.VideoCapture(path)

@@ -5,5 +5,6 @@ import numpy as np
 
 @dataclass(frozen=True)
 class FrameFeatures:
-    histogram: np.ndarray
-    edges: np.ndarray
+    colors: np.ndarray
+    orientations: np.ndarray
+    layout: np.ndarray

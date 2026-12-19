@@ -172,6 +172,14 @@ The planner tries up to 15 strong opening cuts, ranked by match quality and then
 
 This snapshot is version `0.17.0`.
 
+## 2026-12-19 — Match cuts compare spatial position and camera angle
+
+Whole-frame HSV histograms and Sobel magnitude maps could score two shots as similar when the subject sat on the opposite side of the frame or the camera angle differed. `ExtractFrameFeatures` still resizes each frame to 160×90 once and drops the raw frame. It now stores a 4×3 spatial grid of normalized HSV histograms, a 4×3 grid of magnitude-weighted edge-orientation histograms from Sobel `gx`/`gy` and `atan2`, and a 16×9 mean-centered unit-norm luminance layout.
+
+`ScoreFrameSimilarity` scores color as the average cell correlation and orientation as the average cell cosine. Layout stays the layout cosine. The cut score is `0.7 * weakest + 0.3 * average` of those three values, clamped to `0.0`–`1.0`. One noisy corner cell lowers the color average only slightly, while a half-frame color mismatch or one badly misaligned dimension still falls below `0.65`. `RefineMatchCut` and `ScoreCandidateCuts` extract those features once per frame and compare only the stored features. Existing DINOv2 embeddings stay unchanged, so a library does not need to be embedded again.
+
+This snapshot is version `0.18.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.
