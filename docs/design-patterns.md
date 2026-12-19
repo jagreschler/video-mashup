@@ -71,7 +71,7 @@ A query answers a question and leaves the files alone.
 - `BuildEmbeddingIndex` decodes stored embedding blobs once into per-video float32 times and normalized matrices. File: `src/video_mashup/queries/build_embedding_index.py`.
 - `FindSongEmbeddingCut` scores pre-decoded embeddings and can limit the search to the 20-second window after a video's cursor. File: `src/video_mashup/queries/find_song_embedding_cut.py`.
 - `FindSongNextCut` picks the next song-plan cut. It searches the near-cursor window first, then widens to later forward frames. File: `src/video_mashup/queries/find_song_next_cut.py`.
-- `BuildSongShots` builds one match-cut shot for each song duration. Each source video advances forward, at most 25 openings are tried, and a dry `--max-videos` set can pull in a fresh video. File: `src/video_mashup/queries/build_song_shots.py`.
+- `BuildSongShots` builds one match-cut shot for each song duration. Each source video advances forward, planning stops after at most 25 failed openings, and a dry `--max-videos` set can pull in a fresh video. File: `src/video_mashup/queries/build_song_shots.py`.
 - `SnapSongShots` fits each song shot to its duration and keeps the in time at or after that video's previous out time. File: `src/video_mashup/queries/snap_song_shots.py`.
 
 ## Value object

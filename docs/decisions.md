@@ -292,7 +292,7 @@ This snapshot is version `0.32.0`.
 
 `--song` planning decodes each video's embeddings once into normalized float32 matrices before it walks openings. Each cut searches forward frames within 20 seconds of that video's cursor first. Only when no allowed video has a qualifying match in that window does the search widen to later forward frames. That keeps a small set of videos in use instead of jumping to the end of a long clip.
 
-The planner tries at most 25 openings. If the current `--max-videos` set has no forward cut left, the same step retries with the full video list and may pull in a fresh unused video so the song can finish.
+The planner stops after at most 25 failed openings. If the current `--max-videos` set has no forward cut left, the same step retries with the full video list and may pull in a fresh unused video so the song can finish.
 
 This snapshot is version `0.33.0`.
 

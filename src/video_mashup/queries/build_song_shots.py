@@ -25,8 +25,7 @@ class BuildSongShots:
         index = indexer.call(embeddings=embeddings)
         best, fallback = None, None
         openings = self._openings(videos=videos, first=durations[0])
-        if len(openings) > 25:
-            openings = openings[:25]
+        failed = 0
         for opening in openings:
             shots = self._walk(
                 opening=opening, videos=videos, grouped=grouped, durations=durations, max_distance=max_distance,
@@ -34,6 +33,9 @@ class BuildSongShots:
                 min_similarity=min_similarity, refined_cuts=refined_cuts,
             )
             if shots is None:
+                failed = failed + 1
+                if failed >= 25:
+                    break
                 continue
             if fallback is None:
                 fallback = shots
