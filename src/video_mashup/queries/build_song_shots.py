@@ -8,7 +8,6 @@ from video_mashup.value_objects.mashup_shot import MashupShot
 from video_mashup.value_objects.shot_transition import ShotTransition
 from video_mashup.value_objects.stored_frame import StoredFrame
 
-
 class BuildSongShots:
     def call(
         self, *, videos: tuple[CachedVideo, ...], frames: tuple[StoredFrame, ...], durations: tuple[float, ...],
@@ -53,7 +52,7 @@ class BuildSongShots:
         self, *, opening, videos, grouped, durations, max_distance, max_videos, embeddings, different_dates,
         same_name, min_similarity, refined_cuts,
     ):
-        shots, current, current_in, used = [], opening, 0.0, {opening.path}
+        shots, current, current_in, used, cursors = [], opening, 0.0, {opening.path}, {}
         finder = FindSongNextCut()
         for index, duration in enumerate(durations):
             if current.duration - current_in + 0.0005 < duration:
@@ -64,7 +63,7 @@ class BuildSongShots:
             nxt = finder.call(
                 current=current, out_time=current_in + duration, videos=videos, grouped=grouped, embeddings=embeddings,
                 max_distance=max_distance, min_similarity=min_similarity, different_dates=different_dates,
-                same_name=same_name, used=used, max_videos=max_videos, needed=durations[index + 1],
+                same_name=same_name, used=used, max_videos=max_videos, needed=durations[index + 1], cursors=cursors,
             )
             if nxt is None:
                 return None
@@ -73,10 +72,14 @@ class BuildSongShots:
                 refined_cuts=refined_cuts, path_a=current.path, path_b=video_b.path,
                 time_a=current_in + duration, time_b=to_seconds,
             )
-            if cached is not None and video_b.duration - cached + 0.0005 >= durations[index + 1]:
+            floor = cursors.get(video_b.path, 0.0)
+            if cached is not None and cached + 0.0005 >= floor and video_b.duration - cached + 0.0005 >= durations[index + 1]:
                 to_seconds = cached
+            if to_seconds + 0.0005 < floor:
+                return None
             transition = ShotTransition(type="match", distance=distance, from_seconds=current_in + duration, to_seconds=to_seconds)
             shots.append(self._shot(index=index + 1, video=current, in_seconds=current_in, duration=duration, transition=transition))
+            cursors[current.path] = shots[-1].out_seconds
             used.add(video_b.path)
             current, current_in = video_b, to_seconds
         return tuple(shots)
@@ -98,19 +101,19 @@ class BuildSongShots:
 
     def _snap(self, *, shots, durations, videos):
         by_path = {video.path: video for video in videos}
-        snapped = []
+        snapped, cursors = [], {}
         for index, shot in enumerate(shots):
-            duration = durations[index]
-            video = by_path.get(shot.video_path)
-            in_seconds = shot.in_seconds
+            duration, video, in_seconds = durations[index], by_path.get(shot.video_path), shot.in_seconds
+            floor = cursors.get(shot.video_path, 0.0)
+            if in_seconds < floor:
+                in_seconds = floor
             if video is not None:
-                limit = video.duration - duration
-                if limit < 0.0:
-                    limit = 0.0
-                if in_seconds > limit:
+                limit = video.duration - duration if video.duration - duration > 0.0 else 0.0
+                if in_seconds > limit and floor <= limit:
                     in_seconds = limit
                 if in_seconds < 0.0:
                     in_seconds = 0.0
+            cursors[shot.video_path] = in_seconds + duration
             transition = shot.transition_out
             if transition is not None:
                 transition = ShotTransition(

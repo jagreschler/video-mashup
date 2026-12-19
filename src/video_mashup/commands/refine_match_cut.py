@@ -20,11 +20,12 @@ class RefineMatchCut:
         min_shot: float,
         max_shot: float,
         remaining: float,
+        min_in: float = 0.0,
     ) -> tuple[float, float, float] | None:
         if Path(path_a).is_file() is False or Path(path_b).is_file() is False:
             return None
         window_a = self._window(path=path_a, center=out_seconds, duration=duration_a)
-        window_b = self._window(path=path_b, center=in_seconds, duration=duration_b)
+        window_b = self._window(path=path_b, center=in_seconds, duration=duration_b, min_time=min_in)
         if len(window_a) == 0 or len(window_b) == 0:
             return None
         best = self._best(
@@ -35,10 +36,11 @@ class RefineMatchCut:
             min_shot=min_shot,
             max_shot=max_shot,
             remaining=remaining,
+            min_in=min_in,
         )
         return best
 
-    def _window(self, *, path: str, center: float, duration: float) -> list[tuple[float, object]]:
+    def _window(self, *, path: str, center: float, duration: float, min_time: float = 0.0) -> list[tuple[float, object]]:
         capture = cv2.VideoCapture(path)
         frames: list[tuple[float, object]] = []
         extractor = ExtractFrameFeatures()
@@ -49,6 +51,8 @@ class RefineMatchCut:
             if native_fps <= 0:
                 return frames
             start = center - 0.5
+            if start < min_time:
+                start = min_time
             if start < 0:
                 start = 0.0
             end = center + 0.5
@@ -85,6 +89,7 @@ class RefineMatchCut:
         min_shot: float,
         max_shot: float,
         remaining: float,
+        min_in: float,
     ) -> tuple[float, float, float] | None:
         scorer = ScoreFrameSimilarity()
         best = None
@@ -103,6 +108,8 @@ class RefineMatchCut:
             if needed < 0:
                 needed = 0.0
             for time_b, frame_b in window_b:
+                if time_b + 0.0005 < min_in:
+                    continue
                 leftover = duration_b - time_b
                 if leftover + 0.0005 < needed:
                     continue

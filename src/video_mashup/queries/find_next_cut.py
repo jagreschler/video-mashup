@@ -15,6 +15,7 @@ class FindNextCut:
         remaining: float, last_used: dict[str, int], different_dates: bool = False,
         same_name: bool = False, rejected: tuple[tuple[str, float, float], ...] = (),
         used_videos: frozenset[str] = frozenset(), max_videos: int = 8,
+        cursors: dict[str, float] | None = None,
     ) -> PlannedCut | None:
         grouper = GroupStoredFrames()
         grouped = grouper.call(frames=frames)
@@ -24,7 +25,7 @@ class FindNextCut:
         )
         targets = self._targets(
             current=current, videos=videos, grouped=grouped, different_dates=different_dates,
-            same_name=same_name, used_videos=used_videos, max_videos=max_videos,
+            same_name=same_name, used_videos=used_videos, max_videos=max_videos, cursors=cursors,
         )
         if len(window) == 0 or len(targets) == 0:
             return None
@@ -80,7 +81,7 @@ class FindNextCut:
 
     def _targets(
         self, *, current, videos, grouped, different_dates: bool, same_name: bool,
-        used_videos: frozenset[str], max_videos: int,
+        used_videos: frozenset[str], max_videos: int, cursors: dict[str, float] | None,
     ):
         targets: list[tuple[CachedVideo, StoredFrame]] = []
         current_date = None
@@ -100,6 +101,11 @@ class FindNextCut:
                     continue
             if same_name is True and namer.shares(path_a=current.path, path_b=video_b.path) is False:
                 continue
+            floor = 0.0
+            if cursors is not None:
+                floor = cursors.get(video_b.path, 0.0)
             for frame_b in grouped.get(video_b.id, []):
+                if frame_b.time + 0.0005 < floor:
+                    continue
                 targets.append((video_b, frame_b))
         return targets

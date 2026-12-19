@@ -282,6 +282,12 @@ Preview durations are shown to one decimal place.
 
 This snapshot is version `0.31.0`.
 
+## 2026-12-19 — Keep each source video moving forward
+
+Hash planning, embedding planning, and `--song` planning keep one cursor per source video, starting at `0.0`. After a shot ends, that video's cursor moves to the shot out time and never moves backward. The next landing in a video uses only frames at or after its cursor, so footage is not reused and the video does not jump backward. A video with no remaining forward footage is left unused. Cut refinement and song snapping keep the same floor: a refined or snapped in time stays at or after the previous out time of that video.
+
+This snapshot is version `0.32.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.
