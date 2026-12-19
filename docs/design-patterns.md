@@ -52,9 +52,9 @@ A query answers a question and leaves the files alone.
 - `ScoreFrameSimilarity` returns a `0.0`–`1.0` spatial color, orientation, and layout score for two frames or two `FrameFeatures`. File: `src/video_mashup/queries/score_frame_similarity.py`.
 - `ExtractFrameFeatures` resizes one frame to 160×90 and returns its spatial HSV grid, edge-orientation grid, and luminance layout. File: `src/video_mashup/queries/extract_frame_features.py`.
 - `CosineMatrix` returns cosine similarities between two sets of stored embedding blobs. File: `src/video_mashup/queries/cosine_matrix.py`.
-- `FindEmbeddingCuts` builds candidate pairs from stored embeddings, skips pairs below the minimum cosine score, and keeps the strongest distinct cuts up to `max_cuts`. File: `src/video_mashup/queries/find_embedding_cuts.py`.
+- `FindEmbeddingCuts` builds candidate pairs from stored embeddings, skips pairs below the minimum cosine score, and keeps the strongest distinct cuts up to `max_cuts`. Cached refined cuts replace coarse timestamps and blend the refined score. File: `src/video_mashup/queries/find_embedding_cuts.py`.
 - `BuildEmbeddingShots` tries strong embedding openings and walks match cuts until the target length or no further cut. File: `src/video_mashup/queries/build_embedding_shots.py`.
-- `RefineShotSequence` refines each chosen embedding transition with nearby native frames and keeps the original cut when refinement cannot run. File: `src/video_mashup/queries/refine_shot_sequence.py`.
+- `RefineShotSequence` refines each chosen embedding transition with nearby native frames and keeps the original cut when refinement cannot run. A cache hit reuses the stored refined timestamps. File: `src/video_mashup/queries/refine_shot_sequence.py`.
 - `FindFilenameTokens` returns the descriptive tokens in a filename stem and reports whether two videos share one. File: `src/video_mashup/queries/find_filename_tokens.py`.
 - `BuildPairPlanPath` returns the JSON path for one pair, adding a numeric suffix when that name is already used. File: `src/video_mashup/queries/build_pair_plan_path.py`.
 
@@ -81,6 +81,7 @@ A value object is a small frozen record passed from one command to another. It h
 - `EmbedResult` holds how many videos and frames were embedded, skipped, or already stored. File: `src/video_mashup/value_objects/embed_result.py`.
 - `FrameFeatures` holds one resized frame's spatial HSV grid, edge-orientation grid, and luminance layout. File: `src/video_mashup/value_objects/frame_features.py`.
 - `SavedMashup` holds one recorded mash-up combination, project path, and optional XML path. File: `src/video_mashup/value_objects/saved_mashup.py`.
+- `RefinedCut` holds one coarse sample cut and the refined timestamps and frame score stored for it. File: `src/video_mashup/value_objects/refined_cut.py`.
 
 ## Repository
 
@@ -91,6 +92,7 @@ A repository reads and writes the SQLite fingerprint database. Other code asks t
 - `SaveVideoFrames` upserts one video and replaces that video's frames in a transaction. File: `src/video_mashup/repositories/save_video_frames.py`.
 - `DeleteVideos` deletes video ids in a transaction and returns how many frames were removed. File: `src/video_mashup/repositories/delete_videos.py`.
 - `MashupHistory` creates the `mashups` table, records planned combinations, updates exported XML paths, and finds mash-ups that already used a video pair. File: `src/video_mashup/repositories/mashup_history.py`.
+- `RefinedCutCache` creates the `refined_cuts` table, saves one refined cut, finds it by rounded coarse times, and loads every cached cut. File: `src/video_mashup/repositories/refined_cut_cache.py`.
 
 ## Entry point
 

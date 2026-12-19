@@ -1,13 +1,15 @@
 from video_mashup.commands.refine_match_cut import RefineMatchCut
+from video_mashup.repositories.refined_cut_cache import RefinedCutCache
 from video_mashup.value_objects.cached_video import CachedVideo
 from video_mashup.value_objects.mashup_shot import MashupShot
+from video_mashup.value_objects.refined_cut import RefinedCut
 from video_mashup.value_objects.shot_transition import ShotTransition
 
 
 class RefineShotSequence:
     def call(
         self, *, shots: tuple[MashupShot, ...], videos: tuple[CachedVideo, ...], min_shot: float,
-        max_shot: float, target_length: float,
+        max_shot: float, target_length: float, cache: RefinedCutCache | None = None,
     ) -> tuple[MashupShot, ...]:
         by_path = {video.path: video for video in videos}
         updated = list(shots)
@@ -22,11 +24,9 @@ class RefineShotSequence:
             if video_a is None or video_b is None:
                 continue
             remaining = self._remaining(shots=tuple(updated), index=index, target_length=target_length)
-            refiner = RefineMatchCut()
-            refined = refiner.call(
-                path_a=shot.video_path, path_b=following.video_path, out_seconds=transition.from_seconds,
-                in_seconds=transition.to_seconds, duration_a=video_a.duration, duration_b=video_b.duration,
-                current_in=shot.in_seconds, min_shot=min_shot, max_shot=max_shot, remaining=remaining,
+            refined = self._refined(
+                shot=shot, following=following, transition_out=transition.from_seconds, transition_in=transition.to_seconds,
+                video_a=video_a, video_b=video_b, min_shot=min_shot, max_shot=max_shot, remaining=remaining, cache=cache,
             )
             if refined is None:
                 continue
@@ -42,6 +42,32 @@ class RefineShotSequence:
                 shot=shot, following=following, refined_out=refined_out, refined_in=refined_in,
             )
         return tuple(updated)
+
+    def _refined(
+        self, *, shot, following, transition_out: float, transition_in: float, video_a, video_b,
+        min_shot: float, max_shot: float, remaining: float, cache: RefinedCutCache | None,
+    ):
+        if cache is not None:
+            cached = cache.find(
+                path_a=shot.video_path, path_b=following.video_path, coarse_out=transition_out, coarse_in=transition_in,
+            )
+            if cached is not None:
+                return cached.refined_out, cached.refined_in, cached.similarity
+        refiner = RefineMatchCut()
+        refined = refiner.call(
+            path_a=shot.video_path, path_b=following.video_path, out_seconds=transition_out, in_seconds=transition_in,
+            duration_a=video_a.duration, duration_b=video_b.duration, current_in=shot.in_seconds,
+            min_shot=min_shot, max_shot=max_shot, remaining=remaining,
+        )
+        if refined is None or cache is None:
+            return refined
+        cache.save(
+            cut=RefinedCut(
+                path_a=shot.video_path, path_b=following.video_path, coarse_out=transition_out, coarse_in=transition_in,
+                refined_out=refined[0], refined_in=refined[1], similarity=refined[2],
+            ),
+        )
+        return refined
 
     def _remaining(self, *, shots: tuple[MashupShot, ...], index: int, target_length: float) -> float:
         spent = 0.0

@@ -9,9 +9,9 @@ from video_mashup.value_objects.shot_transition import ShotTransition
 class BuildEmbeddingShots:
     def call(
         self, *, videos, embeddings, target_length: float, min_shot: float, max_shot: float, min_similarity: float,
-        different_dates: bool = False, same_name: bool = False, max_videos: int = 8, used_combos: tuple[str, ...] = (), refine: bool = True) -> tuple[MashupShot, ...]:
+        different_dates: bool = False, same_name: bool = False, max_videos: int = 8, used_combos: tuple[str, ...] = (), refine: bool = True, cache=None, refined_cuts=None) -> tuple[MashupShot, ...]:
         finder = FindEmbeddingCuts()
-        pairs = finder.call(videos=videos, embeddings=embeddings, min_similarity=min_similarity, different_dates=different_dates, same_name=same_name)
+        pairs = finder.call(videos=videos, embeddings=embeddings, min_similarity=min_similarity, different_dates=different_dates, same_name=same_name, refined_cuts=refined_cuts)
         by_path = {video.path: video for video in videos}
         starts = self._openings(videos=videos, pairs=pairs, min_shot=min_shot, by_path=by_path)
         best, best_key, fallback, fallback_key = None, None, None, None
@@ -30,7 +30,7 @@ class BuildEmbeddingShots:
         if refine is False:
             return chosen
         refiner = RefineShotSequence()
-        return refiner.call(shots=chosen, videos=videos, min_shot=min_shot, max_shot=max_shot, target_length=target_length)
+        return refiner.call(shots=chosen, videos=videos, min_shot=min_shot, max_shot=max_shot, target_length=target_length, cache=cache)
     def _openings(self, *, videos, pairs, min_shot: float, by_path):
         ranked = []
         for pair in pairs:

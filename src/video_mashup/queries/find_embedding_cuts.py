@@ -6,12 +6,14 @@ from video_mashup.queries.find_video_date import FindVideoDate
 from video_mashup.value_objects.cached_video import CachedVideo
 from video_mashup.value_objects.candidate_pair import CandidatePair
 from video_mashup.value_objects.match_cut import MatchCut
+from video_mashup.value_objects.refined_cut import RefinedCut
 
 
 class FindEmbeddingCuts:
     def call(
         self, *, videos: tuple[CachedVideo, ...], embeddings: dict[int, tuple[tuple[float, bytes], ...]],
         min_similarity: float, different_dates: bool = False, same_name: bool = False, max_cuts: int = 10,
+        refined_cuts: dict[tuple[str, str, float, float], RefinedCut] | None = None,
     ) -> tuple[CandidatePair, ...]:
         dates = self._dates(videos=videos, different_dates=different_dates)
         matrices, times = self._decode(videos=videos, embeddings=embeddings)
@@ -30,6 +32,7 @@ class FindEmbeddingCuts:
                 pair = self._pair(
                     video_a=video_a, video_b=video_b, matrix_a=matrices[video_a.id], matrix_b=matrices[video_b.id],
                     times_a=times[video_a.id], times_b=times[video_b.id], min_similarity=min_similarity, max_cuts=max_cuts,
+                    refined_cuts=refined_cuts,
                 )
                 if pair is None:
                     continue
@@ -64,7 +67,7 @@ class FindEmbeddingCuts:
 
     def _pair(
         self, *, video_a: CachedVideo, video_b: CachedVideo, matrix_a, matrix_b, times_a: tuple[float, ...],
-        times_b: tuple[float, ...], min_similarity: float, max_cuts: int,
+        times_b: tuple[float, ...], min_similarity: float, max_cuts: int, refined_cuts,
     ) -> CandidatePair | None:
         scores = matrix_a @ matrix_b.T
         if scores.size == 0 or float(scores.max()) < min_similarity:
@@ -79,7 +82,7 @@ class FindEmbeddingCuts:
         order = np.argsort(-best_scores)
         cuts = self._kept(
             video_a=video_a, video_b=video_b, times_a=times_a, times_b=times_b, row_ids=row_ids, best_cols=best_cols,
-            best_scores=best_scores, order=order, max_cuts=max_cuts,
+            best_scores=best_scores, order=order, max_cuts=max_cuts, refined_cuts=refined_cuts,
         )
         if len(cuts) == 0:
             return None
@@ -88,7 +91,7 @@ class FindEmbeddingCuts:
         )
 
     def _kept(
-        self, *, video_a, video_b, times_a, times_b, row_ids, best_cols, best_scores, order, max_cuts: int,
+        self, *, video_a, video_b, times_a, times_b, row_ids, best_cols, best_scores, order, max_cuts: int, refined_cuts,
     ) -> tuple[MatchCut, ...]:
         kept: list[MatchCut] = []
         kept_a: list[float] = []
@@ -102,13 +105,35 @@ class FindEmbeddingCuts:
                 continue
             kept_a.append(time_a)
             kept_b.append(time_b)
+            cosine = float(best_scores[index])
+            cached = self._cached(refined_cuts=refined_cuts, path_a=video_a.path, path_b=video_b.path, time_a=time_a, time_b=time_b)
+            similarity = cosine
+            if cached is not None:
+                time_a, time_b, cached_score = cached
+                similarity = 0.5 * cosine + 0.5 * cached_score
             kept.append(
                 MatchCut(
-                    path_a=video_a.path, path_b=video_b.path, time_a=time_a, time_b=time_b, distance=0,
-                    similarity=float(best_scores[index]),
+                    path_a=video_a.path, path_b=video_b.path, time_a=time_a, time_b=time_b, distance=0, similarity=similarity,
                 ),
             )
+        kept.sort(key=self._score_key)
         return tuple(kept)
+
+    def _score_key(self, cut: MatchCut) -> float:
+        if cut.similarity is None:
+            return 1.0
+        return -cut.similarity
+
+    def _cached(self, *, refined_cuts, path_a: str, path_b: str, time_a: float, time_b: float):
+        if refined_cuts is None:
+            return None
+        found = refined_cuts.get((path_a, path_b, round(time_a, 3), round(time_b, 3)))
+        if found is not None:
+            return found.refined_out, found.refined_in, found.similarity
+        reverse = refined_cuts.get((path_b, path_a, round(time_b, 3), round(time_a, 3)))
+        if reverse is None:
+            return None
+        return reverse.refined_in, reverse.refined_out, reverse.similarity
 
     def _near(self, *, time_a: float, time_b: float, kept_a: list[float], kept_b: list[float]) -> bool:
         for index, existing_a in enumerate(kept_a):
