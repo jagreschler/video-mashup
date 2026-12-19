@@ -8,3 +8,4 @@ class MatchCut:
     time_a: float
     time_b: float
     distance: int
+    similarity: float | None = None

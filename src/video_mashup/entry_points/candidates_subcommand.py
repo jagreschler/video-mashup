@@ -18,7 +18,12 @@ def candidates_subcommand(
     open_browser: bool,
     different_dates: bool,
     group: str | None,
+    min_similarity: float,
+    visual_score: bool,
 ) -> None:
+    if min_similarity < 0.0 or min_similarity > 1.0:
+        print("--min-similarity must be between 0.0 and 1.0", file=sys.stderr)
+        raise SystemExit(1)
     chosen_group = group
     if chosen_group is not None:
         chosen_group = chosen_group.strip()
@@ -56,6 +61,8 @@ def candidates_subcommand(
             report_path=chosen_report,
             different_dates=different_dates,
             group=chosen_group,
+            min_similarity=min_similarity,
+            visual_score=visual_score,
         )
     except (RuntimeError, OSError) as error:
         print(str(error), file=sys.stderr)

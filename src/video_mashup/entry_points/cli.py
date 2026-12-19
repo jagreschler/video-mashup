@@ -30,6 +30,8 @@ def main(argv: list[str] | None = None) -> None:
             open_browser=arguments.no_open is False,
             different_dates=arguments.different_dates,
             group=arguments.group,
+            min_similarity=arguments.min_similarity,
+            visual_score=arguments.no_visual_score is False,
         )
         return
     if arguments.command == "plan":
@@ -95,6 +97,8 @@ def build_parser(*, package_version: str) -> argparse.ArgumentParser:
     candidates.add_argument("--no-open", action="store_true")
     candidates.add_argument("--different-dates", action="store_true")
     candidates.add_argument("--group", default=None)
+    candidates.add_argument("--min-similarity", type=float, default=0.65)
+    candidates.add_argument("--no-visual-score", action="store_true")
     plan = subcommands.add_parser(
         "plan",
         help="Build a match-cut mash-up plan and write a JSON project file.",

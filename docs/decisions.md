@@ -110,6 +110,16 @@ This snapshot is version `0.8.0`.
 
 This snapshot is version `0.9.0`.
 
+## 2026-12-18 — Candidates scores and ranks match cuts by visual similarity
+
+`candidates` still starts with the fast NumPy hash matcher, then scores a wider pool of hash pairs with `ScoreFrameSimilarity`. The pool keeps up to `max(top_pairs * 3, 60)` hash-ranked pairs and up to `max(top_cuts * 2, 12)` deduplicated cuts per pair, so dropping false color or angle matches still leaves real cuts to fill `--top-pairs`.
+
+Each cut is scored by seeking `cut.time_a` and `cut.time_b` with `cv2.CAP_PROP_POS_MSEC`. Frames are cached per path and timestamp for the run. A cut below `--min-similarity` is dropped. The default is 0.65. A pair with no kept cuts is dropped. Kept cuts sort by similarity descending, then distance ascending, and trim to `--top-cuts`. Kept pairs sort by best similarity descending, then cut count descending, then best distance, then the two paths.
+
+`--no-visual-score` skips OpenCV scoring and keeps the hash-only ranking. If a source video file is missing, that pair keeps its hash cuts with `similarity=None`. Existing databases do not need a re-scan. `--min-similarity` applies to both `candidates` and `plan`.
+
+This snapshot is version `0.10.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.
