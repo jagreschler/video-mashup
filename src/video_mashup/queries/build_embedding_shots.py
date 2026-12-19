@@ -74,9 +74,7 @@ class BuildEmbeddingShots:
         capped = total if total <= target_length else target_length
         return (capped, len(paths), avg_similarity)
     def _walk(self, *, current, current_in, pairs, by_path, target_length, min_shot, max_shot, max_videos):
-        shots: list[MashupShot] = []
-        last_used: dict[str, int] = {}
-        used = {current.path}
+        shots, last_used, cursors, used = [], {}, {}, {current.path}
         cumulative, step, score_sum, cuts = 0.0, 0, 0.0, 0
         while cumulative + 0.0005 < target_length:
             remaining = target_length - cumulative
@@ -86,7 +84,7 @@ class BuildEmbeddingShots:
             if remaining <= max_shot and available + 0.0005 >= remaining:
                 shots.append(self._shot(len(shots) + 1, current, current_in, remaining, None))
                 break
-            found = self._next_cut(current=current, current_in=current_in, pairs=pairs, by_path=by_path, min_shot=min_shot, max_shot=max_shot, remaining=remaining, last_used=last_used, used_videos=used, max_videos=max_videos)
+            found = self._next_cut(current=current, current_in=current_in, pairs=pairs, by_path=by_path, min_shot=min_shot, max_shot=max_shot, remaining=remaining, last_used=last_used, used_videos=used, max_videos=max_videos, cursors=cursors)
             if found is None:
                 duration = min(available, max_shot, remaining)
                 if duration <= 0:
@@ -98,6 +96,7 @@ class BuildEmbeddingShots:
             cuts = cuts + 1
             transition = ShotTransition(type=cut.type, distance=cut.distance, from_seconds=cut.from_seconds, to_seconds=cut.to_seconds)
             shots.append(self._shot(len(shots) + 1, current, current_in, cut.from_seconds - current_in, transition))
+            cursors[current.path] = shots[-1].out_seconds
             cumulative = cumulative + (cut.from_seconds - current_in)
             last_used[current.path] = step
             step = step + 1
@@ -106,7 +105,7 @@ class BuildEmbeddingShots:
             current_in = cut.to_seconds
         avg_similarity = 0.0 if cuts == 0 else score_sum / cuts
         return tuple(shots), avg_similarity
-    def _next_cut(self, *, current, current_in, pairs, by_path, min_shot, max_shot, remaining, last_used, used_videos, max_videos):
+    def _next_cut(self, *, current, current_in, pairs, by_path, min_shot, max_shot, remaining, last_used, used_videos, max_videos, cursors):
         window_start = current_in + min_shot
         window_end = min(current.duration, current_in + max_shot)
         best = None
@@ -118,7 +117,7 @@ class BuildEmbeddingShots:
                     continue
                 if capped is True and planned.video_b.path not in used_videos:
                     continue
-                if planned.from_seconds + 0.0005 < window_start or planned.from_seconds - 0.0005 > window_end:
+                if planned.from_seconds + 0.0005 < window_start or planned.from_seconds - 0.0005 > window_end or planned.to_seconds + 0.0005 < cursors.get(planned.video_b.path, 0.0):
                     continue
                 leftover = planned.video_b.duration - planned.to_seconds
                 remaining_after = remaining - (planned.from_seconds - current_in)

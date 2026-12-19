@@ -9,23 +9,25 @@ class FindSongNextCut:
     def call(
         self, *, current: CachedVideo, out_time: float, videos: tuple[CachedVideo, ...], grouped, embeddings,
         max_distance: int, min_similarity: float, different_dates: bool, same_name: bool, used: set[str],
-        max_videos: int, needed: float,
+        max_videos: int, needed: float, cursors: dict[str, float] | None = None,
     ):
         if self._embedded(video=current, embeddings=embeddings) is True:
             found = self._embedding(
                 current=current, out_time=out_time, videos=videos, embeddings=embeddings,
                 min_similarity=min_similarity, different_dates=different_dates, same_name=same_name,
-                used=used, max_videos=max_videos, needed=needed,
+                used=used, max_videos=max_videos, needed=needed, cursors=cursors,
             )
             if found is not None:
                 return found
         return self._hash(
             current=current, out_time=out_time, videos=videos, grouped=grouped, max_distance=max_distance,
             different_dates=different_dates, same_name=same_name, used=used, max_videos=max_videos, needed=needed,
+            cursors=cursors,
         )
 
     def _embedding(
         self, *, current, out_time, videos, embeddings, min_similarity, different_dates, same_name, used, max_videos, needed,
+        cursors,
     ):
         source = self._nearest_embedding(frames=embeddings.get(current.id, ()), time=out_time)
         if source is None:
@@ -40,7 +42,12 @@ class FindSongNextCut:
                 continue
             blobs = []
             kept = []
+            floor = 0.0
+            if cursors is not None:
+                floor = cursors.get(video.path, 0.0)
             for time, blob in frames:
+                if time + 0.0005 < floor:
+                    continue
                 if video.duration - time + 0.0005 < needed:
                     continue
                 blobs.append(blob)
@@ -62,6 +69,7 @@ class FindSongNextCut:
 
     def _hash(
         self, *, current, out_time, videos, grouped, max_distance, different_dates, same_name, used, max_videos, needed,
+        cursors,
     ):
         source = self._nearest_frame(frames=grouped.get(current.id, []), time=out_time)
         if source is None:
@@ -71,7 +79,12 @@ class FindSongNextCut:
         for video in videos:
             if self._allowed(current=current, video=video, different_dates=different_dates, same_name=same_name, used=used, max_videos=max_videos) is False:
                 continue
+            floor = 0.0
+            if cursors is not None:
+                floor = cursors.get(video.path, 0.0)
             for frame in grouped.get(video.id, []):
+                if frame.time + 0.0005 < floor:
+                    continue
                 if video.duration - frame.time + 0.0005 < needed:
                     continue
                 distance = hasher.call(left=source.fingerprint, right=frame.fingerprint)
