@@ -2,6 +2,7 @@ import sys
 from pathlib import Path
 
 from video_mashup.commands.plan_mashup import PlanMashup
+from video_mashup.commands.plan_pair_mashups import PlanPairMashups
 from video_mashup.queries.default_db_path import DefaultDbPath
 from video_mashup.value_objects.mashup_plan import MashupPlan
 
@@ -21,6 +22,8 @@ def plan_subcommand(
     group: str | None,
     name: str | None = None,
     same_name: bool = False,
+    pairs_dir: str | None = None,
+    top_pairs: int = 20,
 ) -> None:
     if min_similarity < 0.0 or min_similarity > 1.0:
         print("--min-similarity must be between 0.0 and 1.0", file=sys.stderr)
@@ -57,6 +60,24 @@ def plan_subcommand(
     if max_distance < 0 or max_distance > 64:
         print("--max-distance must be between 0 and 64", file=sys.stderr)
         raise SystemExit(1)
+    if pairs_dir is not None:
+        if top_pairs < 1:
+            print("--top-pairs must be greater than 0", file=sys.stderr)
+            raise SystemExit(1)
+        batch = PlanPairMashups()
+        try:
+            written = batch.call(
+                db_path=str(database), pairs_dir=pairs_dir, video_names=video_names,
+                target_length=target_length, min_shot=min_shot, max_shot=max_shot,
+                max_distance=max_distance, top_pairs=top_pairs, different_dates=different_dates,
+                refine=refine, min_similarity=min_similarity, group=chosen_group,
+                name=chosen_name, same_name=same_name,
+            )
+        except (RuntimeError, OSError) as error:
+            print(str(error), file=sys.stderr)
+            raise SystemExit(1)
+        print(_batch_summary(count=len(written), pairs_dir=pairs_dir))
+        return
     planner = PlanMashup()
     try:
         plan = planner.call(
@@ -78,6 +99,15 @@ def plan_subcommand(
         print(str(error), file=sys.stderr)
         raise SystemExit(1)
     print(_summary(plan=plan))
+
+
+def _batch_summary(*, count: int, pairs_dir: str) -> str:
+    if count == 0:
+        return "No pair plans written."
+    noun = "pair plans"
+    if count == 1:
+        noun = "pair plan"
+    return f"{count} {noun} written to {pairs_dir}"
 
 
 def _summary(*, plan: MashupPlan) -> str:
