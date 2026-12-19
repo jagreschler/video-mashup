@@ -1,0 +1,11 @@
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class SongCuts:
+    name: str
+    source_path: str
+    audio_path: str | None
+    duration_seconds: float
+    cuts: tuple[float, ...]
+    created_at: str

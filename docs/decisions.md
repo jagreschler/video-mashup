@@ -228,6 +228,14 @@ This snapshot is version `0.23.0`.
 
 This snapshot is version `0.24.0`.
 
+## 2026-12-19 — Scan finished music videos for scene cuts
+
+Later mash-up work needs the cut times of a finished song video. `scan-song` runs the local FFmpeg scene filter, keeps cuts inside the video duration, and drops cuts closer than `--min-gap` to the start or to the previous kept cut.
+
+Each song is stored in SQLite `songs`, keyed by name. A rerun updates that row in place. `PATH` may be one file or a folder. `--name` and `--audio` apply only to a single file.
+
+This snapshot is version `0.25.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

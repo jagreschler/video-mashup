@@ -25,6 +25,14 @@ pytest
 
 `video-mashup scan FOLDER` samples frames from every video under `FOLDER` and stores the fingerprints in SQLite.
 
+`video-mashup scan-song PATH` detects scene cuts in a finished music video and saves the timestamps in SQLite.
+`PATH` can be one video file or a folder of videos.
+`--name` sets the song name for a single file. The default is the file stem.
+`--audio` stores an optional audio path for a single file.
+`--threshold 0.35` sets the FFmpeg scene score that counts as a cut. The default is 0.35.
+`--min-gap 1.5` drops a cut that is closer than this many seconds to the previous kept cut or to the start. The default is 1.5.
+`--db PATH` chooses the SQLite file. The default is `~/.video-mashup/fingerprints.sqlite3`.
+
 `video-mashup candidates` ranks video pairs that share match-cut frames and writes an HTML preview of those moments. When stored DINOv2 embeddings are present, it ranks those pairs by cosine similarity and keeps up to 10 strongest distinct cuts per pair. Cached refined cuts replace coarse sample times and blend the refined frame score into that ranking. Visual scoring compares spatial color, edge orientation, and luminance layout so a cut keeps the subject position and camera angle. A pair already used in a saved mash-up shows that mash-up's project or XML path.
 
 `video-mashup plan [VIDEOS...]` builds a match-cut mash-up sequence and writes a JSON project file. If no videos are named, it uses every scanned video in the database. When stored DINOv2 embeddings are present, it picks transitions by cosine similarity, then refines the chosen cuts to nearby native frames unless `--no-refine` is set. Refined cuts are cached in SQLite and reused on later `plan` and `candidates` runs. With `--pairs-dir`, it writes one JSON project for each ranked pair. Each saved plan is recorded in SQLite, and a later `plan` skips video combinations that were already used.
