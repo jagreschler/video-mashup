@@ -61,6 +61,9 @@ A query answers a question and leaves the files alone.
 - `RefineShotSequence` refines each chosen embedding transition with nearby native frames and keeps the original cut when refinement cannot run. A cache hit reuses the stored refined timestamps. File: `src/video_mashup/queries/refine_shot_sequence.py`.
 - `FindFilenameTokens` returns the descriptive tokens in a filename stem and reports whether two videos share one. File: `src/video_mashup/queries/find_filename_tokens.py`.
 - `BuildPairPlanPath` returns the JSON path for one pair, adding a numeric suffix when that name is already used. File: `src/video_mashup/queries/build_pair_plan_path.py`.
+- `FindSongByQuery` resolves a `--song` name, path, word query, or `random` to one saved song. File: `src/video_mashup/queries/find_song_by_query.py`.
+- `BuildSongDurations` turns a song's cuts and duration into shot lengths, merging a short trailing sliver. File: `src/video_mashup/queries/build_song_durations.py`.
+- `BuildSongShots` builds one match-cut shot for each song duration. File: `src/video_mashup/queries/build_song_shots.py`.
 
 ## Value object
 
@@ -76,7 +79,7 @@ A value object is a small frozen record passed from one command to another. It h
 - `CandidatesResult` holds the video count, max distance, ranked pairs, and report path. File: `src/video_mashup/value_objects/candidates_result.py`.
 - `ShotTransition` holds one cut type, distance, and the two timestamps. File: `src/video_mashup/value_objects/shot_transition.py`.
 - `MashupShot` holds one planned shot and its optional outgoing cut. File: `src/video_mashup/value_objects/mashup_shot.py`.
-- `MashupPlan` holds the plan settings, shots, total duration, and output path. File: `src/video_mashup/value_objects/mashup_plan.py`.
+- `MashupPlan` holds the plan settings, shots, total duration, output path, and optional song name. File: `src/video_mashup/value_objects/mashup_plan.py`.
 - `PlannedCut` holds the next video and the cut timestamps chosen for one shot. File: `src/video_mashup/value_objects/planned_cut.py`.
 - `ProjectShot` holds one exported shot's path and in/out times. File: `src/video_mashup/value_objects/project_shot.py`.
 - `VideoMetadata` holds one source video's size, frame rate, and duration. File: `src/video_mashup/value_objects/video_metadata.py`.

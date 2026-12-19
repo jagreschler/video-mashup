@@ -3,8 +3,11 @@ from pathlib import Path
 
 from video_mashup.commands.plan_mashup import PlanMashup
 from video_mashup.commands.write_project_file import WriteProjectFile
+from video_mashup.queries.build_song_durations import BuildSongDurations
 from video_mashup.queries.find_embedding_cuts import FindEmbeddingCuts
 from video_mashup.queries.find_plan_videos import FindPlanVideos
+from video_mashup.queries.find_song_by_query import FindSongByQuery
+from video_mashup.repositories.song_library import SongLibrary
 from video_mashup.repositories.fingerprint_store import FingerprintStore
 from video_mashup.repositories.frame_embeddings import FrameEmbeddings
 from video_mashup.repositories.mashup_history import MashupHistory
@@ -17,7 +20,7 @@ class PlanMashupBatch:
         self, *, db_path: str, output_dir: str, count: int, video_names: tuple[str, ...], target_length: float,
         min_shot: float, max_shot: float, max_distance: int, different_dates: bool = False, refine: bool = True,
         min_similarity: float = 0.65, group: str | None = None, name: str | None = None, same_name: bool = False,
-        max_videos: int = 8,
+        max_videos: int = 8, song: str | None = None,
     ) -> tuple[MashupPlan, ...]:
         folder = Path(output_dir).expanduser()
         folder.mkdir(parents=True, exist_ok=True)
@@ -30,14 +33,22 @@ class PlanMashupBatch:
         writer = WriteProjectFile()
         written: list[MashupPlan] = []
         slot = 0
+        song_name, shot_durations = None, None
+        random_song = False
+        if song is not None:
+            random_song = song.strip().lower() == "random"
+            if random_song is False:
+                song_name, shot_durations = self._song_plan(db_path=db_path, song=song)
         while slot < count:
             output_path = self._next_path(folder=folder)
             used_combos = history.used_combos()
+            if random_song is True:
+                song_name, shot_durations = self._song_plan(db_path=db_path, song=song)
             plan = planner.call(
                 db_path=db_path, output_path=output_path, video_names=video_names, target_length=target_length,
                 min_shot=min_shot, max_shot=max_shot, max_distance=max_distance, different_dates=different_dates,
                 refine=refine, min_similarity=min_similarity, group=group, name=name, same_name=same_name,
-                max_videos=max_videos, pairs=pairs, save=False,
+                max_videos=max_videos, pairs=pairs, save=False, song_name=song_name, shot_durations=shot_durations,
             )
             paths = []
             for shot in plan.shots:
@@ -54,6 +65,13 @@ class PlanMashupBatch:
             written.append(plan)
             slot = slot + 1
         return tuple(written)
+
+    def _song_plan(self, *, db_path: str, song: str):
+        library = SongLibrary(path=db_path)
+        finder = FindSongByQuery()
+        found = finder.call(songs=library, query=song)
+        builder = BuildSongDurations()
+        return found.name, builder.call(song=found)
 
     def _next_path(self, *, folder: Path) -> str:
         index = 1

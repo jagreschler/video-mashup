@@ -236,6 +236,14 @@ Each song is stored in SQLite `songs`, keyed by name. A rerun updates that row i
 
 This snapshot is version `0.25.0`.
 
+## 2026-12-19 — Plan can snap shots to a saved song
+
+`plan --song NAME` looks up a song saved by `scan-song`. The query matches an exact name or source path, or every normalized word in the song name. `random` picks one saved song. An ambiguous query lists the matching names.
+
+Song cuts become shot durations from `0.0` through the song duration. A trailing interval shorter than `0.5` seconds merges into the previous shot. Each mash-up shot uses one of those durations, while match-cut selection, combo history, and seam refinement still run. The plan JSON stores `song_name` only when `--song` is used. In a batch, a named song is reused and `random` is chosen again for each mash-up.
+
+This snapshot is version `0.26.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

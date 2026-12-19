@@ -19,7 +19,7 @@ class WriteProjectFile:
         shots = []
         for shot in plan.shots:
             shots.append(self._shot(shot=shot))
-        return {
+        payload = {
             "version": 1,
             "settings": {
                 "target_length_seconds": plan.target_length_seconds,
@@ -30,6 +30,9 @@ class WriteProjectFile:
             "total_duration_seconds": plan.total_duration_seconds,
             "shots": shots,
         }
+        if plan.song_name is not None:
+            payload["song_name"] = plan.song_name
+        return payload
 
     def _shot(self, *, shot: MashupShot) -> dict:
         transition = None
