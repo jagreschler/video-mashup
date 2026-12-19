@@ -9,11 +9,12 @@ from video_mashup.value_objects.shot_transition import ShotTransition
 class BuildEmbeddingShots:
     def call(
         self, *, videos, embeddings, target_length: float, min_shot: float, max_shot: float, min_similarity: float,
-        different_dates: bool = False, same_name: bool = False, max_videos: int = 8, used_combos: tuple[str, ...] = (), refine: bool = True, cache=None, refined_cuts=None) -> tuple[MashupShot, ...]:
-        finder = FindEmbeddingCuts()
-        pairs = finder.call(videos=videos, embeddings=embeddings, min_similarity=min_similarity, different_dates=different_dates, same_name=same_name, refined_cuts=refined_cuts)
+        different_dates: bool = False, same_name: bool = False, max_videos: int = 8, used_combos: tuple[str, ...] = (), refine: bool = True, cache=None, refined_cuts=None, pairs=None) -> tuple[MashupShot, ...]:
+        if pairs is None:
+            finder = FindEmbeddingCuts()
+            pairs = finder.call(videos=videos, embeddings=embeddings, min_similarity=min_similarity, different_dates=different_dates, same_name=same_name, refined_cuts=refined_cuts)
         by_path = {video.path: video for video in videos}
-        starts = self._openings(videos=videos, pairs=pairs, min_shot=min_shot, by_path=by_path)
+        starts = self._openings(videos=videos, pairs=pairs, min_shot=min_shot, by_path=by_path, used_count=len(used_combos))
         best, best_key, fallback, fallback_key = None, None, None, None
         for current, current_in in starts:
             shots, avg_similarity = self._walk(current=current, current_in=current_in, pairs=pairs, by_path=by_path, target_length=target_length, min_shot=min_shot, max_shot=max_shot, max_videos=max_videos)
@@ -31,7 +32,7 @@ class BuildEmbeddingShots:
             return chosen
         refiner = RefineShotSequence()
         return refiner.call(shots=chosen, videos=videos, min_shot=min_shot, max_shot=max_shot, target_length=target_length, cache=cache)
-    def _openings(self, *, videos, pairs, min_shot: float, by_path):
+    def _openings(self, *, videos, pairs, min_shot: float, by_path, used_count: int):
         ranked = []
         for pair in pairs:
             for cut in pair.cuts:
@@ -53,7 +54,8 @@ class BuildEmbeddingShots:
                 continue
             seen.add(key)
             chosen.append((item[4], item[3]))
-            if len(chosen) >= 15:
+            limit = 15 if used_count == 0 else 15 + used_count * 5
+            if len(chosen) >= limit:
                 break
         if len(chosen) == 0:
             return ((sorted(videos, key=lambda video: video.path)[0], 0.0),)
@@ -142,9 +144,7 @@ class BuildEmbeddingShots:
             return None
         return PlannedCut(video_b=video_b, from_seconds=from_seconds, to_seconds=to_seconds, distance=0, type="match")
     def _shot(self, index: int, video, in_seconds: float, duration: float, transition: ShotTransition | None) -> MashupShot:
-        rounded_in = round(in_seconds, 3)
-        rounded_duration = round(duration, 3)
-        rounded_transition = transition
+        rounded_in, rounded_duration, rounded_transition = round(in_seconds, 3), round(duration, 3), transition
         if transition is not None:
             rounded_transition = ShotTransition(type=transition.type, distance=transition.distance, from_seconds=round(transition.from_seconds, 3), to_seconds=round(transition.to_seconds, 3))
         return MashupShot(index=index, video_path=video.path, in_seconds=rounded_in, out_seconds=round(rounded_in + rounded_duration, 3), duration_seconds=rounded_duration, transition_out=rounded_transition)

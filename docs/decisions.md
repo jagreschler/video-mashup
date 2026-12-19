@@ -212,6 +212,14 @@ On a cache hit, `RefineShotSequence` reuses the stored timestamps and does not o
 
 This snapshot is version `0.22.0`.
 
+## 2026-12-19 — Plan can write a batch of unique mash-ups
+
+`plan --count N` writes several mash-ups into a folder. `--output-dir` chooses that folder, and a count greater than 1 uses `mashups` when the folder is omitted. Files are named `mashup-01.json`, `mashup-02.json`, and so on, skipping names that already exist so a rerun does not overwrite earlier projects.
+
+Each batch slot plans against the current mash-up history. If the chosen combination was already saved, the batch stops without writing a duplicate JSON or history row. Embedding search computes match cuts once for the batch, and when history already has saved combinations it tries more openings so later mash-ups can still find a fresh combination. `--pairs-dir` cannot be combined with `--count` or `--output-dir`.
+
+This snapshot is version `0.23.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

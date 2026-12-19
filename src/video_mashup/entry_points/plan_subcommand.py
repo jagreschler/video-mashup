@@ -2,30 +2,22 @@ import sys
 from pathlib import Path
 
 from video_mashup.commands.plan_mashup import PlanMashup
+from video_mashup.commands.plan_mashup_batch import PlanMashupBatch
 from video_mashup.commands.plan_pair_mashups import PlanPairMashups
 from video_mashup.queries.default_db_path import DefaultDbPath
 from video_mashup.value_objects.mashup_plan import MashupPlan
 
 
 def plan_subcommand(
-    *,
-    video_names: tuple[str, ...],
-    db_path: str | None,
-    output_path: str,
-    target_length: float,
-    min_shot: float,
-    max_shot: float,
-    max_distance: int,
-    different_dates: bool,
-    min_similarity: float,
-    refine: bool,
-    group: str | None,
-    name: str | None = None,
-    same_name: bool = False,
-    pairs_dir: str | None = None,
-    top_pairs: int = 20,
-    max_videos: int = 8,
+    *, video_names: tuple[str, ...], db_path: str | None, output_path: str, target_length: float,
+    min_shot: float, max_shot: float, max_distance: int, different_dates: bool, min_similarity: float,
+    refine: bool, group: str | None, name: str | None = None, same_name: bool = False,
+    pairs_dir: str | None = None, top_pairs: int = 20, max_videos: int = 8, count: int = 1,
+    output_dir: str | None = None,
 ) -> None:
+    if count < 1:
+        print("--count must be at least 1", file=sys.stderr)
+        raise SystemExit(1)
     if max_videos < 2:
         print("--max-videos must be at least 2", file=sys.stderr)
         raise SystemExit(1)
@@ -64,6 +56,9 @@ def plan_subcommand(
     if max_distance < 0 or max_distance > 64:
         print("--max-distance must be between 0 and 64", file=sys.stderr)
         raise SystemExit(1)
+    if pairs_dir is not None and (count > 1 or output_dir is not None):
+        print("--pairs-dir cannot be combined with --count or --output-dir", file=sys.stderr)
+        raise SystemExit(1)
     if pairs_dir is not None:
         if top_pairs < 1:
             print("--top-pairs must be greater than 0", file=sys.stderr)
@@ -82,23 +77,32 @@ def plan_subcommand(
             raise SystemExit(1)
         print(_batch_summary(count=len(written), pairs_dir=pairs_dir))
         return
+    if count > 1 or output_dir is not None:
+        folder = output_dir
+        if folder is None:
+            folder = "mashups"
+        batch = PlanMashupBatch()
+        try:
+            plans = batch.call(
+                db_path=str(database), output_dir=folder, count=count, video_names=video_names,
+                target_length=target_length, min_shot=min_shot, max_shot=max_shot, max_distance=max_distance,
+                different_dates=different_dates, refine=refine, min_similarity=min_similarity,
+                group=chosen_group, name=chosen_name, same_name=same_name, max_videos=max_videos,
+            )
+        except (RuntimeError, OSError) as error:
+            print(str(error), file=sys.stderr)
+            raise SystemExit(1)
+        for plan in plans:
+            print(_summary(plan=plan))
+        print(f"{len(plans)} mash-ups saved to {folder}")
+        return
     planner = PlanMashup()
     try:
         plan = planner.call(
-            db_path=str(database),
-            output_path=output_path,
-            video_names=video_names,
-            target_length=target_length,
-            min_shot=min_shot,
-            max_shot=max_shot,
-            max_distance=max_distance,
-            different_dates=different_dates,
-            refine=refine,
-            min_similarity=min_similarity,
-            group=chosen_group,
-            name=chosen_name,
-            same_name=same_name,
-            max_videos=max_videos,
+            db_path=str(database), output_path=output_path, video_names=video_names, target_length=target_length,
+            min_shot=min_shot, max_shot=max_shot, max_distance=max_distance, different_dates=different_dates,
+            refine=refine, min_similarity=min_similarity, group=chosen_group, name=chosen_name,
+            same_name=same_name, max_videos=max_videos,
         )
     except (RuntimeError, OSError) as error:
         print(str(error), file=sys.stderr)
