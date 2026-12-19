@@ -25,6 +25,9 @@ pytest
 
 `video-mashup scan FOLDER` samples frames from every video under `FOLDER` and stores the fingerprints in SQLite.
 
+`video-mashup scan-audio FOLDER` finds audio files under `FOLDER` and stores them in SQLite.
+`--db PATH` chooses the SQLite file. The default is `~/.video-mashup/fingerprints.sqlite3`.
+
 `video-mashup scan-song PATH` detects scene cuts in a finished music video and saves the timestamps in SQLite.
 `PATH` can be one video file or a folder of videos.
 `--name` sets the song name for a single file. The default is the file stem.
@@ -43,6 +46,7 @@ pytest
 
 `video-mashup export [PROJECT]` reads a mash-up JSON project and writes a Final Cut Pro 7 XML timeline. The default project is `mashup.json`. `--db` chooses the SQLite file whose mash-up history receives the XML path.
 If the project JSON has `song_name`, export adds that song's audio track from SQLite.
+When the song has no saved audio path, export uses a matching file from `scan-audio`.
 `--audio PATH` uses that audio file for the song track, even when the project has no `song_name`.
 
 `video-mashup export FOLDER` writes one XML timeline for each `.json` project directly inside FOLDER.
