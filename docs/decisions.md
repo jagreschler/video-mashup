@@ -92,6 +92,14 @@ When `FOLDER` is given, it is expanded and resolved. If that path is not an exis
 
 This snapshot is version `0.7.0`.
 
+## 2026-12-18 — Plan refines match cuts at native frame rate
+
+`scan` still stores 2 fps grayscale hashes, so a cached match can sit up to half a second off the tightest frame, and two angles with similar brightness can fool that hash. `plan` now seeks into each match candidate's source files and scores a ±0.5 second window at native frame rate. Frames are scaled to 160×90. The score multiplies HSV histogram correlation by Sobel edge cosine similarity, both kept in `0.0`–`1.0`.
+
+The planner keeps the window pair with the highest score, preferring the earlier timestamps on a tie, and only among times that still satisfy `--min-shot` and `--max-shot`. A `match` cut whose best score is below `--min-similarity` is rejected and the next hash candidate is tried. The default minimum is 0.65. `--no-refine` keeps the cached hash timestamps. If a source file is missing, that candidate stays on the hash timestamps. Existing databases do not need a re-scan. `mashup.json` keeps the same fields.
+
+This snapshot is version `0.8.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

@@ -40,6 +40,8 @@ def main(argv: list[str] | None = None) -> None:
             max_shot=arguments.max_shot,
             max_distance=arguments.max_distance,
             different_dates=arguments.different_dates,
+            min_similarity=arguments.min_similarity,
+            refine=arguments.no_refine is False,
         )
         return
     if arguments.command == "export":
@@ -100,6 +102,8 @@ def build_parser(*, package_version: str) -> argparse.ArgumentParser:
     plan.add_argument("--max-shot", type=float, default=5.0)
     plan.add_argument("--max-distance", type=int, default=10)
     plan.add_argument("--different-dates", action="store_true")
+    plan.add_argument("--min-similarity", type=float, default=0.65)
+    plan.add_argument("--no-refine", action="store_true")
     export = subcommands.add_parser(
         "export",
         help="Write a Final Cut Pro 7 XML timeline from a mash-up project.",

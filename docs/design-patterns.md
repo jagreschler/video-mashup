@@ -18,6 +18,7 @@ A command does one job. The class name is a verb, and the method is `call`. Call
 - `ExportTimeline` reads a project, probes videos, and writes the XML timeline. File: `src/video_mashup/commands/export_timeline.py`.
 - `WriteTimelineXml` writes the XML file, creating parent folders when needed. File: `src/video_mashup/commands/write_timeline_xml.py`.
 - `PruneMissingVideos` finds missing cached videos and deletes them from the database. File: `src/video_mashup/commands/prune_missing_videos.py`.
+- `RefineMatchCut` searches a native-frame window and returns the tightest visual cut. File: `src/video_mashup/commands/refine_match_cut.py`.
 
 ## Query
 
@@ -41,6 +42,7 @@ A query answers a question and leaves the files alone.
 - `ReadProjectFile` reads `mashup.json` and returns validated shots. File: `src/video_mashup/queries/read_project_file.py`.
 - `FindVideoDate` returns the calendar date of a video from its path or stored modified time. File: `src/video_mashup/queries/find_video_date.py`.
 - `FindMissingVideos` returns stored videos in scope whose files are no longer on disk. File: `src/video_mashup/queries/find_missing_videos.py`.
+- `ScoreFrameSimilarity` returns a `0.0`–`1.0` color and edge score for two frames. File: `src/video_mashup/queries/score_frame_similarity.py`.
 
 ## Value object
 
