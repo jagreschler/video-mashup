@@ -258,6 +258,14 @@ A mash-up planned with `--song` stores `song_name` in the JSON. Export looks up 
 
 This snapshot is version `0.28.0`.
 
+## 2026-12-19 — Scan audio files and match them to saved songs
+
+`scan-audio FOLDER` walks a folder for `.mp3`, `.m4a`, `.wav`, `.flac`, `.aac`, and `.ogg` files and upserts each path into SQLite `audio_files`. The stored name is the file stem.
+
+Export still prefers `--audio`, then a song's saved `audio_path`. If that path is empty, it looks for one indexed audio file whose normalized words sit inside the song name, or whose name contains every song word. A one-word filename matches only when the word sets are equal. The file with the most shared words wins. A tie, or a missing file on disk, falls through to the song video path.
+
+This snapshot is version `0.29.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

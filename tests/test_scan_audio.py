@@ -1,0 +1,58 @@
+import sqlite3
+from pathlib import Path
+
+from scan_helpers import run_cli
+from video_mashup.repositories.song_library import SongLibrary
+from video_mashup.value_objects.song_cuts import SongCuts
+
+
+def _audio(*, path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(b"ID3")
+
+
+def _song(*, db_path: Path, name: str, source_path: str) -> None:
+    library = SongLibrary(path=str(db_path))
+    library.save(
+        song=SongCuts(
+            name=name, source_path=source_path, audio_path=None, duration_seconds=6.0,
+            cuts=(2.0, 4.0), created_at="2026-01-01T00:00:00+00:00",
+        )
+    )
+
+
+def test_scan_audio_finds_nested_files_and_prints_match_summary(tmp_path: Path) -> None:
+    folder = tmp_path / "music"
+    _audio(path=folder / "sunset-drive.mp3")
+    _audio(path=folder / "nested" / "The City Lights.WAV")
+    (folder / "notes.txt").write_text("skip\n")
+    db_path = tmp_path / "fingerprints.sqlite3"
+    _song(db_path=db_path, name="2020-05-01-artist-sunset-drive-v1", source_path=str(tmp_path / "hike.mp4"))
+    result = run_cli(["scan-audio", str(folder), "--db", str(db_path)])
+    assert result.returncode == 0, result.stderr
+    assert f"2 audio file(s) -> {db_path} (1 matched to saved songs)" in result.stdout
+    connection = sqlite3.connect(db_path)
+    rows = connection.execute("SELECT path, name FROM audio_files ORDER BY name").fetchall()
+    connection.close()
+    names = []
+    for row in rows:
+        names.append(row[1])
+    assert names == ["The City Lights", "sunset-drive"]
+    assert Path(rows[0][0]).is_file() is True
+    assert Path(rows[1][0]).is_file() is True
+
+
+def test_scan_audio_rerun_updates_rows_without_duplicates(tmp_path: Path) -> None:
+    folder = tmp_path / "music"
+    audio = folder / "beach.mp3"
+    _audio(path=audio)
+    db_path = tmp_path / "fingerprints.sqlite3"
+    first = run_cli(["scan-audio", str(folder), "--db", str(db_path)])
+    assert first.returncode == 0, first.stderr
+    second = run_cli(["scan-audio", str(folder), "--db", str(db_path)])
+    assert second.returncode == 0, second.stderr
+    assert f"1 audio file(s) -> {db_path} (0 matched to saved songs)" in second.stdout
+    connection = sqlite3.connect(db_path)
+    count = connection.execute("SELECT COUNT(*) FROM audio_files").fetchone()[0]
+    connection.close()
+    assert count == 1

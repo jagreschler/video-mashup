@@ -3,7 +3,9 @@ from pathlib import Path
 from video_mashup.commands.probe_video_metadata import ProbeVideoMetadata
 from video_mashup.commands.write_timeline_xml import WriteTimelineXml
 from video_mashup.presenters.render_fcp_xml import RenderFcpXml
+from video_mashup.queries.find_audio_for_song import FindAudioForSong
 from video_mashup.queries.read_project_file import ReadProjectFile
+from video_mashup.repositories.audio_library import AudioLibrary
 from video_mashup.repositories.mashup_history import MashupHistory
 from video_mashup.repositories.song_library import SongLibrary
 from video_mashup.value_objects.export_result import ExportResult
@@ -66,6 +68,11 @@ class ExportTimeline:
             raise ValueError(f"Song not found: {song_name}")
         if song.audio_path is not None:
             return song.audio_path
+        audio_library = AudioLibrary(path=db_path)
+        finder = FindAudioForSong()
+        matched = finder.call(library=audio_library, song_name=song.name)
+        if matched is not None:
+            return matched.path
         return song.source_path
 
     def _frames(self, *, shots: tuple[ProjectShot, ...], fps: int) -> int:
