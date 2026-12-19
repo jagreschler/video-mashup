@@ -2,6 +2,7 @@ from pathlib import Path
 
 import cv2
 
+from video_mashup.queries.extract_frame_features import ExtractFrameFeatures
 from video_mashup.queries.score_frame_similarity import ScoreFrameSimilarity
 
 
@@ -40,6 +41,7 @@ class RefineMatchCut:
     def _window(self, *, path: str, center: float, duration: float) -> list[tuple[float, object]]:
         capture = cv2.VideoCapture(path)
         frames: list[tuple[float, object]] = []
+        extractor = ExtractFrameFeatures()
         try:
             if capture.isOpened() is False:
                 return frames
@@ -67,7 +69,8 @@ class RefineMatchCut:
                 if time > end:
                     break
                 if time + 0.000001 >= start:
-                    frames.append((time, frame))
+                    features = extractor.call(frame=frame)
+                    frames.append((time, features))
             return frames
         finally:
             capture.release()
@@ -103,7 +106,7 @@ class RefineMatchCut:
                 leftover = duration_b - time_b
                 if leftover + 0.0005 < needed:
                     continue
-                score = scorer.call(left=frame_a, right=frame_b)
+                score = scorer.score_features(left=frame_a, right=frame_b)
                 candidate = (score, -time_a, -time_b)
                 if best is None or candidate > best:
                     best = candidate

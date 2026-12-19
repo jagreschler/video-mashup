@@ -49,7 +49,8 @@ A query answers a question and leaves the files alone.
 - `ReadProjectFile` reads `mashup.json` and returns validated shots. File: `src/video_mashup/queries/read_project_file.py`.
 - `FindVideoDate` returns the calendar date of a video from its path or stored modified time. File: `src/video_mashup/queries/find_video_date.py`.
 - `FindMissingVideos` returns stored videos in scope whose files are no longer on disk. File: `src/video_mashup/queries/find_missing_videos.py`.
-- `ScoreFrameSimilarity` returns a `0.0`–`1.0` color and edge score for two frames. File: `src/video_mashup/queries/score_frame_similarity.py`.
+- `ScoreFrameSimilarity` returns a `0.0`–`1.0` color and edge score for two frames or two `FrameFeatures`. File: `src/video_mashup/queries/score_frame_similarity.py`.
+- `ExtractFrameFeatures` resizes one frame to 160×90 and returns its HSV histogram and Sobel edges. File: `src/video_mashup/queries/extract_frame_features.py`.
 - `CosineMatrix` returns cosine similarities between two sets of stored embedding blobs. File: `src/video_mashup/queries/cosine_matrix.py`.
 - `FindEmbeddingCuts` builds candidate pairs from stored embeddings and a minimum cosine score. File: `src/video_mashup/queries/find_embedding_cuts.py`.
 - `BuildEmbeddingShots` walks embedding match cuts until the target length or no further cut. File: `src/video_mashup/queries/build_embedding_shots.py`.
@@ -77,6 +78,7 @@ A value object is a small frozen record passed from one command to another. It h
 - `ExportResult` holds the shot count, duration, fps, and saved XML path. File: `src/video_mashup/value_objects/export_result.py`.
 - `PruneResult` holds how many videos and frames were removed, how many videos remain, and the database path. File: `src/video_mashup/value_objects/prune_result.py`.
 - `EmbedResult` holds how many videos and frames were embedded, skipped, or already stored. File: `src/video_mashup/value_objects/embed_result.py`.
+- `FrameFeatures` holds one resized frame's HSV histogram and Sobel edge magnitudes. File: `src/video_mashup/value_objects/frame_features.py`.
 
 ## Repository
 

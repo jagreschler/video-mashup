@@ -156,6 +156,12 @@ This snapshot is version `0.14.0`.
 
 This snapshot is version `0.15.0`.
 
+## 2026-12-19 — Refine match cuts from precomputed frame features
+
+`RefineMatchCut` used to keep full-resolution frames and resize both frames on every pair comparison. It now extracts `FrameFeatures` once per window frame: a 160×90 resize, a normalized HSV histogram, and Sobel edge magnitudes. The inner loop compares those features only. `ScoreFrameSimilarity.call` still accepts two raw frames and returns the same score by extracting features first. `plan` refinement keeps the same window checks and the same `(score, -time_a, -time_b)` tie-break.
+
+This snapshot is version `0.16.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.
