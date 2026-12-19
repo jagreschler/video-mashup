@@ -2,6 +2,7 @@ import argparse
 from importlib.metadata import version
 
 from video_mashup.entry_points.candidates_subcommand import candidates_subcommand
+from video_mashup.entry_points.embed_subcommand import embed_subcommand
 from video_mashup.entry_points.export_subcommand import export_subcommand
 from video_mashup.entry_points.plan_subcommand import plan_subcommand
 from video_mashup.entry_points.prune_subcommand import prune_subcommand
@@ -61,6 +62,13 @@ def main(argv: list[str] | None = None) -> None:
         prune_subcommand(
             folder=arguments.folder,
             db_path=arguments.db,
+        )
+        return
+    if arguments.command == "embed":
+        embed_subcommand(
+            db_path=arguments.db,
+            group=arguments.group,
+            batch_size=arguments.batch_size,
         )
         return
     parser.print_help()
@@ -128,6 +136,13 @@ def build_parser(*, package_version: str) -> argparse.ArgumentParser:
     )
     prune.add_argument("folder", nargs="?", default=None)
     prune.add_argument("--db", default=None)
+    embed = subcommands.add_parser(
+        "embed",
+        help="Store DINOv2 embeddings for scanned frames.",
+    )
+    embed.add_argument("--group", default=None)
+    embed.add_argument("--db", default=None)
+    embed.add_argument("--batch-size", type=int, default=32)
     return parser
 
 

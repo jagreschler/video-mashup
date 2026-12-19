@@ -4,13 +4,15 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "video-mashup"
-version = "0.10.0"
+version = "0.11.0"
 description = "Scan videos and fingerprint sampled frames for a mash-up."
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "opencv-python-headless",
     "numpy",
+    "torch",
+    "transformers",
 ]
 
 [project.optional-dependencies]

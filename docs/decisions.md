@@ -120,6 +120,14 @@ Each cut is scored by seeking `cut.time_a` and `cut.time_b` with `cv2.CAP_PROP_P
 
 This snapshot is version `0.10.0`.
 
+## 2026-12-18 — Embed stores local DINOv2 frame embeddings
+
+`video-mashup embed` writes a DINOv2-small embedding for each scanned frame. The model runs locally. Frames are resized to 224×224 with OpenCV, converted from BGR to RGB, scaled to `0`–`1`, and normalized with ImageNet mean and std. The CLS token is L2-normalized and stored as float16 bytes in `frames.embedding`.
+
+Opening a database adds `frames.embedding` when that column is missing. Existing rows stay in place. `embed` only processes frames whose embedding is still `NULL`, so a second run skips finished work. Each video's embeddings are saved in one transaction, keyed by `frames.id`. A missing source file is skipped. An unreadable trailing frame is skipped, and a video with no readable frames counts as skipped. `--group NAME` limits the run to that topic. `--batch-size` must be at least 1. The default is 32.
+
+This snapshot is version `0.11.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.
