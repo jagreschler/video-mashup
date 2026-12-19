@@ -1,6 +1,7 @@
 import json
 
 from video_mashup.queries.find_embedding_cuts import FindEmbeddingCuts
+from video_mashup.queries.refine_shot_sequence import RefineShotSequence
 from video_mashup.value_objects.mashup_shot import MashupShot
 from video_mashup.value_objects.planned_cut import PlannedCut
 from video_mashup.value_objects.shot_transition import ShotTransition
@@ -8,15 +9,14 @@ from video_mashup.value_objects.shot_transition import ShotTransition
 class BuildEmbeddingShots:
     def call(
         self, *, videos, embeddings, target_length: float, min_shot: float, max_shot: float, min_similarity: float,
-        different_dates: bool = False, same_name: bool = False, max_videos: int = 8, used_combos: tuple[str, ...] = ()) -> tuple[MashupShot, ...]:
+        different_dates: bool = False, same_name: bool = False, max_videos: int = 8, used_combos: tuple[str, ...] = (), refine: bool = True) -> tuple[MashupShot, ...]:
         finder = FindEmbeddingCuts()
         pairs = finder.call(videos=videos, embeddings=embeddings, min_similarity=min_similarity, different_dates=different_dates, same_name=same_name)
         by_path = {video.path: video for video in videos}
         starts = self._openings(videos=videos, pairs=pairs, min_shot=min_shot, by_path=by_path)
         best, best_key, fallback, fallback_key = None, None, None, None
         for current, current_in in starts:
-            shots, avg_similarity = self._walk(
-                current=current, current_in=current_in, pairs=pairs, by_path=by_path, target_length=target_length, min_shot=min_shot, max_shot=max_shot, max_videos=max_videos)
+            shots, avg_similarity = self._walk(current=current, current_in=current_in, pairs=pairs, by_path=by_path, target_length=target_length, min_shot=min_shot, max_shot=max_shot, max_videos=max_videos)
             key = self._key(shots=shots, target_length=target_length, avg_similarity=avg_similarity)
             if fallback is None or key > fallback_key:
                 fallback, fallback_key = shots, key
@@ -27,7 +27,10 @@ class BuildEmbeddingShots:
         chosen = best if best is not None else fallback
         if chosen is None or len(chosen) == 0:
             raise RuntimeError("Could not build a mash-up plan from the scanned videos")
-        return chosen
+        if refine is False:
+            return chosen
+        refiner = RefineShotSequence()
+        return refiner.call(shots=chosen, videos=videos, min_shot=min_shot, max_shot=max_shot, target_length=target_length)
     def _openings(self, *, videos, pairs, min_shot: float, by_path):
         ranked = []
         for pair in pairs:
@@ -143,6 +146,5 @@ class BuildEmbeddingShots:
         rounded_duration = round(duration, 3)
         rounded_transition = transition
         if transition is not None:
-            rounded_transition = ShotTransition(
-                type=transition.type, distance=transition.distance, from_seconds=round(transition.from_seconds, 3), to_seconds=round(transition.to_seconds, 3))
+            rounded_transition = ShotTransition(type=transition.type, distance=transition.distance, from_seconds=round(transition.from_seconds, 3), to_seconds=round(transition.to_seconds, 3))
         return MashupShot(index=index, video_path=video.path, in_seconds=rounded_in, out_seconds=round(rounded_in + rounded_duration, 3), duration_seconds=rounded_duration, transition_out=rounded_transition)

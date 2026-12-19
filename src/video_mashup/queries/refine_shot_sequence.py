@@ -1,0 +1,94 @@
+from video_mashup.commands.refine_match_cut import RefineMatchCut
+from video_mashup.value_objects.cached_video import CachedVideo
+from video_mashup.value_objects.mashup_shot import MashupShot
+from video_mashup.value_objects.shot_transition import ShotTransition
+
+
+class RefineShotSequence:
+    def call(
+        self, *, shots: tuple[MashupShot, ...], videos: tuple[CachedVideo, ...], min_shot: float,
+        max_shot: float, target_length: float,
+    ) -> tuple[MashupShot, ...]:
+        by_path = {video.path: video for video in videos}
+        updated = list(shots)
+        for index in range(len(updated) - 1):
+            shot = updated[index]
+            following = updated[index + 1]
+            transition = shot.transition_out
+            if transition is None:
+                continue
+            video_a = by_path.get(shot.video_path)
+            video_b = by_path.get(following.video_path)
+            if video_a is None or video_b is None:
+                continue
+            remaining = self._remaining(shots=tuple(updated), index=index, target_length=target_length)
+            refiner = RefineMatchCut()
+            refined = refiner.call(
+                path_a=shot.video_path, path_b=following.video_path, out_seconds=transition.from_seconds,
+                in_seconds=transition.to_seconds, duration_a=video_a.duration, duration_b=video_b.duration,
+                current_in=shot.in_seconds, min_shot=min_shot, max_shot=max_shot, remaining=remaining,
+            )
+            if refined is None:
+                continue
+            refined_out, refined_in, _similarity = refined
+            last = index + 1 == len(updated) - 1
+            valid = self._valid(
+                shot=shot, following=following, refined_out=refined_out, refined_in=refined_in,
+                video_a=video_a, min_shot=min_shot, max_shot=max_shot, last=last,
+            )
+            if valid is False:
+                continue
+            updated[index], updated[index + 1] = self._apply(
+                shot=shot, following=following, refined_out=refined_out, refined_in=refined_in,
+            )
+        return tuple(updated)
+
+    def _remaining(self, *, shots: tuple[MashupShot, ...], index: int, target_length: float) -> float:
+        spent = 0.0
+        for prior in shots[:index]:
+            spent = spent + prior.duration_seconds
+        remaining = target_length - spent
+        if remaining < shots[index].duration_seconds:
+            remaining = shots[index].duration_seconds
+        return remaining
+
+    def _valid(
+        self, *, shot: MashupShot, following: MashupShot, refined_out: float, refined_in: float,
+        video_a: CachedVideo, min_shot: float, max_shot: float, last: bool,
+    ) -> bool:
+        duration_a = refined_out - shot.in_seconds
+        if duration_a < min_shot - 0.001 or duration_a > max_shot + 0.001:
+            return False
+        if refined_out > video_a.duration:
+            return False
+        duration_b = following.out_seconds - refined_in
+        if last is True:
+            if refined_in < 0.0 or duration_b < 0.5:
+                return False
+            return True
+        if duration_b < min_shot - 0.001:
+            return False
+        return True
+
+    def _apply(
+        self, *, shot: MashupShot, following: MashupShot, refined_out: float, refined_in: float,
+    ) -> tuple[MashupShot, MashupShot]:
+        rounded_out = round(refined_out, 3)
+        rounded_in = round(refined_in, 3)
+        transition = shot.transition_out
+        updated_transition = None
+        if transition is not None:
+            updated_transition = ShotTransition(
+                type=transition.type, distance=transition.distance,
+                from_seconds=rounded_out, to_seconds=rounded_in,
+            )
+        updated_shot = MashupShot(
+            index=shot.index, video_path=shot.video_path, in_seconds=shot.in_seconds, out_seconds=rounded_out,
+            duration_seconds=round(rounded_out - shot.in_seconds, 3), transition_out=updated_transition,
+        )
+        updated_next = MashupShot(
+            index=following.index, video_path=following.video_path, in_seconds=rounded_in,
+            out_seconds=following.out_seconds, duration_seconds=round(following.out_seconds - rounded_in, 3),
+            transition_out=following.transition_out,
+        )
+        return updated_shot, updated_next

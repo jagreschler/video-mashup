@@ -87,6 +87,7 @@ class PlanMashup:
                 videos=tuple(embedded), embeddings=embedded_map, target_length=target_length,
                 min_shot=min_shot, max_shot=max_shot, min_similarity=min_similarity,
                 different_dates=different_dates, same_name=same_name, max_videos=max_videos, used_combos=used_combos,
+                refine=refine,
             )
         builder = BuildMashupShots()
         return builder.call(
