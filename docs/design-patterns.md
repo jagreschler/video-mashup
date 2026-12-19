@@ -47,6 +47,9 @@ A query answers a question and leaves the files alone.
 - `FindVideoDate` returns the calendar date of a video from its path or stored modified time. File: `src/video_mashup/queries/find_video_date.py`.
 - `FindMissingVideos` returns stored videos in scope whose files are no longer on disk. File: `src/video_mashup/queries/find_missing_videos.py`.
 - `ScoreFrameSimilarity` returns a `0.0`–`1.0` color and edge score for two frames. File: `src/video_mashup/queries/score_frame_similarity.py`.
+- `CosineMatrix` returns cosine similarities between two sets of stored embedding blobs. File: `src/video_mashup/queries/cosine_matrix.py`.
+- `FindEmbeddingCuts` builds candidate pairs from stored embeddings and a minimum cosine score. File: `src/video_mashup/queries/find_embedding_cuts.py`.
+- `BuildEmbeddingShots` walks embedding match cuts until the target length or no further cut. File: `src/video_mashup/queries/build_embedding_shots.py`.
 
 ## Value object
 
@@ -75,7 +78,7 @@ A value object is a small frozen record passed from one command to another. It h
 A repository reads and writes the SQLite fingerprint database. Other code asks the repository instead of opening the database itself.
 
 - `FingerprintStore` opens one connection, creates or upgrades the `videos` and `frames` tables, looks up a stored video, lists videos and frames, and updates a video group. File: `src/video_mashup/repositories/fingerprint_store.py`.
-- `FrameEmbeddings` lists frames that still need embeddings and saves one video's embeddings in a transaction. File: `src/video_mashup/repositories/frame_embeddings.py`.
+- `FrameEmbeddings` lists frames that still need embeddings, loads stored embeddings, and saves one video's embeddings in a transaction. File: `src/video_mashup/repositories/frame_embeddings.py`.
 - `SaveVideoFrames` upserts one video and replaces that video's frames in a transaction. File: `src/video_mashup/repositories/save_video_frames.py`.
 - `DeleteVideos` deletes video ids in a transaction and returns how many frames were removed. File: `src/video_mashup/repositories/delete_videos.py`.
 

@@ -128,6 +128,14 @@ Opening a database adds `frames.embedding` when that column is missing. Existing
 
 This snapshot is version `0.11.0`.
 
+## 2026-12-18 — Candidates and plan match with stored DINOv2 embeddings
+
+When at least two selected videos have `frames.embedding` values, `candidates` compares those vectors with cosine similarity instead of dHash. `CosineMatrix` decodes the stored float16 bytes, normalizes each row, and multiplies the two matrices. A cut is kept when its score is at least `--min-similarity`. Nearby cuts collapse to the highest-scoring one. `--no-visual-score` keeps the old hash ranking. If fewer than two videos have embeddings, `candidates` falls back to dHash and the OpenCV visual score.
+
+`plan` uses the same embeddings when at least two chosen videos have them. Opening shots and later cuts follow cosine similarity, `--min-similarity`, `--different-dates`, `--min-shot`, `--max-shot`, `--target-length`, and `--group`. Embedding cuts skip the HSV/Sobel `RefineMatchCut` check, so a high cosine match is not rejected by the old visual threshold. Videos without embeddings still use dHash and optional refinement. Existing databases do not need a re-scan; they only need `embed` to have been run.
+
+This snapshot is version `0.12.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

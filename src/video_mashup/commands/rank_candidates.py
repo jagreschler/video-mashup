@@ -1,10 +1,12 @@
 from video_mashup.commands.score_candidate_cuts import ScoreCandidateCuts
 from video_mashup.commands.write_candidates_report import WriteCandidatesReport
 from video_mashup.presenters.render_candidates_report import RenderCandidatesReport
+from video_mashup.queries.find_embedding_cuts import FindEmbeddingCuts
 from video_mashup.queries.find_match_cuts import FindMatchCuts
 from video_mashup.queries.rank_candidate_pairs import RankCandidatePairs
 from video_mashup.queries.rank_visual_pairs import RankVisualPairs
 from video_mashup.repositories.fingerprint_store import FingerprintStore
+from video_mashup.repositories.frame_embeddings import FrameEmbeddings
 from video_mashup.value_objects.candidate_pair import CandidatePair
 from video_mashup.value_objects.candidates_result import CandidatesResult
 
@@ -27,21 +29,23 @@ class RankCandidates:
         with store:
             videos = store.list_videos()
             frames = store.list_frames()
-        if group is not None:
-            videos, frames = self._in_group(videos=videos, frames=frames, group=group)
-        finder = FindMatchCuts()
-        found = finder.call(
+            if group is not None:
+                videos, frames = self._in_group(videos=videos, frames=frames, group=group)
+            ids = []
+            for video in videos:
+                ids.append(video.id)
+            loader = FrameEmbeddings(store=store)
+            embeddings = loader.load_by_video(video_ids=tuple(ids))
+        ranked = self._rank(
             videos=videos,
             frames=frames,
+            embeddings=embeddings,
             max_distance=max_distance,
-            different_dates=different_dates,
-        )
-        ranked = self._rank(
-            found=found,
             top_pairs=top_pairs,
             top_cuts=top_cuts,
             min_similarity=min_similarity,
             visual_score=visual_score,
+            different_dates=different_dates,
         )
         result = CandidatesResult(
             video_count=len(videos),
@@ -58,12 +62,37 @@ class RankCandidates:
     def _rank(
         self,
         *,
-        found: tuple[CandidatePair, ...],
+        videos,
+        frames,
+        embeddings,
+        max_distance: int,
         top_pairs: int,
         top_cuts: int,
         min_similarity: float,
         visual_score: bool,
+        different_dates: bool,
     ) -> tuple[CandidatePair, ...]:
+        embedded = 0
+        for video in videos:
+            if len(embeddings.get(video.id, ())) > 0:
+                embedded = embedded + 1
+        if visual_score is True and embedded >= 2:
+            finder = FindEmbeddingCuts()
+            found = finder.call(
+                videos=videos,
+                embeddings=embeddings,
+                min_similarity=min_similarity,
+                different_dates=different_dates,
+            )
+            visual = RankVisualPairs()
+            return visual.call(pairs=found, top_pairs=top_pairs, top_cuts=top_cuts)
+        finder = FindMatchCuts()
+        found = finder.call(
+            videos=videos,
+            frames=frames,
+            max_distance=max_distance,
+            different_dates=different_dates,
+        )
         ranker = RankCandidatePairs()
         if visual_score is False:
             return ranker.call(pairs=found, top_pairs=top_pairs)
