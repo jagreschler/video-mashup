@@ -98,10 +98,11 @@ class BuildMashupShots:
                 remaining=remaining, last_used=last_used, different_dates=different_dates,
                 rejected=tuple(rejected),
             )
-            if cut is None:
-                return None
-            if refine is False:
+            if cut is None or refine is False or cut.type != "match":
                 return cut
+            if len(rejected) >= 15:
+                rejected.append((cut.video_b.path, cut.from_seconds, cut.to_seconds))
+                continue
             refiner = RefineMatchCut()
             refined = refiner.call(
                 path_a=current.path, path_b=cut.video_b.path,
@@ -112,7 +113,7 @@ class BuildMashupShots:
             if refined is None:
                 return cut
             out_seconds, in_seconds, similarity = refined
-            if cut.type == "match" and similarity < min_similarity:
+            if similarity < min_similarity:
                 rejected.append((cut.video_b.path, cut.from_seconds, cut.to_seconds))
                 continue
             return PlannedCut(
@@ -142,7 +143,6 @@ class BuildMashupShots:
                 to_seconds=round(transition.to_seconds, 3),
             )
         return MashupShot(
-            index=index, video_path=video.path, in_seconds=rounded_in,
-            out_seconds=rounded_out, duration_seconds=rounded_duration,
-            transition_out=rounded_transition,
+            index=index, video_path=video.path, in_seconds=rounded_in, out_seconds=rounded_out,
+            duration_seconds=rounded_duration, transition_out=rounded_transition,
         )

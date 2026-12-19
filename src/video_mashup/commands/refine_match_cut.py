@@ -29,8 +29,6 @@ class RefineMatchCut:
         best = self._best(
             window_a=window_a,
             window_b=window_b,
-            out_seconds=out_seconds,
-            in_seconds=in_seconds,
             duration_b=duration_b,
             current_in=current_in,
             min_shot=min_shot,
@@ -54,17 +52,22 @@ class RefineMatchCut:
             end = center + 0.5
             if end > duration:
                 end = duration
-            index = 0
+            capture.set(cv2.CAP_PROP_POS_MSEC, start * 1000.0)
+            seen = 0
             while True:
+                milliseconds = float(capture.get(cv2.CAP_PROP_POS_MSEC))
+                frame_pos = float(capture.get(cv2.CAP_PROP_POS_FRAMES))
                 ok, frame = capture.read()
                 if ok is False:
                     break
-                time = index / native_fps
-                if time + 0.000001 >= start and time - 0.000001 <= end:
-                    frames.append((time, frame))
+                time = milliseconds / 1000.0
+                if seen > 0 and milliseconds <= 0:
+                    time = frame_pos / native_fps
+                seen = seen + 1
                 if time > end:
                     break
-                index = index + 1
+                if time + 0.000001 >= start:
+                    frames.append((time, frame))
             return frames
         finally:
             capture.release()
@@ -74,8 +77,6 @@ class RefineMatchCut:
         *,
         window_a,
         window_b,
-        out_seconds: float,
-        in_seconds: float,
         duration_b: float,
         current_in: float,
         min_shot: float,

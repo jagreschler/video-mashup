@@ -93,9 +93,9 @@ def test_plan_rejects_false_match_below_min_similarity(tmp_path: Path) -> None:
         before=red,
         after=red,
         switch_at=0.0,
-            fps=10.0,
-            frame_count=80,
-        )
+        fps=10.0,
+        frame_count=80,
+    )
     write_switch_video(
         path=videos / "green.mp4",
         before=green,
