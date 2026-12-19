@@ -38,6 +38,7 @@ pytest
 `video-mashup plan [VIDEOS...]` builds a match-cut mash-up sequence and writes a JSON project file. If no videos are named, it uses every scanned video in the database. When stored DINOv2 embeddings are present, it picks transitions by cosine similarity, then refines the chosen cuts to nearby native frames unless `--no-refine` is set. Refined cuts are cached in SQLite and reused on later `plan` and `candidates` runs. With `--pairs-dir`, it writes one JSON project for each ranked pair. Each saved plan is recorded in SQLite, and a later `plan` skips video combinations that were already used.
 `--count` writes that many unique mash-ups.
 `--output-dir` chooses the folder for those mash-ups. When `--count` is greater than 1 and `--output-dir` is omitted, the folder is `mashups`.
+`--song NAME` snaps shot durations to a saved song's cut timestamps. `--song random` picks one saved song.
 
 `video-mashup export [PROJECT]` reads a mash-up JSON project and writes a Final Cut Pro 7 XML timeline. The default project is `mashup.json`. `--db` chooses the SQLite file whose mash-up history receives the XML path.
 

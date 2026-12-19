@@ -12,3 +12,4 @@ class MashupPlan:
     total_duration_seconds: float
     shots: tuple[MashupShot, ...]
     output_path: str
+    song_name: str | None = None
