@@ -33,8 +33,10 @@ def export_subcommand(
             raise SystemExit(1)
         exporter = ExportTimelineFolder()
         try:
-            written = exporter.call(folder=str(project), output_dir=output_path, fps=fps, db_path=chosen_db)
-        except (RuntimeError, OSError) as error:
+            written = exporter.call(
+                folder=str(project), output_dir=output_path, fps=fps, db_path=chosen_db, audio_path=audio_path,
+            )
+        except (RuntimeError, OSError, ValueError) as error:
             print(str(error), file=sys.stderr)
             raise SystemExit(1)
         print(_folder_summary(count=len(written), folder=str(project), output_dir=output_path))
