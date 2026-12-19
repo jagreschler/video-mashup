@@ -1,5 +1,6 @@
 import xml.etree.ElementTree as ET
 
+from video_mashup.presenters.append_fcp_audio_clip import AppendFcpAudioClip
 from video_mashup.presenters.append_fcp_clip import AppendFcpClip
 from video_mashup.value_objects.project_shot import ProjectShot
 from video_mashup.value_objects.video_metadata import VideoMetadata
@@ -13,6 +14,7 @@ class RenderFcpXml:
         metadata: dict[str, VideoMetadata],
         fps: int,
         name: str,
+        audio_path: str | None = None,
     ) -> str:
         first = metadata[shots[0].video_path]
         root = ET.Element("xmeml", version="4")
@@ -34,6 +36,9 @@ class RenderFcpXml:
             height=first.height,
         )
         self._audio(media=media, shots=shots, metadata=metadata, clips=clips, fps=fps)
+        if audio_path is not None:
+            song_audio = AppendFcpAudioClip()
+            song_audio.call(media=media, audio_path=audio_path, fps=fps, total_frames=total)
         ET.indent(root, space="  ")
         body = ET.tostring(root, encoding="unicode")
         compact = body.replace(" />", "/>")

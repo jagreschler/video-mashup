@@ -5,6 +5,7 @@ from video_mashup.commands.write_timeline_xml import WriteTimelineXml
 from video_mashup.presenters.render_fcp_xml import RenderFcpXml
 from video_mashup.queries.read_project_file import ReadProjectFile
 from video_mashup.repositories.mashup_history import MashupHistory
+from video_mashup.repositories.song_library import SongLibrary
 from video_mashup.value_objects.export_result import ExportResult
 from video_mashup.value_objects.project_shot import ProjectShot
 
@@ -18,13 +19,15 @@ class ExportTimeline:
         fps: int,
         name: str,
         db_path: str | None = None,
+        audio_path: str | None = None,
     ) -> ExportResult:
         reader = ReadProjectFile()
         shots = reader.call(path=project_path)
+        chosen_audio = self._audio(reader=reader, project_path=project_path, db_path=db_path, audio_path=audio_path)
         probe = ProbeVideoMetadata()
         metadata = probe.call(shots=shots, sequence_fps=fps)
         renderer = RenderFcpXml()
-        xml = renderer.call(shots=shots, metadata=metadata, fps=fps, name=name)
+        xml = renderer.call(shots=shots, metadata=metadata, fps=fps, name=name, audio_path=chosen_audio)
         writer = WriteTimelineXml()
         writer.call(path=output_path, xml=xml)
         if db_path is not None:
@@ -42,6 +45,28 @@ class ExportTimeline:
             fps=fps,
             output_path=output_path,
         )
+
+    def _audio(
+        self, *, reader: ReadProjectFile, project_path: str, db_path: str | None, audio_path: str | None,
+    ) -> str | None:
+        if audio_path is not None:
+            audio_file = Path(audio_path).expanduser()
+            if audio_file.is_file() is False:
+                raise ValueError(f"Audio file not found: {audio_path}")
+            resolved = audio_file.resolve()
+            return str(resolved)
+        song_name = reader.song_name(path=project_path)
+        if song_name is None:
+            return None
+        if db_path is None:
+            raise ValueError(f"Song not found: {song_name}")
+        library = SongLibrary(path=db_path)
+        song = library.find(name=song_name)
+        if song is None:
+            raise ValueError(f"Song not found: {song_name}")
+        if song.audio_path is not None:
+            return song.audio_path
+        return song.source_path
 
     def _frames(self, *, shots: tuple[ProjectShot, ...], fps: int) -> int:
         cursor = 0
