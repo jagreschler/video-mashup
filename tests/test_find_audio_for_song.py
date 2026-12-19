@@ -36,7 +36,7 @@ def test_find_audio_ignores_the_and_skips_generic_one_word_names(tmp_path: Path)
     assert only_generic is None
 
 
-def test_find_audio_prefers_more_words_and_returns_none_on_a_tie(tmp_path: Path) -> None:
+def test_find_audio_prefers_longer_run_and_breaks_ties_by_path(tmp_path: Path) -> None:
     library = AudioLibrary(path=str(tmp_path / "fingerprints.sqlite3"))
     short = tmp_path / "sunset-drive.mp3"
     long = tmp_path / "artist-sunset-drive.mp3"

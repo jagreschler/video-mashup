@@ -67,9 +67,13 @@ def test_scan_audio_skips_hidden_files_and_prunes_old_hidden_rows(tmp_path: Path
     _audio(path=folder / ".hidden" / "ocean-waves.mp3")
     db_path = tmp_path / "fingerprints.sqlite3"
     hidden = folder / "._summer-breeze.mp3"
+    nested = folder / ".hidden" / "ocean-waves.mp3"
     library = AudioLibrary(path=str(db_path))
     library.save(
         audio=AudioFile(path=str(hidden.resolve()), name="._summer-breeze", created_at="2026-01-01T00:00:00+00:00"),
+    )
+    library.save(
+        audio=AudioFile(path=str(nested.resolve()), name="ocean-waves", created_at="2026-01-01T00:00:00+00:00"),
     )
     result = run_cli(["scan-audio", str(folder), "--db", str(db_path)])
     assert result.returncode == 0, result.stderr
