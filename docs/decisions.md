@@ -252,6 +252,12 @@ The command prints `Found N video(s) to scan...` before the loop, then one flush
 
 This snapshot is version `0.27.0`.
 
+## 2026-12-19 — Export can attach a song audio track
+
+A mash-up planned with `--song` stores `song_name` in the JSON. Export looks up that song in SQLite and adds one audio clip from `0` to the sequence duration. The clip uses `audio_path` when the song has one, otherwise `source_path`. `--audio PATH` overrides that file and also works on a mash-up with no song. A project with neither `song_name` nor `--audio` keeps the previous timeline, including the clip audio tracks.
+
+This snapshot is version `0.28.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

@@ -42,6 +42,8 @@ pytest
 `--song NAME` snaps shot durations to a saved song's cut timestamps. `--song random` picks one saved song.
 
 `video-mashup export [PROJECT]` reads a mash-up JSON project and writes a Final Cut Pro 7 XML timeline. The default project is `mashup.json`. `--db` chooses the SQLite file whose mash-up history receives the XML path.
+If the project JSON has `song_name`, export adds that song's audio track from SQLite.
+`--audio PATH` uses that audio file for the song track, even when the project has no `song_name`.
 
 `video-mashup export FOLDER` writes one XML timeline for each `.json` project directly inside FOLDER.
 

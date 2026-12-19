@@ -23,6 +23,14 @@ class ReadProjectFile:
             parsed.append(self._shot(shot=shot, index=index + 1))
         return tuple(parsed)
 
+    def song_name(self, *, path: str) -> str | None:
+        project = Path(path).expanduser()
+        payload = json.loads(project.read_text())
+        value = payload.get("song_name")
+        if isinstance(value, str) is False or value == "":
+            return None
+        return value
+
     def _shot(self, *, shot: object, index: int) -> ProjectShot:
         if isinstance(shot, dict) is False:
             raise RuntimeError(f"Shot {index} is invalid")

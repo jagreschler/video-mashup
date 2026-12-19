@@ -125,3 +125,4 @@ A presenter turns a result into text or HTML. It does not read the database.
 - `RenderCutCard` builds one side-by-side cut, including a missing-video placeholder. File: `src/video_mashup/presenters/render_cut_card.py`.
 - `RenderFcpXml` builds the Final Cut Pro 7 `xmeml` document. File: `src/video_mashup/presenters/render_fcp_xml.py`.
 - `AppendFcpClip` adds one video or audio clipitem, including file metadata and links. File: `src/video_mashup/presenters/append_fcp_clip.py`.
+- `AppendFcpAudioClip` adds one song audio clip spanning the sequence. File: `src/video_mashup/presenters/append_fcp_audio_clip.py`.

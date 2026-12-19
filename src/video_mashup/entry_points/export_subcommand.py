@@ -14,6 +14,7 @@ def export_subcommand(
     fps: int,
     name: str | None,
     db_path: str | None = None,
+    audio_path: str | None = None,
 ) -> None:
     chosen_project = project_path
     if chosen_project is None:
@@ -54,8 +55,9 @@ def export_subcommand(
             fps=fps,
             name=chosen_name,
             db_path=chosen_db,
+            audio_path=audio_path,
         )
-    except (RuntimeError, OSError) as error:
+    except (RuntimeError, OSError, ValueError) as error:
         print(str(error), file=sys.stderr)
         raise SystemExit(1)
     print(_summary(result=result))
