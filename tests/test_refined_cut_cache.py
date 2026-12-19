@@ -83,6 +83,27 @@ def test_refine_shot_sequence_reuses_cached_cut_after_videos_are_removed(tmp_pat
     assert again.to_seconds == cut.to_seconds
 
 
+def test_cache_find_hits_refined_timestamps_without_a_duplicate_row(tmp_path: Path) -> None:
+    beach, sunset = _switch_pair(tmp_path)
+    cache = RefinedCutCache(path=str(tmp_path / "fingerprints.sqlite3"))
+    refiner = RefineShotSequence()
+    first = refiner.call(shots=_sequence(beach=beach, sunset=sunset), videos=(beach, sunset), min_shot=1.0, max_shot=3.0, target_length=6.0, cache=cache)
+    cut = first[0].transition_out
+    assert cut is not None
+    found = cache.find(path_a=beach.path, path_b=sunset.path, coarse_out=cut.from_seconds, coarse_in=cut.to_seconds)
+    assert found is not None and found.refined_out == cut.from_seconds and found.refined_in == cut.to_seconds
+    substituted = (
+        MashupShot(index=1, video_path=beach.path, in_seconds=1.0, out_seconds=cut.from_seconds, duration_seconds=round(cut.from_seconds - 1.0, 3), transition_out=cut),
+        MashupShot(index=2, video_path=sunset.path, in_seconds=cut.to_seconds, out_seconds=5.0, duration_seconds=round(5.0 - cut.to_seconds, 3), transition_out=None),
+    )
+    Path(beach.path).unlink()
+    Path(sunset.path).unlink()
+    second = refiner.call(shots=substituted, videos=(beach, sunset), min_shot=1.0, max_shot=3.0, target_length=6.0, cache=cache)
+    again = second[0].transition_out
+    assert again is not None and again.from_seconds == cut.from_seconds and again.to_seconds == cut.to_seconds
+    assert len(cache.load_all()) == 1
+
+
 def _blob(values: list[float]) -> bytes:
     return np.array(values, dtype=np.float16).tobytes()
 

@@ -22,8 +22,12 @@ class RefinedCutCache:
         try:
             row = connection.execute(
                 "SELECT path_a, path_b, coarse_out, coarse_in, refined_out, refined_in, similarity "
-                "FROM refined_cuts WHERE path_a = ? AND path_b = ? AND coarse_out = ? AND coarse_in = ?",
-                (path_a, path_b, round(coarse_out, 3), round(coarse_in, 3)),
+                "FROM refined_cuts WHERE path_a = ? AND path_b = ? AND ("
+                "(coarse_out = ? AND coarse_in = ?) OR (refined_out = ? AND refined_in = ?))",
+                (
+                    path_a, path_b, round(coarse_out, 3), round(coarse_in, 3),
+                    round(coarse_out, 3), round(coarse_in, 3),
+                ),
             ).fetchone()
         finally:
             connection.close()
@@ -40,7 +44,8 @@ class RefinedCutCache:
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     cut.path_a, cut.path_b, round(cut.coarse_out, 3), round(cut.coarse_in, 3),
-                    cut.refined_out, cut.refined_in, cut.similarity, datetime.now(timezone.utc).isoformat(),
+                    round(cut.refined_out, 3), round(cut.refined_in, 3), cut.similarity,
+                    datetime.now(timezone.utc).isoformat(),
                 ),
             )
             connection.commit()
