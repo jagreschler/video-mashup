@@ -6,22 +6,15 @@ from video_mashup.value_objects.stored_frame import StoredFrame
 
 _VIDEOS = """
 CREATE TABLE IF NOT EXISTS videos (
-    id INTEGER PRIMARY KEY,
-    path TEXT NOT NULL UNIQUE,
-    file_size INTEGER NOT NULL,
-    mtime_ns INTEGER NOT NULL,
-    fps REAL NOT NULL,
-    duration REAL NOT NULL,
-    sample_fps REAL NOT NULL,
-    video_group TEXT
+    id INTEGER PRIMARY KEY, path TEXT NOT NULL UNIQUE, file_size INTEGER NOT NULL,
+    mtime_ns INTEGER NOT NULL, fps REAL NOT NULL, duration REAL NOT NULL,
+    sample_fps REAL NOT NULL, video_group TEXT
 )
 """
 _FRAMES = """
 CREATE TABLE IF NOT EXISTS frames (
-    id INTEGER PRIMARY KEY,
-    video_id INTEGER NOT NULL,
-    time REAL NOT NULL,
-    fingerprint TEXT NOT NULL,
+    id INTEGER PRIMARY KEY, video_id INTEGER NOT NULL, frame_index INTEGER,
+    time REAL NOT NULL, fingerprint TEXT NOT NULL, embedding BLOB,
     FOREIGN KEY(video_id) REFERENCES videos(id) ON DELETE CASCADE
 )
 """
@@ -42,7 +35,10 @@ class FingerprintStore:
         connection.execute(_VIDEOS)
         connection.execute(_FRAMES)
         self._connection = connection
-        self._ensure_group_column()
+        self._ensure_column(table="videos", column="video_group", ddl="TEXT")
+        self._ensure_column(table="frames", column="frame_index", ddl="INTEGER")
+        self._ensure_column(table="frames", column="embedding", ddl="BLOB")
+        self._backfill_frame_index()
         return self
 
     def __exit__(self, exc_type, exc, traceback) -> None:
@@ -58,16 +54,38 @@ class FingerprintStore:
             raise RuntimeError("fingerprint store is not open")
         return connection
 
-    def _ensure_group_column(self) -> None:
+    def _ensure_column(self, *, table: str, column: str, ddl: str) -> None:
         connection = self.connection()
-        rows = connection.execute("PRAGMA table_info(videos)").fetchall()
+        rows = connection.execute(f"PRAGMA table_info({table})").fetchall()
         found = False
         for row in rows:
-            if row[1] == "video_group":
+            if row[1] == column:
                 found = True
         if found is True:
             return
-        connection.execute("ALTER TABLE videos ADD COLUMN video_group TEXT")
+        connection.execute(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
+
+    def _backfill_frame_index(self) -> None:
+        connection = self.connection()
+        videos = connection.execute("SELECT id FROM videos ORDER BY id").fetchall()
+        for video in videos:
+            rows = connection.execute(
+                "SELECT id FROM frames WHERE video_id = ? AND frame_index IS NULL ORDER BY time, id",
+                (video[0],),
+            ).fetchall()
+            current = connection.execute(
+                "SELECT MAX(frame_index) FROM frames WHERE video_id = ?",
+                (video[0],),
+            ).fetchone()
+            index = 0
+            if current is not None and current[0] is not None:
+                index = int(current[0]) + 1
+            for row in rows:
+                connection.execute(
+                    "UPDATE frames SET frame_index = ? WHERE id = ?",
+                    (index, row[0]),
+                )
+                index = index + 1
 
     def find_video(self, *, path: str) -> CachedVideo | None:
         connection = self.connection()
@@ -98,24 +116,14 @@ class FingerprintStore:
 
     def _video(self, *, row) -> CachedVideo:
         return CachedVideo(
-            id=row[0],
-            path=row[1],
-            file_size=row[2],
-            mtime_ns=row[3],
-            fps=row[4],
-            duration=row[5],
-            sample_fps=row[6],
-            group=row[7],
+            id=row[0], path=row[1], file_size=row[2], mtime_ns=row[3],
+            fps=row[4], duration=row[5], sample_fps=row[6], group=row[7],
         )
 
     def list_frames(self) -> tuple[StoredFrame, ...]:
         connection = self.connection()
         rows = connection.execute(
-            """
-            SELECT video_id, time, fingerprint
-            FROM frames
-            ORDER BY video_id, time, id
-            """,
+            "SELECT video_id, time, fingerprint FROM frames ORDER BY video_id, time, id",
         ).fetchall()
         frames: list[StoredFrame] = []
         for row in rows:
@@ -125,13 +133,12 @@ class FingerprintStore:
     def frame_count_for(self, *, paths: tuple[str, ...]) -> int:
         if len(paths) == 0:
             return 0
-        connection = self.connection()
         placeholders = ",".join("?" for _ in paths)
         query = (
-            "SELECT COUNT(*) FROM frames "
-            "JOIN videos ON videos.id = frames.video_id "
+            "SELECT COUNT(*) FROM frames JOIN videos ON videos.id = frames.video_id "
             f"WHERE videos.path IN ({placeholders})"
         )
+        connection = self.connection()
         row = connection.execute(query, paths).fetchone()
         if row is None:
             return 0

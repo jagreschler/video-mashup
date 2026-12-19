@@ -20,6 +20,8 @@ A command does one job. The class name is a verb, and the method is `call`. Call
 - `WriteTimelineXml` writes the XML file, creating parent folders when needed. File: `src/video_mashup/commands/write_timeline_xml.py`.
 - `PruneMissingVideos` finds missing cached videos and deletes them from the database. File: `src/video_mashup/commands/prune_missing_videos.py`.
 - `RefineMatchCut` searches a native-frame window and returns the tightest visual cut. File: `src/video_mashup/commands/refine_match_cut.py`.
+- `EmbedFrames` turns OpenCV frames into DINOv2 embedding bytes. File: `src/video_mashup/commands/embed_frames.py`.
+- `EmbedVideos` embeds missing frames for scanned videos and saves them. File: `src/video_mashup/commands/embed_videos.py`.
 
 ## Query
 
@@ -66,12 +68,14 @@ A value object is a small frozen record passed from one command to another. It h
 - `VideoMetadata` holds one source video's size, frame rate, and duration. File: `src/video_mashup/value_objects/video_metadata.py`.
 - `ExportResult` holds the shot count, duration, fps, and saved XML path. File: `src/video_mashup/value_objects/export_result.py`.
 - `PruneResult` holds how many videos and frames were removed, how many videos remain, and the database path. File: `src/video_mashup/value_objects/prune_result.py`.
+- `EmbedResult` holds how many videos and frames were embedded, skipped, or already stored. File: `src/video_mashup/value_objects/embed_result.py`.
 
 ## Repository
 
 A repository reads and writes the SQLite fingerprint database. Other code asks the repository instead of opening the database itself.
 
 - `FingerprintStore` opens one connection, creates or upgrades the `videos` and `frames` tables, looks up a stored video, lists videos and frames, and updates a video group. File: `src/video_mashup/repositories/fingerprint_store.py`.
+- `FrameEmbeddings` lists frames that still need embeddings and saves one video's embeddings in a transaction. File: `src/video_mashup/repositories/frame_embeddings.py`.
 - `SaveVideoFrames` upserts one video and replaces that video's frames in a transaction. File: `src/video_mashup/repositories/save_video_frames.py`.
 - `DeleteVideos` deletes video ids in a transaction and returns how many frames were removed. File: `src/video_mashup/repositories/delete_videos.py`.
 
@@ -79,13 +83,14 @@ A repository reads and writes the SQLite fingerprint database. Other code asks t
 
 An entry point is the command-line program. It reads the arguments and calls the command that does the work.
 
-- `cli.py` builds the parser and dispatches `scan`, `candidates`, `plan`, `export`, and `prune`. File: `src/video_mashup/entry_points/cli.py`.
+- `cli.py` builds the parser and dispatches `scan`, `candidates`, `plan`, `export`, `prune`, and `embed`. File: `src/video_mashup/entry_points/cli.py`.
 - `scan_subcommand.py` checks the folder and `--fps`, then calls `ScanVideos`. File: `src/video_mashup/entry_points/scan_subcommand.py`.
 - `candidates_subcommand.py` checks the database and flags, then calls `RankCandidates`. File: `src/video_mashup/entry_points/candidates_subcommand.py`.
 - `candidates_summary.py` prints the ranked plain-text summary. File: `src/video_mashup/entry_points/candidates_summary.py`.
 - `plan_subcommand.py` checks the database and flags, then calls `PlanMashup`. File: `src/video_mashup/entry_points/plan_subcommand.py`.
 - `export_subcommand.py` checks `--fps`, then calls `ExportTimeline`. File: `src/video_mashup/entry_points/export_subcommand.py`.
 - `prune_subcommand.py` checks the database and optional folder, then calls `PruneMissingVideos`. File: `src/video_mashup/entry_points/prune_subcommand.py`.
+- `embed_subcommand.py` checks `--batch-size` and the database, then calls `EmbedVideos`. File: `src/video_mashup/entry_points/embed_subcommand.py`.
 
 ## Presenter
 
