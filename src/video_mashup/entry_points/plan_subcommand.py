@@ -16,7 +16,12 @@ def plan_subcommand(
     max_shot: float,
     max_distance: int,
     different_dates: bool,
+    min_similarity: float,
+    refine: bool,
 ) -> None:
+    if min_similarity < 0.0 or min_similarity > 1.0:
+        print("--min-similarity must be between 0.0 and 1.0", file=sys.stderr)
+        raise SystemExit(1)
     chosen_db = db_path
     if chosen_db is None:
         default_db = DefaultDbPath()
@@ -48,6 +53,8 @@ def plan_subcommand(
             max_shot=max_shot,
             max_distance=max_distance,
             different_dates=different_dates,
+            refine=refine,
+            min_similarity=min_similarity,
         )
     except (RuntimeError, OSError) as error:
         print(str(error), file=sys.stderr)

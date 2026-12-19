@@ -21,6 +21,7 @@ class FindNextCut:
         remaining: float,
         last_used: dict[str, int],
         different_dates: bool = False,
+        rejected: tuple[tuple[str, float, float], ...] = (),
     ) -> PlannedCut | None:
         grouper = GroupStoredFrames()
         grouped = grouper.call(frames=frames)
@@ -44,17 +45,20 @@ class FindNextCut:
         distances = matrix.call(left=left, right=right)
         best = None
         for row, frame_a in enumerate(window):
-            needed = self._needed(
-                frame_a=frame_a,
-                current_in=current_in,
-                min_shot=min_shot,
-                remaining=remaining,
-            )
+            remaining_after = remaining - (frame_a.time - current_in)
+            needed = min_shot
+            if remaining_after < min_shot:
+                needed = remaining_after
+            if needed < 0:
+                needed = 0.0
             for col, target in enumerate(targets):
                 video_b = target[0]
                 frame_b = target[1]
                 leftover = video_b.duration - frame_b.time
                 if leftover + 0.0005 < needed:
+                    continue
+                key = (video_b.path, frame_a.time, frame_b.time)
+                if key in rejected:
                     continue
                 distance = int(distances[row, col])
                 kind = "fallback"
@@ -130,20 +134,3 @@ class FindNextCut:
             for frame_b in grouped.get(video_b.id, []):
                 targets.append((video_b, frame_b))
         return targets
-
-    def _needed(
-        self,
-        *,
-        frame_a: StoredFrame,
-        current_in: float,
-        min_shot: float,
-        remaining: float,
-    ) -> float:
-        shot_duration = frame_a.time - current_in
-        remaining_after = remaining - shot_duration
-        needed = min_shot
-        if remaining_after < min_shot:
-            needed = remaining_after
-        if needed < 0:
-            needed = 0.0
-        return needed

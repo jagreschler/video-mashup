@@ -17,6 +17,8 @@ class PlanMashup:
         max_shot: float,
         max_distance: int,
         different_dates: bool = False,
+        refine: bool = True,
+        min_similarity: float = 0.65,
     ) -> MashupPlan:
         store = FingerprintStore(path=db_path)
         with store:
@@ -40,6 +42,8 @@ class PlanMashup:
             max_shot=max_shot,
             max_distance=max_distance,
             different_dates=different_dates,
+            refine=refine,
+            min_similarity=min_similarity,
         )
         total = 0.0
         for shot in shots:

@@ -63,6 +63,10 @@ pytest
 
 `--different-dates` skips match cuts between videos that share the same calendar date. The default is off.
 
+`--min-similarity 0.65` sets the lowest visual score a refined match cut may keep. The default is 0.65.
+
+`--no-refine` keeps the 2 fps hash timestamps and skips frame-level cut refinement.
+
 ## Glossary
 
 **Perceptual fingerprint** — a 16-character hash of how a frame looks. Frames that look alike get the same or a nearby fingerprint, even after a resize.
