@@ -144,6 +144,12 @@ This snapshot is version `0.12.0`.
 
 This snapshot is version `0.13.0`.
 
+## 2026-12-19 — Plan can write one project per ranked pair
+
+`plan --pairs-dir FOLDER` ranks matching pairs with the same embedding or dHash logic as `candidates`, then writes a two-video JSON project for each pair. `--top-pairs` keeps the best N pairs and must be at least 1. `--group`, `--name`, positional videos, `--max-distance`, `--min-similarity`, `--different-dates`, `--same-name`, `--target-length`, `--min-shot`, `--max-shot`, and `--no-refine` still apply. Each file is named `<stem_a>__<stem_b>.json`. A repeated name in the same batch gets `-2`, `-3`, and so on. Without `--pairs-dir`, `plan` still writes the single `--output` file.
+
+This snapshot is version `0.14.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

@@ -27,7 +27,7 @@ pytest
 
 `video-mashup candidates` ranks video pairs that share match-cut frames and writes an HTML preview of those moments. When stored DINOv2 embeddings are present, it ranks those pairs by cosine similarity.
 
-`video-mashup plan [VIDEOS...]` builds a match-cut mash-up sequence and writes a JSON project file. If no videos are named, it uses every scanned video in the database. When stored DINOv2 embeddings are present, it picks transitions by cosine similarity.
+`video-mashup plan [VIDEOS...]` builds a match-cut mash-up sequence and writes a JSON project file. If no videos are named, it uses every scanned video in the database. When stored DINOv2 embeddings are present, it picks transitions by cosine similarity. With `--pairs-dir`, it writes one JSON project for each ranked pair.
 
 `video-mashup export [PROJECT]` reads a mash-up JSON project and writes a Final Cut Pro 7 XML timeline. The default project is `mashup.json`.
 
@@ -44,6 +44,8 @@ pytest
 `--max-distance 10` sets the largest Hamming distance that still counts as a match cut. The default is 10.
 
 `--top-pairs 20` sets how many ranked video pairs to include. The default is 20.
+
+`--pairs-dir FOLDER` writes one `plan` JSON project for each ranked pair into FOLDER.
 
 `--top-cuts 6` sets how many side-by-side cut thumbnails to show for each pair. The default is 6.
 

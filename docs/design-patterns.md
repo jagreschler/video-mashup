@@ -14,6 +14,7 @@ A command does one job. The class name is a verb, and the method is `call`. Call
 - `ReadFrameThumbnail` extracts one frame, resizes it, and returns a JPEG data URI. File: `src/video_mashup/commands/read_frame_thumbnail.py`.
 - `WriteCandidatesReport` writes the HTML file, creating parent folders when needed. File: `src/video_mashup/commands/write_candidates_report.py`.
 - `PlanMashup` reads stored fingerprints, builds a shot sequence, and writes the JSON project. File: `src/video_mashup/commands/plan_mashup.py`.
+- `PlanPairMashups` ranks matching pairs and writes one two-video JSON project for each pair. File: `src/video_mashup/commands/plan_pair_mashups.py`.
 - `WriteProjectFile` writes the pretty-printed mash-up JSON, creating parent folders when needed. File: `src/video_mashup/commands/write_project_file.py`.
 - `ProbeVideoMetadata` reads width, height, fps, and duration for each source video. File: `src/video_mashup/commands/probe_video_metadata.py`.
 - `ExportTimeline` reads a project, probes videos, and writes the XML timeline. File: `src/video_mashup/commands/export_timeline.py`.
@@ -51,6 +52,7 @@ A query answers a question and leaves the files alone.
 - `FindEmbeddingCuts` builds candidate pairs from stored embeddings and a minimum cosine score. File: `src/video_mashup/queries/find_embedding_cuts.py`.
 - `BuildEmbeddingShots` walks embedding match cuts until the target length or no further cut. File: `src/video_mashup/queries/build_embedding_shots.py`.
 - `FindFilenameTokens` returns the descriptive tokens in a filename stem and reports whether two videos share one. File: `src/video_mashup/queries/find_filename_tokens.py`.
+- `BuildPairPlanPath` returns the JSON path for one pair, adding a numeric suffix when that name is already used. File: `src/video_mashup/queries/build_pair_plan_path.py`.
 
 ## Value object
 
