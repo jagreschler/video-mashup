@@ -44,6 +44,11 @@ pytest
 `--output-dir` chooses the folder for those mash-ups. When `--count` is greater than 1 and `--output-dir` is omitted, the folder is `mashups`.
 `--song NAME` snaps shot durations to a saved song's cut timestamps. `--song random` picks one saved song.
 
+`video-mashup preview PATH` writes a self-contained HTML gallery of planned mash-ups so you can pick which `.xml` to open in Filmora.
+`PATH` can be a folder of mash-up `.json` files or one mash-up `.json` file.
+`--output PATH` chooses the HTML file. A folder defaults to `preview.html` inside that folder. A single JSON file defaults to `<stem>-preview.html` beside it.
+`--no-open` writes the HTML gallery without opening it in the default browser.
+
 `video-mashup export [PROJECT]` reads a mash-up JSON project and writes a Final Cut Pro 7 XML timeline. The default project is `mashup.json`. `--db` chooses the SQLite file whose mash-up history receives the XML path.
 If the project JSON has `song_name`, export adds that song's audio track from SQLite.
 When the song has no saved audio path, export uses a matching file from `scan-audio`.
@@ -76,7 +81,7 @@ A later `plan` can reuse a video combination after prune removes that mash-up.
 
 `--no-open` writes the HTML report without opening it in the default browser.
 
-`--output PATH` sets the JSON project file for `plan`, or the XML timeline for `export`. The `plan` default is `mashup.json`. The `export` default is the project path with a `.xml` suffix. When `export` is given a folder, `--output` is the directory for the XML files.
+`--output PATH` sets the JSON project file for `plan`, the XML timeline for `export`, or the HTML gallery for `preview`. The `plan` default is `mashup.json`. The `export` default is the project path with a `.xml` suffix. When `export` is given a folder, `--output` is the directory for the XML files.
 
 `--target-length 30.0` sets the desired mash-up length in seconds. The default is 30.0.
 
