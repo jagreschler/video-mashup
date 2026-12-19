@@ -9,6 +9,8 @@ A command does one job. The class name is a verb, and the method is `call`. Call
 - `ComputeFrameHash` hashes one frame. File: `src/video_mashup/commands/compute_frame_hash.py`.
 - `SampleVideoFrames` reads one video and fingerprints the sampled frames. File: `src/video_mashup/commands/sample_video_frames.py`.
 - `ScanVideos` finds videos, samples new or changed ones, and stores fingerprints. File: `src/video_mashup/commands/scan_videos.py`.
+- `DetectSceneCuts` runs the FFmpeg scene filter and returns cut timestamps. File: `src/video_mashup/commands/detect_scene_cuts.py`.
+- `ScanSong` detects scene cuts for one video or a folder and saves each song. File: `src/video_mashup/commands/scan_song.py`.
 - `RankCandidates` reads stored fingerprints, ranks match-cut pairs, and writes the HTML report. File: `src/video_mashup/commands/rank_candidates.py`.
 - `ScoreCandidateCuts` seeks candidate frames and scores each cut with visual similarity. File: `src/video_mashup/commands/score_candidate_cuts.py`.
 - `ReadFrameThumbnail` extracts one frame, resizes it, and returns a JPEG data URI. File: `src/video_mashup/commands/read_frame_thumbnail.py`.
@@ -84,6 +86,7 @@ A value object is a small frozen record passed from one command to another. It h
 - `FrameFeatures` holds one resized frame's spatial HSV grid, edge-orientation grid, and luminance layout. File: `src/video_mashup/value_objects/frame_features.py`.
 - `SavedMashup` holds one recorded mash-up combination, project path, and optional XML path. File: `src/video_mashup/value_objects/saved_mashup.py`.
 - `RefinedCut` holds one coarse sample cut and the refined timestamps and frame score stored for it. File: `src/video_mashup/value_objects/refined_cut.py`.
+- `SongCuts` holds one scanned song's name, paths, duration, and kept cut timestamps. File: `src/video_mashup/value_objects/song_cuts.py`.
 
 ## Repository
 
@@ -95,13 +98,15 @@ A repository reads and writes the SQLite fingerprint database. Other code asks t
 - `DeleteVideos` deletes video ids in a transaction and returns how many frames were removed. File: `src/video_mashup/repositories/delete_videos.py`.
 - `MashupHistory` creates the `mashups` table, records planned combinations, updates exported XML paths, and finds mash-ups that already used a video pair. File: `src/video_mashup/repositories/mashup_history.py`.
 - `RefinedCutCache` creates the `refined_cuts` table, saves one refined cut, finds it by rounded coarse times, and loads every cached cut. File: `src/video_mashup/repositories/refined_cut_cache.py`.
+- `SongLibrary` creates the `songs` table, upserts one song by name, finds a song, and lists every saved song. File: `src/video_mashup/repositories/song_library.py`.
 
 ## Entry point
 
 An entry point is the command-line program. It reads the arguments and calls the command that does the work.
 
-- `cli.py` builds the parser and dispatches `scan`, `candidates`, `plan`, `export`, `prune`, and `embed`. File: `src/video_mashup/entry_points/cli.py`.
+- `cli.py` builds the parser and dispatches `scan`, `scan-song`, `candidates`, `plan`, `export`, `prune`, and `embed`. File: `src/video_mashup/entry_points/cli.py`.
 - `scan_subcommand.py` checks the folder and `--fps`, then calls `ScanVideos`. File: `src/video_mashup/entry_points/scan_subcommand.py`.
+- `scan_song_subcommand.py` checks `PATH`, `--threshold`, and `--min-gap`, then calls `ScanSong`. File: `src/video_mashup/entry_points/scan_song_subcommand.py`.
 - `candidates_subcommand.py` checks the database and flags, then calls `RankCandidates`. File: `src/video_mashup/entry_points/candidates_subcommand.py`.
 - `candidates_summary.py` prints the ranked plain-text summary. File: `src/video_mashup/entry_points/candidates_summary.py`.
 - `plan_subcommand.py` checks the database and flags, then calls `PlanMashup`. File: `src/video_mashup/entry_points/plan_subcommand.py`.
