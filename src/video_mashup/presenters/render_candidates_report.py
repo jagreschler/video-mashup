@@ -20,9 +20,9 @@ img{max-width:320px;height:auto;}
 
 
 class RenderCandidatesReport:
-    def call(self, *, result: CandidatesResult, top_cuts: int) -> str:
+    def call(self, *, result: CandidatesResult, top_cuts: int, used: dict[tuple[str, str], str] | None = None) -> str:
         header = self._header(result=result)
-        body = self._pairs(pairs=result.pairs, top_cuts=top_cuts)
+        body = self._pairs(pairs=result.pairs, top_cuts=top_cuts, used=used)
         return (
             "<!DOCTYPE html>\n"
             "<html>\n"
@@ -47,17 +47,20 @@ class RenderCandidatesReport:
             f"<p>Max distance: {result.max_distance}</p>"
         )
 
-    def _pairs(self, *, pairs: tuple[CandidatePair, ...], top_cuts: int) -> str:
+    def _pairs(self, *, pairs: tuple[CandidatePair, ...], top_cuts: int, used: dict[tuple[str, str], str] | None) -> str:
         if len(pairs) == 0:
             return "<p>No match-cut candidates found.</p>"
         sections = []
         rank = 1
         for pair in pairs:
-            sections.append(self._pair(pair=pair, rank=rank, top_cuts=top_cuts))
+            used_path = None
+            if used is not None:
+                used_path = used.get((pair.path_a, pair.path_b))
+            sections.append(self._pair(pair=pair, rank=rank, top_cuts=top_cuts, used_path=used_path))
             rank = rank + 1
         return "\n".join(sections)
 
-    def _pair(self, *, pair: CandidatePair, rank: int, top_cuts: int) -> str:
+    def _pair(self, *, pair: CandidatePair, rank: int, top_cuts: int, used_path: str | None) -> str:
         name_a = html.escape(Path(pair.path_a).name)
         name_b = html.escape(Path(pair.path_b).name)
         path_a = html.escape(pair.path_a)
@@ -70,10 +73,14 @@ class RenderCandidatesReport:
             cards.append(renderer.call(cut=cut))
         grid = "\n".join(cards)
         average = f"{pair.average_distance:.2f}"
+        badge = ""
+        if used_path is not None:
+            badge = f'<p class="used">Already used in mash-up: {html.escape(used_path)}</p>\n'
         return (
             '<section class="pair">\n'
             f"<h2>{rank}. {name_a} ↔ {name_b}</h2>\n"
             f'<p class="muted">{path_a}<br>{path_b}</p>\n'
+            f"{badge}"
             f"<p>{cut_count} distinct cuts · best distance {pair.best_distance} · "
             f"average distance {average}</p>\n"
             f'<div class="grid">{grid}</div>\n'

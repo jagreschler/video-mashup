@@ -3,6 +3,7 @@ from pathlib import Path
 
 from video_mashup.commands.export_timeline import ExportTimeline
 from video_mashup.commands.export_timeline_folder import ExportTimelineFolder
+from video_mashup.queries.default_db_path import DefaultDbPath
 from video_mashup.value_objects.export_result import ExportResult
 
 
@@ -12,6 +13,7 @@ def export_subcommand(
     output_path: str | None,
     fps: int,
     name: str | None,
+    db_path: str | None = None,
 ) -> None:
     chosen_project = project_path
     if chosen_project is None:
@@ -20,13 +22,17 @@ def export_subcommand(
     if fps <= 0:
         print("--fps must be greater than 0", file=sys.stderr)
         raise SystemExit(1)
+    chosen_db = db_path
+    if chosen_db is None:
+        default_db = DefaultDbPath()
+        chosen_db = default_db.call()
     if project.is_dir() is True:
         if name is not None:
             print("--name cannot be used when exporting a folder", file=sys.stderr)
             raise SystemExit(1)
         exporter = ExportTimelineFolder()
         try:
-            written = exporter.call(folder=str(project), output_dir=output_path, fps=fps)
+            written = exporter.call(folder=str(project), output_dir=output_path, fps=fps, db_path=chosen_db)
         except (RuntimeError, OSError) as error:
             print(str(error), file=sys.stderr)
             raise SystemExit(1)
@@ -47,6 +53,7 @@ def export_subcommand(
             output_path=chosen_output,
             fps=fps,
             name=chosen_name,
+            db_path=chosen_db,
         )
     except (RuntimeError, OSError) as error:
         print(str(error), file=sys.stderr)

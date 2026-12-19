@@ -79,6 +79,7 @@ A value object is a small frozen record passed from one command to another. It h
 - `PruneResult` holds how many videos and frames were removed, how many videos remain, and the database path. File: `src/video_mashup/value_objects/prune_result.py`.
 - `EmbedResult` holds how many videos and frames were embedded, skipped, or already stored. File: `src/video_mashup/value_objects/embed_result.py`.
 - `FrameFeatures` holds one resized frame's spatial HSV grid, edge-orientation grid, and luminance layout. File: `src/video_mashup/value_objects/frame_features.py`.
+- `SavedMashup` holds one recorded mash-up combination, project path, and optional XML path. File: `src/video_mashup/value_objects/saved_mashup.py`.
 
 ## Repository
 
@@ -88,6 +89,7 @@ A repository reads and writes the SQLite fingerprint database. Other code asks t
 - `FrameEmbeddings` lists frames that still need embeddings, loads stored embeddings, and saves one video's embeddings in a transaction. File: `src/video_mashup/repositories/frame_embeddings.py`.
 - `SaveVideoFrames` upserts one video and replaces that video's frames in a transaction. File: `src/video_mashup/repositories/save_video_frames.py`.
 - `DeleteVideos` deletes video ids in a transaction and returns how many frames were removed. File: `src/video_mashup/repositories/delete_videos.py`.
+- `MashupHistory` creates the `mashups` table, records planned combinations, updates exported XML paths, and finds mash-ups that already used a video pair. File: `src/video_mashup/repositories/mashup_history.py`.
 
 ## Entry point
 

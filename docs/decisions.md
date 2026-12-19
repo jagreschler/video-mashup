@@ -180,6 +180,14 @@ Whole-frame HSV histograms and Sobel magnitude maps could score two shots as sim
 
 This snapshot is version `0.18.0`.
 
+## 2026-12-19 — Plan history skips mash-ups that were already saved
+
+`plan` records each written project in the SQLite `mashups` table. `combo_key` is the JSON array of the sorted unique absolute video paths in that mash-up. A later single `plan` skips candidate sequences whose combination is already saved, and `plan --pairs-dir` skips a pair whose two-video combination is already saved. If every candidate combination was already used, `plan` keeps the best sequence so a two-video library can still be planned again.
+
+`export` accepts `--db` and writes the XML path onto the saved row for that project path. A project that was never recorded is left unchanged. `candidates` marks a pair card with "Already used in mash-up" when any saved mash-up contains both videos, and shows the XML path after export or the project path before export.
+
+This snapshot is version `0.19.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.
