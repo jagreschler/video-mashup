@@ -52,7 +52,7 @@ A query answers a question and leaves the files alone.
 - `ScoreFrameSimilarity` returns a `0.0`–`1.0` spatial color, orientation, and layout score for two frames or two `FrameFeatures`. File: `src/video_mashup/queries/score_frame_similarity.py`.
 - `ExtractFrameFeatures` resizes one frame to 160×90 and returns its spatial HSV grid, edge-orientation grid, and luminance layout. File: `src/video_mashup/queries/extract_frame_features.py`.
 - `CosineMatrix` returns cosine similarities between two sets of stored embedding blobs. File: `src/video_mashup/queries/cosine_matrix.py`.
-- `FindEmbeddingCuts` builds candidate pairs from stored embeddings and a minimum cosine score. File: `src/video_mashup/queries/find_embedding_cuts.py`.
+- `FindEmbeddingCuts` builds candidate pairs from stored embeddings, skips pairs below the minimum cosine score, and keeps the strongest distinct cuts up to `max_cuts`. File: `src/video_mashup/queries/find_embedding_cuts.py`.
 - `BuildEmbeddingShots` tries strong embedding openings and walks match cuts until the target length or no further cut. File: `src/video_mashup/queries/build_embedding_shots.py`.
 - `FindFilenameTokens` returns the descriptive tokens in a filename stem and reports whether two videos share one. File: `src/video_mashup/queries/find_filename_tokens.py`.
 - `BuildPairPlanPath` returns the JSON path for one pair, adding a numeric suffix when that name is already used. File: `src/video_mashup/queries/build_pair_plan_path.py`.
