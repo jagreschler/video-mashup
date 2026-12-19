@@ -71,41 +71,43 @@ class EmbedVideos:
                 return None
             saved: list[tuple[int, bytes]] = []
             batch_frames: list = []
-            batch_indexes: list[int] = []
-            for frame_index, time in frames:
+            batch_ids: list[int] = []
+            for frame_id, time in frames:
                 image = self._read(capture=capture, time=time)
                 if image is None:
-                    raise RuntimeError(f"Could not read frame from {video.path}")
+                    continue
                 batch_frames.append(image)
-                batch_indexes.append(frame_index)
+                batch_ids.append(frame_id)
                 if len(batch_frames) == batch_size:
                     batch_saved = self._embed_batch(
                         embedder=embedder,
                         images=batch_frames,
-                        indexes=batch_indexes,
+                        frame_ids=batch_ids,
                     )
                     for item in batch_saved:
                         saved.append(item)
                     batch_frames = []
-                    batch_indexes = []
+                    batch_ids = []
             if len(batch_frames) > 0:
                 batch_saved = self._embed_batch(
                     embedder=embedder,
                     images=batch_frames,
-                    indexes=batch_indexes,
+                    frame_ids=batch_ids,
                 )
                 for item in batch_saved:
                     saved.append(item)
         finally:
             capture.release()
-        repository.save(video_id=video.id, embeddings=tuple(saved))
+        if len(saved) == 0:
+            return None
+        repository.save(embeddings=tuple(saved))
         return len(saved)
 
-    def _embed_batch(self, *, embedder, images: list, indexes: list[int]) -> list[tuple[int, bytes]]:
+    def _embed_batch(self, *, embedder, images: list, frame_ids: list[int]) -> list[tuple[int, bytes]]:
         payloads = embedder.call(frames=images)
         paired: list[tuple[int, bytes]] = []
-        for index, payload in zip(indexes, payloads):
-            paired.append((index, payload))
+        for frame_id, payload in zip(frame_ids, payloads):
+            paired.append((frame_id, payload))
         return paired
 
     def _read(self, *, capture: cv2.VideoCapture, time: float):

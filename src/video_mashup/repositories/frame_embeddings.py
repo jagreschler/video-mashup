@@ -25,33 +25,29 @@ class FrameEmbeddings:
     def already_embedded_count(self, *, group: str | None) -> int:
         connection = self._store.connection()
         if group is None:
-            row = connection.execute(
+            cursor = connection.execute(
                 "SELECT COUNT(*) FROM frames WHERE embedding IS NOT NULL",
-            ).fetchone()
+            )
         else:
-            row = connection.execute(
+            cursor = connection.execute(
                 "SELECT COUNT(*) FROM frames "
                 "JOIN videos ON videos.id = frames.video_id "
                 "WHERE frames.embedding IS NOT NULL AND videos.video_group = ?",
                 (group,),
-            ).fetchone()
+            )
+        row = cursor.fetchone()
         if row is None:
             return 0
         return int(row[0])
 
-    def save(
-        self,
-        *,
-        video_id: int,
-        embeddings: tuple[tuple[int, bytes], ...],
-    ) -> None:
+    def save(self, *, embeddings: tuple[tuple[int, bytes], ...]) -> None:
         connection = self._store.connection()
         connection.execute("BEGIN")
         try:
-            for frame_index, payload in embeddings:
+            for frame_id, payload in embeddings:
                 connection.execute(
-                    "UPDATE frames SET embedding = ? WHERE video_id = ? AND frame_index = ?",
-                    (payload, video_id, frame_index),
+                    "UPDATE frames SET embedding = ? WHERE id = ?",
+                    (payload, frame_id),
                 )
             connection.execute("COMMIT")
         except Exception:
@@ -60,12 +56,13 @@ class FrameEmbeddings:
 
     def _missing_frames(self, *, video_id: int) -> tuple[tuple[int, float], ...]:
         connection = self._store.connection()
-        rows = connection.execute(
-            "SELECT frame_index, time FROM frames "
+        cursor = connection.execute(
+            "SELECT id, time FROM frames "
             "WHERE video_id = ? AND embedding IS NULL "
-            "ORDER BY frame_index, time, id",
+            "ORDER BY time, id",
             (video_id,),
-        ).fetchall()
+        )
+        rows = cursor.fetchall()
         frames: list[tuple[int, float]] = []
         for row in rows:
             frames.append((int(row[0]), float(row[1])))

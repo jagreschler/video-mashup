@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS videos (
 """
 _FRAMES = """
 CREATE TABLE IF NOT EXISTS frames (
-    id INTEGER PRIMARY KEY, video_id INTEGER NOT NULL, frame_index INTEGER,
+    id INTEGER PRIMARY KEY, video_id INTEGER NOT NULL,
     time REAL NOT NULL, fingerprint TEXT NOT NULL, embedding BLOB,
     FOREIGN KEY(video_id) REFERENCES videos(id) ON DELETE CASCADE
 )
@@ -36,9 +36,7 @@ class FingerprintStore:
         connection.execute(_FRAMES)
         self._connection = connection
         self._ensure_column(table="videos", column="video_group", ddl="TEXT")
-        self._ensure_column(table="frames", column="frame_index", ddl="INTEGER")
         self._ensure_column(table="frames", column="embedding", ddl="BLOB")
-        self._backfill_frame_index()
         return self
 
     def __exit__(self, exc_type, exc, traceback) -> None:
@@ -64,28 +62,6 @@ class FingerprintStore:
         if found is True:
             return
         connection.execute(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
-
-    def _backfill_frame_index(self) -> None:
-        connection = self.connection()
-        videos = connection.execute("SELECT id FROM videos ORDER BY id").fetchall()
-        for video in videos:
-            rows = connection.execute(
-                "SELECT id FROM frames WHERE video_id = ? AND frame_index IS NULL ORDER BY time, id",
-                (video[0],),
-            ).fetchall()
-            current = connection.execute(
-                "SELECT MAX(frame_index) FROM frames WHERE video_id = ?",
-                (video[0],),
-            ).fetchone()
-            index = 0
-            if current is not None and current[0] is not None:
-                index = int(current[0]) + 1
-            for row in rows:
-                connection.execute(
-                    "UPDATE frames SET frame_index = ? WHERE id = ?",
-                    (index, row[0]),
-                )
-                index = index + 1
 
     def find_video(self, *, path: str) -> CachedVideo | None:
         connection = self.connection()
