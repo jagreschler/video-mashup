@@ -150,6 +150,12 @@ This snapshot is version `0.13.0`.
 
 This snapshot is version `0.14.0`.
 
+## 2026-12-19 — Export can write one timeline per project folder
+
+`export FOLDER` finds every `.json` file directly inside FOLDER, sorted by filename, and writes a matching `.xml` timeline for each one. Nested folders are ignored. `--output DIR` creates DIR when needed and writes the XML files there; otherwise each XML sits beside its JSON. Each sequence name is the JSON stem. `--name` is rejected for a folder. An empty folder prints that no mash-up JSON files were found and exits 0. A single `.json` project still exports as before.
+
+This snapshot is version `0.15.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

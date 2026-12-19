@@ -18,6 +18,7 @@ A command does one job. The class name is a verb, and the method is `call`. Call
 - `WriteProjectFile` writes the pretty-printed mash-up JSON, creating parent folders when needed. File: `src/video_mashup/commands/write_project_file.py`.
 - `ProbeVideoMetadata` reads width, height, fps, and duration for each source video. File: `src/video_mashup/commands/probe_video_metadata.py`.
 - `ExportTimeline` reads a project, probes videos, and writes the XML timeline. File: `src/video_mashup/commands/export_timeline.py`.
+- `ExportTimelineFolder` exports every JSON project in a folder as its own XML timeline. File: `src/video_mashup/commands/export_timeline_folder.py`.
 - `WriteTimelineXml` writes the XML file, creating parent folders when needed. File: `src/video_mashup/commands/write_timeline_xml.py`.
 - `PruneMissingVideos` finds missing cached videos and deletes them from the database. File: `src/video_mashup/commands/prune_missing_videos.py`.
 - `RefineMatchCut` searches a native-frame window and returns the tightest visual cut. File: `src/video_mashup/commands/refine_match_cut.py`.
@@ -29,6 +30,7 @@ A command does one job. The class name is a verb, and the method is `call`. Call
 A query answers a question and leaves the files alone.
 
 - `FindVideoFiles` returns the relative paths of videos under a folder. File: `src/video_mashup/queries/find_video_files.py`.
+- `FindProjectFiles` returns the `.json` project files directly inside a folder, sorted by filename. File: `src/video_mashup/queries/find_project_files.py`.
 - `DefaultDbPath` returns `~/.video-mashup/fingerprints.sqlite3`. File: `src/video_mashup/queries/default_db_path.py`.
 - `DefaultReportPath` returns `~/.video-mashup/candidates.html`. File: `src/video_mashup/queries/default_report_path.py`.
 - `HammingDistance` returns the bit count between two 64-bit hex fingerprints. File: `src/video_mashup/queries/hamming_distance.py`.
