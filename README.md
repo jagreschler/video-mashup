@@ -25,7 +25,7 @@ pytest
 
 `video-mashup scan FOLDER` samples frames from every video under `FOLDER` and stores the fingerprints in SQLite.
 
-`video-mashup candidates` ranks video pairs that share match-cut frames and writes an HTML preview of those moments. When stored DINOv2 embeddings are present, it ranks those pairs by cosine similarity. Visual scoring compares spatial color, edge orientation, and luminance layout so a cut keeps the subject position and camera angle. A pair already used in a saved mash-up shows that mash-up's project or XML path.
+`video-mashup candidates` ranks video pairs that share match-cut frames and writes an HTML preview of those moments. When stored DINOv2 embeddings are present, it ranks those pairs by cosine similarity and keeps up to 10 strongest distinct cuts per pair. Visual scoring compares spatial color, edge orientation, and luminance layout so a cut keeps the subject position and camera angle. A pair already used in a saved mash-up shows that mash-up's project or XML path.
 
 `video-mashup plan [VIDEOS...]` builds a match-cut mash-up sequence and writes a JSON project file. If no videos are named, it uses every scanned video in the database. When stored DINOv2 embeddings are present, it picks transitions by cosine similarity. With `--pairs-dir`, it writes one JSON project for each ranked pair. Each saved plan is recorded in SQLite, and a later `plan` skips video combinations that were already used.
 

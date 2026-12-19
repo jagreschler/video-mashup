@@ -10,13 +10,8 @@ from video_mashup.value_objects.match_cut import MatchCut
 
 class FindEmbeddingCuts:
     def call(
-        self,
-        *,
-        videos: tuple[CachedVideo, ...],
-        embeddings: dict[int, tuple[tuple[float, bytes], ...]],
-        min_similarity: float,
-        different_dates: bool = False,
-        same_name: bool = False,
+        self, *, videos: tuple[CachedVideo, ...], embeddings: dict[int, tuple[tuple[float, bytes], ...]],
+        min_similarity: float, different_dates: bool = False, same_name: bool = False, max_cuts: int = 10,
     ) -> tuple[CandidatePair, ...]:
         dates = self._dates(videos=videos, different_dates=different_dates)
         matrices, times = self._decode(videos=videos, embeddings=embeddings)
@@ -33,13 +28,8 @@ class FindEmbeddingCuts:
                 if same_name is True and namer.shares(path_a=video_a.path, path_b=video_b.path) is False:
                     continue
                 pair = self._pair(
-                    video_a=video_a,
-                    video_b=video_b,
-                    matrix_a=matrices[video_a.id],
-                    matrix_b=matrices[video_b.id],
-                    times_a=times[video_a.id],
-                    times_b=times[video_b.id],
-                    min_similarity=min_similarity,
+                    video_a=video_a, video_b=video_b, matrix_a=matrices[video_a.id], matrix_b=matrices[video_b.id],
+                    times_a=times[video_a.id], times_b=times[video_b.id], min_similarity=min_similarity, max_cuts=max_cuts,
                 )
                 if pair is None:
                     continue
@@ -63,12 +53,7 @@ class FindEmbeddingCuts:
             times[video.id] = tuple(video_times)
         return matrices, times
 
-    def _dates(
-        self,
-        *,
-        videos: tuple[CachedVideo, ...],
-        different_dates: bool,
-    ) -> dict[int, str]:
+    def _dates(self, *, videos: tuple[CachedVideo, ...], different_dates: bool) -> dict[int, str]:
         dates: dict[int, str] = {}
         if different_dates is False:
             return dates
@@ -78,61 +63,57 @@ class FindEmbeddingCuts:
         return dates
 
     def _pair(
-        self,
-        *,
-        video_a: CachedVideo,
-        video_b: CachedVideo,
-        matrix_a,
-        matrix_b,
-        times_a: tuple[float, ...],
-        times_b: tuple[float, ...],
-        min_similarity: float,
+        self, *, video_a: CachedVideo, video_b: CachedVideo, matrix_a, matrix_b, times_a: tuple[float, ...],
+        times_b: tuple[float, ...], min_similarity: float, max_cuts: int,
     ) -> CandidatePair | None:
         scores = matrix_a @ matrix_b.T
-        row_ids, col_ids = np.nonzero(scores >= min_similarity)
-        raw: list[MatchCut] = []
-        for row, col in zip(row_ids.tolist(), col_ids.tolist()):
-            score = float(scores[row, col])
-            raw.append(
-                MatchCut(
-                    path_a=video_a.path,
-                    path_b=video_b.path,
-                    time_a=times_a[row],
-                    time_b=times_b[col],
-                    distance=0,
-                    similarity=score,
-                ),
-            )
-        if len(raw) == 0:
+        if scores.size == 0 or float(scores.max()) < min_similarity:
             return None
-        cuts = self._dedupe(cuts=tuple(raw))
+        best_cols = np.argmax(scores, axis=1)
+        row_ids = np.arange(scores.shape[0])
+        best_scores = scores[row_ids, best_cols]
+        keep = best_scores >= min_similarity
+        row_ids = row_ids[keep]
+        best_cols = best_cols[keep]
+        best_scores = best_scores[keep]
+        order = np.argsort(-best_scores)
+        cuts = self._kept(
+            video_a=video_a, video_b=video_b, times_a=times_a, times_b=times_b, row_ids=row_ids, best_cols=best_cols,
+            best_scores=best_scores, order=order, max_cuts=max_cuts,
+        )
+        if len(cuts) == 0:
+            return None
         return CandidatePair(
-            path_a=video_a.path,
-            path_b=video_b.path,
-            cuts=cuts,
-            best_distance=0,
-            average_distance=0.0,
+            path_a=video_a.path, path_b=video_b.path, cuts=cuts, best_distance=0, average_distance=0.0,
         )
 
-    def _dedupe(self, *, cuts: tuple[MatchCut, ...]) -> tuple[MatchCut, ...]:
-        ordered = sorted(cuts, key=self._cut_key)
+    def _kept(
+        self, *, video_a, video_b, times_a, times_b, row_ids, best_cols, best_scores, order, max_cuts: int,
+    ) -> tuple[MatchCut, ...]:
         kept: list[MatchCut] = []
-        for cut in ordered:
-            if self._near_kept(cut=cut, kept=kept) is True:
+        kept_a: list[float] = []
+        kept_b: list[float] = []
+        for index in order.tolist():
+            if len(kept) >= max_cuts:
+                break
+            time_a = times_a[int(row_ids[index])]
+            time_b = times_b[int(best_cols[index])]
+            if self._near(time_a=time_a, time_b=time_b, kept_a=kept_a, kept_b=kept_b) is True:
                 continue
-            kept.append(cut)
+            kept_a.append(time_a)
+            kept_b.append(time_b)
+            kept.append(
+                MatchCut(
+                    path_a=video_a.path, path_b=video_b.path, time_a=time_a, time_b=time_b, distance=0,
+                    similarity=float(best_scores[index]),
+                ),
+            )
         return tuple(kept)
 
-    def _cut_key(self, cut: MatchCut) -> tuple:
-        score = cut.similarity
-        if score is None:
-            score = -1.0
-        return (-score, cut.time_a, cut.time_b)
-
-    def _near_kept(self, *, cut: MatchCut, kept: list[MatchCut]) -> bool:
-        for existing in kept:
-            close_a = abs(cut.time_a - existing.time_a) < 2.0
-            close_b = abs(cut.time_b - existing.time_b) < 2.0
+    def _near(self, *, time_a: float, time_b: float, kept_a: list[float], kept_b: list[float]) -> bool:
+        for index, existing_a in enumerate(kept_a):
+            close_a = abs(time_a - existing_a) < 2.0
+            close_b = abs(time_b - kept_b[index]) < 2.0
             if close_a is True and close_b is True:
                 return True
         return False

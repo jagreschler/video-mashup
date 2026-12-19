@@ -188,6 +188,14 @@ This snapshot is version `0.18.0`.
 
 This snapshot is version `0.19.0`.
 
+## 2026-12-19 — Embedding cuts keep the best match per frame
+
+`FindEmbeddingCuts` used to collect every frame pair at or above the minimum cosine score, then dedupe that full list in Python. On a large embedded library that created tens of millions of cut objects and spent many minutes in the dedupe loop.
+
+The finder now skips a pair in NumPy when the score matrix is empty or its best score is below the minimum. Otherwise it keeps only the best match for each source frame, sorts those matches by descending score, and builds `MatchCut` objects only for cuts that stay at least 2.0 seconds apart on both videos. It stops after `max_cuts` kept cuts, default 10. Per-pair matrix multiply stayed simpler than one BLAS call per source video and still finishes a 538-video library in seconds.
+
+This snapshot is version `0.20.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.
