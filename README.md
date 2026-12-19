@@ -31,6 +31,8 @@ pytest
 
 `video-mashup export [PROJECT]` reads a mash-up JSON project and writes a Final Cut Pro 7 XML timeline. The default project is `mashup.json`.
 
+`video-mashup export FOLDER` writes one XML timeline for each `.json` project directly inside FOLDER.
+
 `video-mashup prune [FOLDER]` removes cached videos, and their stored frames, whose files are no longer on disk. If `FOLDER` is given, only missing videos under that folder are removed.
 
 `video-mashup embed` stores a local DINOv2 embedding for each scanned frame that does not already have one.
@@ -53,7 +55,7 @@ pytest
 
 `--no-open` writes the HTML report without opening it in the default browser.
 
-`--output PATH` sets the JSON project file for `plan`, or the XML timeline for `export`. The `plan` default is `mashup.json`. The `export` default is the project path with a `.xml` suffix.
+`--output PATH` sets the JSON project file for `plan`, or the XML timeline for `export`. The `plan` default is `mashup.json`. The `export` default is the project path with a `.xml` suffix. When `export` is given a folder, `--output` is the directory for the XML files.
 
 `--target-length 30.0` sets the desired mash-up length in seconds. The default is 30.0.
 
