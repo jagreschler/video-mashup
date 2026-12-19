@@ -75,19 +75,19 @@ def plan_subcommand(
         if folder is None:
             folder = "mashups"
         batch = PlanMashupBatch()
+        def on_progress(index: int, total: int, plan: MashupPlan) -> None:
+            print(f"[{index}/{total}] {_summary(plan=plan)}", flush=True)
         try:
-            plans = batch.call(
+            batch.call(
                 db_path=str(database), output_dir=folder, count=count, video_names=video_names,
                 target_length=target_length, min_shot=min_shot, max_shot=max_shot, max_distance=max_distance,
                 different_dates=different_dates, refine=refine, min_similarity=min_similarity,
                 group=chosen_group, name=chosen_name, same_name=same_name, max_videos=max_videos, song=song,
+                on_progress=on_progress,
             )
         except (RuntimeError, OSError, ValueError) as error:
             print(str(error), file=sys.stderr)
             raise SystemExit(1)
-        for plan in plans:
-            print(_summary(plan=plan))
-        print(f"{len(plans)} mash-ups saved to {folder}")
         return
     song_name, shot_durations = None, None
     if song is not None:

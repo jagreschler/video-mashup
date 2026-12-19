@@ -20,14 +20,16 @@ class PlanMashupBatch:
         self, *, db_path: str, output_dir: str, count: int, video_names: tuple[str, ...], target_length: float,
         min_shot: float, max_shot: float, max_distance: int, different_dates: bool = False, refine: bool = True,
         min_similarity: float = 0.65, group: str | None = None, name: str | None = None, same_name: bool = False,
-        max_videos: int = 8, song: str | None = None,
+        max_videos: int = 8, song: str | None = None, on_progress=None,
     ) -> tuple[MashupPlan, ...]:
         folder = Path(output_dir).expanduser()
         folder.mkdir(parents=True, exist_ok=True)
-        pairs = self._pairs(
-            db_path=db_path, video_names=video_names, min_similarity=min_similarity,
-            different_dates=different_dates, group=group, name=name, same_name=same_name,
-        )
+        pairs = None
+        if song is None:
+            pairs = self._pairs(
+                db_path=db_path, video_names=video_names, min_similarity=min_similarity,
+                different_dates=different_dates, group=group, name=name, same_name=same_name,
+            )
         history = MashupHistory(path=db_path)
         planner = PlanMashup()
         writer = WriteProjectFile()
@@ -63,6 +65,8 @@ class PlanMashupBatch:
                 created_at=datetime.now(timezone.utc).isoformat(),
             )
             written.append(plan)
+            if on_progress is not None:
+                on_progress(slot + 1, count, plan)
             slot = slot + 1
         return tuple(written)
 

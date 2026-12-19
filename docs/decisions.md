@@ -296,6 +296,14 @@ The planner stops after at most 25 failed openings. If the current `--max-videos
 
 This snapshot is version `0.33.0`.
 
+## 2026-12-19 — Skip song pair scans and print batch progress
+
+A batch `plan --song` does not build embedding pairs, because song planning uses `BuildSongShots` and never reads those pairs. Other batch plans still scan pairs once and reuse them.
+
+After each mash-up file is written, `PlanMashupBatch` calls an optional progress callback with the mash-up number, the requested count, and the plan. The `plan` command prints that summary and saved path immediately. It does not print the same lines again at the end of the batch.
+
+This snapshot is version `0.34.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.
