@@ -10,7 +10,14 @@ from video_mashup.value_objects.video_frames import VideoFrames
 
 
 class ScanVideos:
-    def call(self, *, folder: str, sample_fps: float, db_path: str) -> ScanResult:
+    def call(
+        self,
+        *,
+        folder: str,
+        sample_fps: float,
+        db_path: str,
+        group: str | None = None,
+    ) -> ScanResult:
         finder = FindVideoFiles()
         relative_paths = finder.call(folder=folder)
         store = FingerprintStore(path=db_path)
@@ -20,6 +27,7 @@ class ScanVideos:
                 relative_paths=relative_paths,
                 sample_fps=sample_fps,
                 store=store,
+                group=group,
             )
             frames_stored = store.frame_count_for(paths=tuple(resolved_paths))
             stored_path = store.resolved_path()
@@ -37,6 +45,7 @@ class ScanVideos:
         relative_paths: tuple[str, ...],
         sample_fps: float,
         store: FingerprintStore,
+        group: str | None,
     ) -> tuple[int, int, list[str]]:
         sampler = SampleVideoFrames()
         root = Path(folder)
@@ -49,13 +58,18 @@ class ScanVideos:
             resolved_paths.append(resolved)
             stat = full_path.stat()
             existing = store.find_video(path=resolved)
-            if self._unchanged(
+            unchanged = self._unchanged(
                 existing=existing,
                 file_size=stat.st_size,
                 mtime_ns=stat.st_mtime_ns,
                 sample_fps=sample_fps,
-            ):
+            )
+            if unchanged is True:
                 cached = cached + 1
+                if group is not None:
+                    if existing is not None:
+                        if existing.group != group:
+                            store.update_group(path=resolved, group=group)
                 continue
             video = sampler.call(
                 path=str(full_path),
@@ -70,6 +84,7 @@ class ScanVideos:
                 sample_fps=sample_fps,
                 video=video,
             )
+            store.update_group(path=resolved, group=group)
             scanned = scanned + 1
         return scanned, cached, resolved_paths
 

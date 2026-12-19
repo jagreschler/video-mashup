@@ -6,7 +6,7 @@ from video_mashup.queries.default_db_path import DefaultDbPath
 from video_mashup.value_objects.scan_result import ScanResult
 
 
-def scan_subcommand(*, folder: str, fps: float, db_path: str | None) -> None:
+def scan_subcommand(*, folder: str, fps: float, db_path: str | None, group: str | None) -> None:
     folder_path = Path(folder)
     if folder_path.is_dir() is False:
         print(f"Folder not found: {folder}", file=sys.stderr)
@@ -14,13 +14,19 @@ def scan_subcommand(*, folder: str, fps: float, db_path: str | None) -> None:
     if fps <= 0:
         print("--fps must be greater than 0", file=sys.stderr)
         raise SystemExit(1)
+    chosen_group = group
+    if chosen_group is not None:
+        chosen_group = chosen_group.strip()
+        if chosen_group == "":
+            print("--group must not be empty", file=sys.stderr)
+            raise SystemExit(1)
     chosen_db = db_path
     if chosen_db is None:
         default_db = DefaultDbPath()
         chosen_db = default_db.call()
     scanner = ScanVideos()
     try:
-        result = scanner.call(folder=folder, sample_fps=fps, db_path=chosen_db)
+        result = scanner.call(folder=folder, sample_fps=fps, db_path=chosen_db, group=chosen_group)
     except (RuntimeError, OSError) as error:
         print(str(error), file=sys.stderr)
         raise SystemExit(1)

@@ -17,6 +17,7 @@ def main(argv: list[str] | None = None) -> None:
             folder=arguments.folder,
             fps=arguments.fps,
             db_path=arguments.db,
+            group=arguments.group,
         )
         return
     if arguments.command == "candidates":
@@ -28,6 +29,7 @@ def main(argv: list[str] | None = None) -> None:
             report_path=arguments.report,
             open_browser=arguments.no_open is False,
             different_dates=arguments.different_dates,
+            group=arguments.group,
         )
         return
     if arguments.command == "plan":
@@ -42,6 +44,7 @@ def main(argv: list[str] | None = None) -> None:
             different_dates=arguments.different_dates,
             min_similarity=arguments.min_similarity,
             refine=arguments.no_refine is False,
+            group=arguments.group,
         )
         return
     if arguments.command == "export":
@@ -79,6 +82,7 @@ def build_parser(*, package_version: str) -> argparse.ArgumentParser:
     scan.add_argument("folder")
     scan.add_argument("--fps", type=float, default=2.0)
     scan.add_argument("--db", default=None)
+    scan.add_argument("--group", default=None)
     candidates = subcommands.add_parser(
         "candidates",
         help="Rank video pairs that share match-cut frames.",
@@ -90,6 +94,7 @@ def build_parser(*, package_version: str) -> argparse.ArgumentParser:
     candidates.add_argument("--report", default=None)
     candidates.add_argument("--no-open", action="store_true")
     candidates.add_argument("--different-dates", action="store_true")
+    candidates.add_argument("--group", default=None)
     plan = subcommands.add_parser(
         "plan",
         help="Build a match-cut mash-up plan and write a JSON project file.",
@@ -104,6 +109,7 @@ def build_parser(*, package_version: str) -> argparse.ArgumentParser:
     plan.add_argument("--different-dates", action="store_true")
     plan.add_argument("--min-similarity", type=float, default=0.65)
     plan.add_argument("--no-refine", action="store_true")
+    plan.add_argument("--group", default=None)
     export = subcommands.add_parser(
         "export",
         help="Write a Final Cut Pro 7 XML timeline from a mash-up project.",

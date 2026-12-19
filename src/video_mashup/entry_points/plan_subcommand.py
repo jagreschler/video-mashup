@@ -18,10 +18,17 @@ def plan_subcommand(
     different_dates: bool,
     min_similarity: float,
     refine: bool,
+    group: str | None,
 ) -> None:
     if min_similarity < 0.0 or min_similarity > 1.0:
         print("--min-similarity must be between 0.0 and 1.0", file=sys.stderr)
         raise SystemExit(1)
+    chosen_group = group
+    if chosen_group is not None:
+        chosen_group = chosen_group.strip()
+        if chosen_group == "":
+            print("--group must not be empty", file=sys.stderr)
+            raise SystemExit(1)
     chosen_db = db_path
     if chosen_db is None:
         default_db = DefaultDbPath()
@@ -55,6 +62,7 @@ def plan_subcommand(
             different_dates=different_dates,
             refine=refine,
             min_similarity=min_similarity,
+            group=chosen_group,
         )
     except (RuntimeError, OSError) as error:
         print(str(error), file=sys.stderr)

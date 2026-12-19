@@ -19,11 +19,14 @@ class PlanMashup:
         different_dates: bool = False,
         refine: bool = True,
         min_similarity: float = 0.65,
+        group: str | None = None,
     ) -> MashupPlan:
         store = FingerprintStore(path=db_path)
         with store:
             videos = store.list_videos()
             frames = store.list_frames()
+        if group is not None:
+            videos = self._in_group(videos=videos, group=group)
         finder = FindPlanVideos()
         chosen = finder.call(videos=videos, frames=frames, names=video_names)
         chosen_ids = set()
@@ -31,7 +34,8 @@ class PlanMashup:
             chosen_ids.add(video.id)
         chosen_frames = []
         for frame in frames:
-            if frame.video_id in chosen_ids:
+            included = frame.video_id in chosen_ids
+            if included is True:
                 chosen_frames.append(frame)
         builder = BuildMashupShots()
         shots = builder.call(
@@ -60,3 +64,10 @@ class PlanMashup:
         writer = WriteProjectFile()
         writer.call(plan=plan)
         return plan
+
+    def _in_group(self, *, videos, group: str):
+        chosen = []
+        for video in videos:
+            if video.group == group:
+                chosen.append(video)
+        return tuple(chosen)
