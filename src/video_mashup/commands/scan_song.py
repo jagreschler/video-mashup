@@ -11,18 +11,28 @@ from video_mashup.value_objects.song_cuts import SongCuts
 class ScanSong:
     def call(
         self, *, path: str, db_path: str, name: str | None = None, audio_path: str | None = None,
-        threshold: float = 0.35, min_gap: float = 1.5,
+        threshold: float = 0.35, min_gap: float = 1.5, force: bool = False, on_progress=None,
     ) -> tuple[SongCuts, ...]:
         target = Path(path).expanduser()
         videos = self._videos(target=target)
         library = SongLibrary(path=db_path)
         detector = DetectSceneCuts()
         saved = []
-        for video_path in videos:
+        total = len(videos)
+        self._notify(on_progress=on_progress, event="start", total=total)
+        for offset, video_path in enumerate(videos):
+            index = offset + 1
             song_name = name
             if song_name is None:
                 video_file = Path(video_path)
                 song_name = video_file.stem
+            existing = library.find(name=song_name)
+            if force is False and existing is not None:
+                saved.append(existing)
+                self._notify(
+                    on_progress=on_progress, event="skipped", index=index, total=total, name=song_name,
+                )
+                continue
             duration = self._duration(video_path=video_path)
             raw_cuts = detector.call(video_path=video_path, threshold=threshold)
             cuts = self._kept(cuts=raw_cuts, duration=duration, min_gap=min_gap)
@@ -32,7 +42,16 @@ class ScanSong:
             )
             library.save(song=song)
             saved.append(song)
+            self._notify(
+                on_progress=on_progress, event="scanned", index=index, total=total, name=song_name,
+                cuts=len(cuts),
+            )
         return tuple(saved)
+
+    def _notify(self, *, on_progress, event: str, index: int = 0, total: int = 0, name: str = "", cuts: int = 0) -> None:
+        if on_progress is None:
+            return
+        on_progress(event=event, index=index, total=total, name=name, cuts=cuts)
 
     def _videos(self, *, target: Path) -> tuple[str, ...]:
         if target.is_file() is True:

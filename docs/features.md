@@ -4,7 +4,7 @@ Scan a folder of videos, sample frames, fingerprint each sampled frame, and stor
 
 Find video files under a folder, sorted, skipping non-videos and 0-byte files. Code: `src/video_mashup/queries/find_video_files.py`. Test: `tests/test_find_video_files.py`, `tests/test_scan_cli.py`.
 
-Detect scene cuts in a finished music video and save the song name, paths, duration, and cut timestamps in SQLite. Code: `src/video_mashup/commands/scan_song.py`, `src/video_mashup/commands/detect_scene_cuts.py`, `src/video_mashup/repositories/song_library.py`, `src/video_mashup/value_objects/song_cuts.py`, `src/video_mashup/queries/find_video_files.py`, `src/video_mashup/entry_points/scan_song_subcommand.py`, `src/video_mashup/entry_points/cli.py`. Test: `tests/test_scan_song.py`.
+Detect scene cuts in a finished music video and save the song name, paths, duration, and cut timestamps in SQLite. A rerun skips songs that are already saved unless `--force` is set, and prints `[i/N]` progress as each song finishes. Code: `src/video_mashup/commands/scan_song.py`, `src/video_mashup/commands/detect_scene_cuts.py`, `src/video_mashup/repositories/song_library.py`, `src/video_mashup/value_objects/song_cuts.py`, `src/video_mashup/queries/find_video_files.py`, `src/video_mashup/entry_points/scan_song_subcommand.py`, `src/video_mashup/entry_points/cli.py`. Test: `tests/test_scan_song.py`, `tests/test_scan_song_progress.py`.
 
 Compute a 64-bit perceptual fingerprint for one frame. Code: `src/video_mashup/commands/compute_frame_hash.py`. Test: `tests/test_compute_frame_hash.py`.
 

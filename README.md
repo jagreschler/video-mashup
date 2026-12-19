@@ -32,6 +32,7 @@ pytest
 `--threshold 0.35` sets the FFmpeg scene score that counts as a cut. The default is 0.35.
 `--min-gap 1.5` drops a cut that is closer than this many seconds to the previous kept cut or to the start. The default is 1.5.
 `--db PATH` chooses the SQLite file. The default is `~/.video-mashup/fingerprints.sqlite3`.
+`--force` rescans songs that are already saved. Without it, `scan-song` skips those songs.
 
 `video-mashup candidates` ranks video pairs that share match-cut frames and writes an HTML preview of those moments. When stored DINOv2 embeddings are present, it ranks those pairs by cosine similarity and keeps up to 10 strongest distinct cuts per pair. Cached refined cuts replace coarse sample times and blend the refined frame score into that ranking. Visual scoring compares spatial color, edge orientation, and luminance layout so a cut keeps the subject position and camera angle. A pair already used in a saved mash-up shows that mash-up's project or XML path.
 

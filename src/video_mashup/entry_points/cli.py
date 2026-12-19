@@ -21,6 +21,7 @@ def main(argv: list[str] | None = None) -> None:
         scan_song_subcommand(
             path=arguments.path, name=arguments.name, audio_path=arguments.audio,
             threshold=arguments.threshold, min_gap=arguments.min_gap, db_path=arguments.db,
+            force=arguments.force,
         )
         return
     if arguments.command == "candidates":
@@ -77,6 +78,7 @@ def build_parser(*, package_version: str) -> argparse.ArgumentParser:
     scan_song.add_argument("--threshold", type=float, default=0.35)
     scan_song.add_argument("--min-gap", type=float, default=1.5)
     scan_song.add_argument("--db", default=None)
+    scan_song.add_argument("--force", action="store_true")
     candidates = subcommands.add_parser("candidates", help="Rank video pairs that share match-cut frames.")
     candidates.add_argument("--db", default=None)
     candidates.add_argument("--max-distance", type=int, default=10)
