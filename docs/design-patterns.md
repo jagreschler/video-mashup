@@ -27,7 +27,7 @@ A command does one job. The class name is a verb, and the method is `call`. Call
 - `WriteTimelineXml` writes the XML file, creating parent folders when needed. File: `src/video_mashup/commands/write_timeline_xml.py`.
 - `PruneMissingVideos` finds missing cached videos and deletes them from the database. File: `src/video_mashup/commands/prune_missing_videos.py`.
 - `PruneMissingMashups` deletes mash-up history rows whose project and XML files are both gone, and clears a missing XML path. File: `src/video_mashup/commands/prune_missing_mashups.py`.
-- `RefineMatchCut` searches a native-frame window and returns the tightest visual cut. File: `src/video_mashup/commands/refine_match_cut.py`.
+- `RefineMatchCut` searches a native-frame window and returns the tightest visual cut. The landing time stays at or after the destination video's forward cursor. File: `src/video_mashup/commands/refine_match_cut.py`.
 - `EmbedFrames` turns OpenCV frames into DINOv2 embedding bytes. File: `src/video_mashup/commands/embed_frames.py`.
 - `EmbedVideos` embeds missing frames for scanned videos and saves them. File: `src/video_mashup/commands/embed_videos.py`.
 
@@ -52,8 +52,8 @@ A query answers a question and leaves the files alone.
 - `FormatTimestamp` writes a sample time as `M:SS.ss`. File: `src/video_mashup/queries/format_timestamp.py`.
 - `FindPlanVideos` returns the scanned videos named on the command line, or every video with frames. File: `src/video_mashup/queries/find_plan_videos.py`.
 - `FindOpeningShot` picks the first video and in time from the strongest cross-video match, and can list up to 15 strong openings. File: `src/video_mashup/queries/find_opening_shot.py`.
-- `FindNextCut` picks the next match cut inside the shot window. File: `src/video_mashup/queries/find_next_cut.py`.
-- `BuildMashupShots` tries strong openings, walks match cuts until the target length or no further cut, and respects `--max-videos`. File: `src/video_mashup/queries/build_mashup_shots.py`.
+- `FindNextCut` picks the next match cut inside the shot window, using only frames at or after each destination video's forward cursor. File: `src/video_mashup/queries/find_next_cut.py`.
+- `BuildMashupShots` tries strong openings, walks match cuts until the target length or no further cut, respects `--max-videos`, and advances a forward-only cursor for each source video. File: `src/video_mashup/queries/build_mashup_shots.py`.
 - `GroupStoredFrames` groups stored frames by video id. File: `src/video_mashup/queries/group_stored_frames.py`.
 - `ReadProjectFile` reads `mashup.json` and returns validated shots. File: `src/video_mashup/queries/read_project_file.py`.
 - `FindVideoDate` returns the calendar date of a video from its path or stored modified time. File: `src/video_mashup/queries/find_video_date.py`.
@@ -62,13 +62,13 @@ A query answers a question and leaves the files alone.
 - `ExtractFrameFeatures` resizes one frame to 160×90 and returns its spatial HSV grid, edge-orientation grid, and luminance layout. File: `src/video_mashup/queries/extract_frame_features.py`.
 - `CosineMatrix` returns cosine similarities between two sets of stored embedding blobs. File: `src/video_mashup/queries/cosine_matrix.py`.
 - `FindEmbeddingCuts` builds candidate pairs from stored embeddings, skips pairs below the minimum cosine score, and keeps the strongest distinct cuts up to `max_cuts`. Cached refined cuts replace coarse timestamps and blend the refined score. File: `src/video_mashup/queries/find_embedding_cuts.py`.
-- `BuildEmbeddingShots` tries strong embedding openings and walks match cuts until the target length or no further cut. File: `src/video_mashup/queries/build_embedding_shots.py`.
-- `RefineShotSequence` refines each chosen embedding transition with nearby native frames and keeps the original cut when refinement cannot run. A cache hit reuses the stored refined timestamps. File: `src/video_mashup/queries/refine_shot_sequence.py`.
+- `BuildEmbeddingShots` tries strong embedding openings and walks match cuts until the target length or no further cut. Each landing stays at or after that video's forward cursor. File: `src/video_mashup/queries/build_embedding_shots.py`.
+- `RefineShotSequence` refines each chosen embedding transition with nearby native frames and keeps the original cut when refinement cannot run. A cache hit reuses the stored refined timestamps. A refined in time stays at or after the previous out time of that same video. File: `src/video_mashup/queries/refine_shot_sequence.py`.
 - `FindFilenameTokens` returns the descriptive tokens in a filename stem and reports whether two videos share one. File: `src/video_mashup/queries/find_filename_tokens.py`.
 - `BuildPairPlanPath` returns the JSON path for one pair, adding a numeric suffix when that name is already used. File: `src/video_mashup/queries/build_pair_plan_path.py`.
 - `FindSongByQuery` resolves a `--song` name, path, word query, or `random` to one saved song. File: `src/video_mashup/queries/find_song_by_query.py`.
 - `BuildSongDurations` turns a song's cuts and duration into shot lengths, merging a short trailing sliver. File: `src/video_mashup/queries/build_song_durations.py`.
-- `BuildSongShots` builds one match-cut shot for each song duration. File: `src/video_mashup/queries/build_song_shots.py`.
+- `BuildSongShots` builds one match-cut shot for each song duration. Each source video advances forward, and snapping keeps the in time at or after that video's previous out time. File: `src/video_mashup/queries/build_song_shots.py`.
 
 ## Value object
 

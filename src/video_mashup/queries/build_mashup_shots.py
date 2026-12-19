@@ -70,6 +70,7 @@ class BuildMashupShots:
     ) -> tuple[MashupShot, ...]:
         shots: list[MashupShot] = []
         last_used: dict[str, int] = {}
+        cursors: dict[str, float] = {}
         used = {current.path}
         cumulative, step = 0.0, 0
         while cumulative + 0.0005 < target_length:
@@ -79,19 +80,23 @@ class BuildMashupShots:
                 break
             if remaining <= max_shot and available + 0.0005 >= remaining:
                 shots.append(self._shot(len(shots) + 1, current, current_in, remaining, None))
+                cursors[current.path] = shots[-1].out_seconds
                 break
             cut = self._next_cut(
                 current=current, current_in=current_in, videos=videos, frames=frames, min_shot=min_shot, max_shot=max_shot,
                 max_distance=max_distance, remaining=remaining, last_used=last_used, different_dates=different_dates,
-                refine=refine, min_similarity=min_similarity, same_name=same_name, used_videos=frozenset(used), max_videos=max_videos)
+                refine=refine, min_similarity=min_similarity, same_name=same_name, used_videos=frozenset(used), max_videos=max_videos,
+                cursors=cursors)
             if cut is None:
                 duration = min(available, max_shot, remaining)
                 if duration <= 0:
                     break
                 shots.append(self._shot(len(shots) + 1, current, current_in, duration, None))
+                cursors[current.path] = shots[-1].out_seconds
                 break
             transition = ShotTransition(type=cut.type, distance=cut.distance, from_seconds=cut.from_seconds, to_seconds=cut.to_seconds)
             shots.append(self._shot(len(shots) + 1, current, current_in, cut.from_seconds - current_in, transition))
+            cursors[current.path] = shots[-1].out_seconds
             cumulative = cumulative + (cut.from_seconds - current_in)
             last_used[current.path] = step
             step = step + 1
@@ -101,7 +106,7 @@ class BuildMashupShots:
         return tuple(shots)
     def _next_cut(
         self, *, current, current_in, videos, frames, min_shot, max_shot, max_distance, remaining, last_used,
-        different_dates, refine, min_similarity, same_name, used_videos, max_videos,
+        different_dates, refine, min_similarity, same_name, used_videos, max_videos, cursors,
     ) -> PlannedCut | None:
         finder = FindNextCut()
         rejected: list[tuple[str, float, float]] = []
@@ -109,7 +114,8 @@ class BuildMashupShots:
             cut = finder.call(
                 current=current, current_in=current_in, videos=videos, frames=frames, min_shot=min_shot, max_shot=max_shot,
                 max_distance=max_distance, remaining=remaining, last_used=last_used, different_dates=different_dates,
-                same_name=same_name, rejected=tuple(rejected), used_videos=used_videos, max_videos=max_videos)
+                same_name=same_name, rejected=tuple(rejected), used_videos=used_videos, max_videos=max_videos,
+                cursors=cursors)
             if cut is None or refine is False:
                 return cut
             if len(rejected) >= 15:
@@ -118,7 +124,7 @@ class BuildMashupShots:
             refined = RefineMatchCut().call(
                 path_a=current.path, path_b=cut.video_b.path, out_seconds=cut.from_seconds, in_seconds=cut.to_seconds,
                 duration_a=current.duration, duration_b=cut.video_b.duration, current_in=current_in, min_shot=min_shot,
-                max_shot=max_shot, remaining=remaining)
+                max_shot=max_shot, remaining=remaining, min_in=cursors.get(cut.video_b.path, 0.0))
             if refined is None:
                 return cut
             out_seconds, in_seconds, similarity = refined
