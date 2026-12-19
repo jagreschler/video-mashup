@@ -36,8 +36,8 @@ A command does one job. The class name is a verb, and the method is `call`. Call
 A query answers a question and leaves the files alone.
 
 - `FindVideoFiles` returns the relative paths of videos under a folder. File: `src/video_mashup/queries/find_video_files.py`.
-- `FindAudioFiles` returns the relative paths of audio files under a folder. File: `src/video_mashup/queries/find_audio_files.py`.
-- `FindAudioForSong` picks one indexed audio file whose words match a song name. File: `src/video_mashup/queries/find_audio_for_song.py`.
+- `FindAudioFiles` returns the relative paths of audio files under a folder, skipping hidden names. File: `src/video_mashup/queries/find_audio_files.py`.
+- `FindAudioForSong` picks one indexed audio file whose cleaned title tokens match a song name. File: `src/video_mashup/queries/find_audio_for_song.py`.
 - `FindProjectFiles` returns the `.json` project files directly inside a folder, sorted by filename. File: `src/video_mashup/queries/find_project_files.py`.
 - `FindPreviewClips` returns every clip index, or 12 evenly spaced indexes when a mash-up has more than 12 clips. File: `src/video_mashup/queries/find_preview_clips.py`.
 - `DefaultDbPath` returns `~/.video-mashup/fingerprints.sqlite3`. File: `src/video_mashup/queries/default_db_path.py`.
@@ -111,7 +111,7 @@ A repository reads and writes the SQLite fingerprint database. Other code asks t
 - `MashupHistory` creates the `mashups` table, records planned combinations, updates exported XML paths, and finds mash-ups that already used a video pair. File: `src/video_mashup/repositories/mashup_history.py`.
 - `RefinedCutCache` creates the `refined_cuts` table, saves one refined cut, finds it by rounded coarse times, and loads every cached cut. File: `src/video_mashup/repositories/refined_cut_cache.py`.
 - `SongLibrary` creates the `songs` table, upserts one song by name, finds a song, and lists every saved song. File: `src/video_mashup/repositories/song_library.py`.
-- `AudioLibrary` creates the `audio_files` table, upserts one audio file by path, and lists every indexed file. File: `src/video_mashup/repositories/audio_library.py`.
+- `AudioLibrary` creates the `audio_files` table, upserts one audio file by path, lists every indexed file, and deletes hidden rows. File: `src/video_mashup/repositories/audio_library.py`.
 
 ## Entry point
 

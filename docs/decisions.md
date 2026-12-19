@@ -272,6 +272,16 @@ This snapshot is version `0.29.0`.
 
 This snapshot is version `0.30.0`.
 
+## 2026-12-19 — Match song titles to real audio filenames
+
+`scan-audio` skips files and folders whose names start with `.`, including AppleDouble `._` files, and deletes those rows on a later run.
+
+Song and audio names drop dates, track numbers, version tags such as `v3`, and noise words such as `edit`, `try`, and `kbps`. Apostrophes are removed so `Don't` matches `dont`. A match needs every cleaned token from one side, or a shared run of at least two tokens. One shared word is not enough unless both cleaned names are that same word. The best file is the longest shared run, then the most shared words, then the fewest extra audio words, then the path.
+
+Preview durations are shown to one decimal place.
+
+This snapshot is version `0.31.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

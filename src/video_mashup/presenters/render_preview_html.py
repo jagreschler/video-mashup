@@ -47,7 +47,7 @@ class RenderPreviewHtml:
         for clip in mashup.clips:
             strip.append(self._clip(clip=clip))
         figures = "\n".join(strip)
-        duration = f"{mashup.duration_seconds:.3f}"
+        duration = f"{mashup.duration_seconds:.1f}"
         return (
             '<section class="mashup">\n'
             f"<h2>{name}</h2>\n"
@@ -61,7 +61,7 @@ class RenderPreviewHtml:
 
     def _clip(self, *, clip: PreviewClip) -> str:
         name = html.escape(clip.video_name)
-        duration = f"{clip.duration_seconds:.3f}s"
+        duration = f"{clip.duration_seconds:.1f}s"
         caption = f"{clip.index}. {duration}"
         if clip.thumbnail is None:
             return (

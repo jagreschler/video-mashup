@@ -36,7 +36,7 @@ def test_find_audio_ignores_the_and_skips_generic_one_word_names(tmp_path: Path)
     assert only_generic is None
 
 
-def test_find_audio_prefers_more_words_and_returns_none_on_a_tie(tmp_path: Path) -> None:
+def test_find_audio_prefers_longer_run_and_breaks_ties_by_path(tmp_path: Path) -> None:
     library = AudioLibrary(path=str(tmp_path / "fingerprints.sqlite3"))
     short = tmp_path / "sunset-drive.mp3"
     long = tmp_path / "artist-sunset-drive.mp3"
@@ -48,8 +48,9 @@ def test_find_audio_prefers_more_words_and_returns_none_on_a_tie(tmp_path: Path)
     assert best is not None
     assert best.name == "artist-sunset-drive"
     _save(library=library, path=other, name="city-sunset-drive")
-    tied = finder.call(library=library, song_name="artist city sunset drive")
-    assert tied is None
+    ranked = finder.call(library=library, song_name="artist city sunset drive")
+    assert ranked is not None
+    assert ranked.name == "city-sunset-drive"
 
 
 def test_find_audio_skips_a_file_that_is_gone(tmp_path: Path) -> None:

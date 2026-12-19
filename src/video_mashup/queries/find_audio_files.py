@@ -14,6 +14,14 @@ class FindAudioFiles:
             if suffix not in AUDIO_SUFFIXES:
                 continue
             relative = path.relative_to(root)
+            if self._hidden(relative=relative) is True:
+                continue
             found.append(relative.as_posix())
         found.sort()
         return tuple(found)
+
+    def _hidden(self, *, relative: Path) -> bool:
+        for part in relative.parts:
+            if part.startswith(".") is True:
+                return True
+        return False

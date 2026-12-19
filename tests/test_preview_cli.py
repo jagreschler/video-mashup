@@ -49,7 +49,9 @@ def test_preview_folder_writes_gallery_sorted_by_filename(tmp_path: Path) -> Non
     assert "beach.mp4" in html
     assert "hike.mp4" in html
     assert "2 clips" in html
-    assert "3.500" in html
+    assert "3.5 seconds" in html
+    assert "1.5s" in html
+    assert "3.500" not in html
     assert "data:image/jpeg;base64," in html
     again = run_cli(["preview", str(folder), "--no-open"])
     assert again.returncode == 0, again.stderr
