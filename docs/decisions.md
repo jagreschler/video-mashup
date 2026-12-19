@@ -100,6 +100,16 @@ The planner keeps the window pair with the highest score, preferring the earlier
 
 This snapshot is version `0.8.0`.
 
+## 2026-12-18 — Videos can be tagged with a topic group
+
+`videos.video_group` stores an optional topic name. The column is nullable, and opening an older database adds it with `ALTER TABLE` when `PRAGMA table_info(videos)` does not list it. Existing rows stay in place, so a cached library does not need a re-scan.
+
+`scan --group NAME` strips the name and rejects an empty value. New or changed videos are sampled and saved with that group, or with `NULL` when `--group` is omitted. An unchanged cached video is not sampled again. If `--group` is given and differs from the stored value, only `video_group` is updated. Omitting `--group` leaves the stored group alone.
+
+`candidates --group NAME` and `plan --group NAME` keep only videos whose group matches, so topics do not mix. `plan` applies that filter before resolving named videos.
+
+This snapshot is version `0.9.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

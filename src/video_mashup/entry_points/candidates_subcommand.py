@@ -17,7 +17,14 @@ def candidates_subcommand(
     report_path: str | None,
     open_browser: bool,
     different_dates: bool,
+    group: str | None,
 ) -> None:
+    chosen_group = group
+    if chosen_group is not None:
+        chosen_group = chosen_group.strip()
+        if chosen_group == "":
+            print("--group must not be empty", file=sys.stderr)
+            raise SystemExit(1)
     chosen_db = db_path
     if chosen_db is None:
         default_db = DefaultDbPath()
@@ -48,6 +55,7 @@ def candidates_subcommand(
             top_cuts=top_cuts,
             report_path=chosen_report,
             different_dates=different_dates,
+            group=chosen_group,
         )
     except (RuntimeError, OSError) as error:
         print(str(error), file=sys.stderr)

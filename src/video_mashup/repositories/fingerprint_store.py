@@ -12,7 +12,8 @@ CREATE TABLE IF NOT EXISTS videos (
     mtime_ns INTEGER NOT NULL,
     fps REAL NOT NULL,
     duration REAL NOT NULL,
-    sample_fps REAL NOT NULL
+    sample_fps REAL NOT NULL,
+    video_group TEXT
 )
 """
 _FRAMES = """
@@ -24,6 +25,7 @@ CREATE TABLE IF NOT EXISTS frames (
     FOREIGN KEY(video_id) REFERENCES videos(id) ON DELETE CASCADE
 )
 """
+_VIDEO_COLUMNS = "id, path, file_size, mtime_ns, fps, duration, sample_fps, video_group"
 
 
 class FingerprintStore:
@@ -40,6 +42,7 @@ class FingerprintStore:
         connection.execute(_VIDEOS)
         connection.execute(_FRAMES)
         self._connection = connection
+        self._ensure_group_column()
         return self
 
     def __exit__(self, exc_type, exc, traceback) -> None:
@@ -55,18 +58,45 @@ class FingerprintStore:
             raise RuntimeError("fingerprint store is not open")
         return connection
 
+    def _ensure_group_column(self) -> None:
+        connection = self.connection()
+        rows = connection.execute("PRAGMA table_info(videos)").fetchall()
+        found = False
+        for row in rows:
+            if row[1] == "video_group":
+                found = True
+        if found is True:
+            return
+        connection.execute("ALTER TABLE videos ADD COLUMN video_group TEXT")
+
     def find_video(self, *, path: str) -> CachedVideo | None:
         connection = self.connection()
         row = connection.execute(
-            """
-            SELECT id, path, file_size, mtime_ns, fps, duration, sample_fps
-            FROM videos
-            WHERE path = ?
-            """,
+            f"SELECT {_VIDEO_COLUMNS} FROM videos WHERE path = ?",
             (path,),
         ).fetchone()
         if row is None:
             return None
+        return self._video(row=row)
+
+    def list_videos(self) -> tuple[CachedVideo, ...]:
+        connection = self.connection()
+        rows = connection.execute(
+            f"SELECT {_VIDEO_COLUMNS} FROM videos ORDER BY id",
+        ).fetchall()
+        videos: list[CachedVideo] = []
+        for row in rows:
+            videos.append(self._video(row=row))
+        return tuple(videos)
+
+    def update_group(self, *, path: str, group: str | None) -> None:
+        connection = self.connection()
+        connection.execute(
+            "UPDATE videos SET video_group = ? WHERE path = ?",
+            (group, path),
+        )
+
+    def _video(self, *, row) -> CachedVideo:
         return CachedVideo(
             id=row[0],
             path=row[1],
@@ -75,31 +105,8 @@ class FingerprintStore:
             fps=row[4],
             duration=row[5],
             sample_fps=row[6],
+            group=row[7],
         )
-
-    def list_videos(self) -> tuple[CachedVideo, ...]:
-        connection = self.connection()
-        rows = connection.execute(
-            """
-            SELECT id, path, file_size, mtime_ns, fps, duration, sample_fps
-            FROM videos
-            ORDER BY id
-            """,
-        ).fetchall()
-        videos: list[CachedVideo] = []
-        for row in rows:
-            videos.append(
-                CachedVideo(
-                    id=row[0],
-                    path=row[1],
-                    file_size=row[2],
-                    mtime_ns=row[3],
-                    fps=row[4],
-                    duration=row[5],
-                    sample_fps=row[6],
-                ),
-            )
-        return tuple(videos)
 
     def list_frames(self) -> tuple[StoredFrame, ...]:
         connection = self.connection()
@@ -112,13 +119,7 @@ class FingerprintStore:
         ).fetchall()
         frames: list[StoredFrame] = []
         for row in rows:
-            frames.append(
-                StoredFrame(
-                    video_id=row[0],
-                    time=row[1],
-                    fingerprint=row[2],
-                ),
-            )
+            frames.append(StoredFrame(video_id=row[0], time=row[1], fingerprint=row[2]))
         return tuple(frames)
 
     def frame_count_for(self, *, paths: tuple[str, ...]) -> int:

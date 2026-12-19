@@ -16,11 +16,14 @@ class RankCandidates:
         top_cuts: int,
         report_path: str,
         different_dates: bool = False,
+        group: str | None = None,
     ) -> CandidatesResult:
         store = FingerprintStore(path=db_path)
         with store:
             videos = store.list_videos()
             frames = store.list_frames()
+        if group is not None:
+            videos, frames = self._in_group(videos=videos, frames=frames, group=group)
         finder = FindMatchCuts()
         found = finder.call(
             videos=videos,
@@ -41,3 +44,17 @@ class RankCandidates:
         writer = WriteCandidatesReport()
         writer.call(path=report_path, html=html)
         return result
+
+    def _in_group(self, *, videos, frames, group: str):
+        chosen = []
+        ids = set()
+        for video in videos:
+            if video.group == group:
+                chosen.append(video)
+                ids.add(video.id)
+        kept = []
+        for frame in frames:
+            included = frame.video_id in ids
+            if included is True:
+                kept.append(frame)
+        return tuple(chosen), tuple(kept)

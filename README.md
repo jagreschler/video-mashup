@@ -67,6 +67,8 @@ pytest
 
 `--no-refine` keeps the 2 fps hash timestamps and skips frame-level cut refinement.
 
+`--group NAME` tags scanned videos with a topic, or limits `candidates` and `plan` to videos in that topic.
+
 ## Glossary
 
 **Perceptual fingerprint** — a 16-character hash of how a frame looks. Frames that look alike get the same or a nearby fingerprint, even after a resize.

@@ -50,7 +50,7 @@ A value object is a small frozen record passed from one command to another. It h
 
 - `FrameFingerprint` holds one sample time and its fingerprint. File: `src/video_mashup/value_objects/frame_fingerprint.py`.
 - `VideoFrames` holds one video's path, frame rate, duration, and sampled fingerprints. File: `src/video_mashup/value_objects/video_frames.py`.
-- `CachedVideo` holds one stored video row. File: `src/video_mashup/value_objects/cached_video.py`.
+- `CachedVideo` holds one stored video row, including its optional topic group. File: `src/video_mashup/value_objects/cached_video.py`.
 - `ScanResult` holds how many videos were scanned or cached, the frame count, and the database path. File: `src/video_mashup/value_objects/scan_result.py`.
 - `StoredFrame` holds one stored video id, sample time, and fingerprint. File: `src/video_mashup/value_objects/stored_frame.py`.
 - `MatchCut` holds one matching frame pair and its Hamming distance. File: `src/video_mashup/value_objects/match_cut.py`.
@@ -69,7 +69,7 @@ A value object is a small frozen record passed from one command to another. It h
 
 A repository reads and writes the SQLite fingerprint database. Other code asks the repository instead of opening the database itself.
 
-- `FingerprintStore` opens one connection, creates the `videos` and `frames` tables, looks up a stored video, and lists videos and frames. File: `src/video_mashup/repositories/fingerprint_store.py`.
+- `FingerprintStore` opens one connection, creates or upgrades the `videos` and `frames` tables, looks up a stored video, lists videos and frames, and updates a video group. File: `src/video_mashup/repositories/fingerprint_store.py`.
 - `SaveVideoFrames` upserts one video and replaces that video's frames in a transaction. File: `src/video_mashup/repositories/save_video_frames.py`.
 - `DeleteVideos` deletes video ids in a transaction and returns how many frames were removed. File: `src/video_mashup/repositories/delete_videos.py`.
 
