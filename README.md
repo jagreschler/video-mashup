@@ -25,7 +25,7 @@ pytest
 
 `video-mashup scan FOLDER` samples frames from every video under `FOLDER` and stores the fingerprints in SQLite.
 
-`video-mashup candidates` ranks video pairs that share match-cut frames and writes an HTML preview of those moments. When stored DINOv2 embeddings are present, it ranks those pairs by cosine similarity.
+`video-mashup candidates` ranks video pairs that share match-cut frames and writes an HTML preview of those moments. When stored DINOv2 embeddings are present, it ranks those pairs by cosine similarity. Visual scoring compares spatial color, edge orientation, and luminance layout so a cut keeps the subject position and camera angle.
 
 `video-mashup plan [VIDEOS...]` builds a match-cut mash-up sequence and writes a JSON project file. If no videos are named, it uses every scanned video in the database. When stored DINOv2 embeddings are present, it picks transitions by cosine similarity. With `--pairs-dir`, it writes one JSON project for each ranked pair.
 
@@ -75,7 +75,7 @@ pytest
 
 `--different-dates` skips match cuts between videos that share the same calendar date. The default is off.
 
-`--min-similarity 0.65` sets the lowest cosine or visual score a `candidates` cut or `plan` match cut may keep. The default is 0.65.
+`--min-similarity 0.65` sets the lowest cosine or visual score a `candidates` cut or `plan` match cut may keep. The default is 0.65. The visual score multiplies spatial color-grid, edge-orientation, and luminance-layout similarity.
 
 `--no-visual-score` keeps hash-only ranking in `candidates` and skips embedding and OpenCV visual scoring.
 

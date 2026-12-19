@@ -1,0 +1,67 @@
+from pathlib import Path
+
+import numpy as np
+
+from video_builders import write_video
+from video_mashup.commands.refine_match_cut import RefineMatchCut
+from video_mashup.queries.score_frame_similarity import ScoreFrameSimilarity
+
+
+def _split_colors(*, left: tuple[int, int, int], right: tuple[int, int, int]) -> np.ndarray:
+    frame = np.zeros((90, 160, 3), dtype=np.uint8)
+    frame[:, :80] = left
+    frame[:, 80:] = right
+    return frame
+
+
+def _stripes(*, horizontal: bool) -> np.ndarray:
+    frame = np.full((90, 160, 3), 25, dtype=np.uint8)
+    if horizontal is True:
+        for y in range(0, 90, 6):
+            frame[y : y + 3, 20:140] = (200, 200, 200)
+        return frame
+    for x in range(20, 140, 6):
+        frame[10:80, x : x + 3] = (200, 200, 200)
+    return frame
+
+
+def test_spatial_score_prefers_aligned_regions_and_angles() -> None:
+    scorer = ScoreFrameSimilarity()
+    aligned = _split_colors(left=(0, 0, 220), right=(220, 0, 0))
+    swapped = _split_colors(left=(220, 0, 0), right=(0, 0, 220))
+    same_regions = scorer.call(left=aligned, right=aligned)
+    flipped_regions = scorer.call(left=aligned, right=swapped)
+    assert same_regions > flipped_regions
+    assert flipped_regions < 0.65
+    horizontal = _stripes(horizontal=True)
+    vertical = _stripes(horizontal=False)
+    same_angle = scorer.call(left=horizontal, right=horizontal)
+    rotated_angle = scorer.call(left=horizontal, right=vertical)
+    assert same_angle > rotated_angle
+    assert rotated_angle < 0.65
+
+
+def test_refine_selects_spatially_aligned_frame(tmp_path: Path) -> None:
+    aligned = _split_colors(left=(0, 0, 220), right=(220, 0, 0))
+    swapped = _split_colors(left=(220, 0, 0), right=(0, 0, 220))
+    path_a = tmp_path / "beach.mp4"
+    path_b = tmp_path / "city.mp4"
+    frames_a = [aligned] * 80
+    frames_b = []
+    for index in range(80):
+        time = index / 20.0
+        if time + 0.000001 >= 2.4:
+            frames_b.append(aligned)
+        else:
+            frames_b.append(swapped)
+    write_video(path=path_a, frames=frames_a, fps=20.0)
+    write_video(path=path_b, frames=frames_b, fps=20.0)
+    refined = RefineMatchCut().call(
+        path_a=str(path_a), path_b=str(path_b), out_seconds=2.0, in_seconds=2.0,
+        duration_a=4.0, duration_b=4.0, current_in=0.0, min_shot=1.0, max_shot=5.0, remaining=8.0,
+    )
+    assert refined is not None
+    out_seconds, in_seconds, similarity = refined
+    assert in_seconds + 0.000001 >= 2.35
+    assert similarity >= 0.65
+    assert abs(out_seconds - 2.0) < 0.6

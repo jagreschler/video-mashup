@@ -13,24 +13,31 @@ class ScoreFrameSimilarity:
         return self.score_features(left=left_features, right=right_features)
 
     def score_features(self, *, left: FrameFeatures, right: FrameFeatures) -> float:
-        color = self._color(left=left.histogram, right=right.histogram)
-        edges = self._edges(left=left.edges, right=right.edges)
-        score = color * edges
-        if score < 0.0:
-            return 0.0
-        if score > 1.0:
-            return 1.0
-        return float(score)
+        color = self._colors(left=left.colors, right=right.colors)
+        angles = self._angles(left=left.orientations, right=right.orientations)
+        layout = self._cosine(left=left.layout, right=right.layout)
+        score = color * angles * layout
+        return self._clamp(value=score)
+
+    def _colors(self, *, left: np.ndarray, right: np.ndarray) -> float:
+        total = 0.0
+        count = int(left.shape[0])
+        for index in range(count):
+            total = total + self._color(left=left[index], right=right[index])
+        return total / count
+
+    def _angles(self, *, left: np.ndarray, right: np.ndarray) -> float:
+        total = 0.0
+        count = int(left.shape[0])
+        for index in range(count):
+            total = total + self._cosine(left=left[index], right=right[index])
+        return total / count
 
     def _color(self, *, left: np.ndarray, right: np.ndarray) -> float:
         correlation = cv2.compareHist(left, right, cv2.HISTCMP_CORREL)
-        if correlation < 0.0:
-            return 0.0
-        if correlation > 1.0:
-            return 1.0
-        return float(correlation)
+        return self._clamp(value=float(correlation))
 
-    def _edges(self, *, left: np.ndarray, right: np.ndarray) -> float:
+    def _cosine(self, *, left: np.ndarray, right: np.ndarray) -> float:
         left_norm = float(np.linalg.norm(left))
         right_norm = float(np.linalg.norm(right))
         if left_norm == 0.0 and right_norm == 0.0:
@@ -38,8 +45,11 @@ class ScoreFrameSimilarity:
         if left_norm == 0.0 or right_norm == 0.0:
             return 0.0
         cosine = float(np.dot(left, right) / (left_norm * right_norm))
-        if cosine < 0.0:
+        return self._clamp(value=cosine)
+
+    def _clamp(self, *, value: float) -> float:
+        if value < 0.0:
             return 0.0
-        if cosine > 1.0:
+        if value > 1.0:
             return 1.0
-        return cosine
+        return value
