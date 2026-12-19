@@ -10,6 +10,7 @@ A command does one job. The class name is a verb, and the method is `call`. Call
 - `SampleVideoFrames` reads one video and fingerprints the sampled frames. File: `src/video_mashup/commands/sample_video_frames.py`.
 - `ScanVideos` finds videos, samples new or changed ones, and stores fingerprints. File: `src/video_mashup/commands/scan_videos.py`.
 - `RankCandidates` reads stored fingerprints, ranks match-cut pairs, and writes the HTML report. File: `src/video_mashup/commands/rank_candidates.py`.
+- `ScoreCandidateCuts` seeks candidate frames and scores each cut with visual similarity. File: `src/video_mashup/commands/score_candidate_cuts.py`.
 - `ReadFrameThumbnail` extracts one frame, resizes it, and returns a JPEG data URI. File: `src/video_mashup/commands/read_frame_thumbnail.py`.
 - `WriteCandidatesReport` writes the HTML file, creating parent folders when needed. File: `src/video_mashup/commands/write_candidates_report.py`.
 - `PlanMashup` reads stored fingerprints, builds a shot sequence, and writes the JSON project. File: `src/video_mashup/commands/plan_mashup.py`.
@@ -33,6 +34,7 @@ A query answers a question and leaves the files alone.
 - `FindMatchCuts` compares frames from different videos and builds candidate pairs. File: `src/video_mashup/queries/find_match_cuts.py`.
 - `DeduplicateMatchCuts` keeps one match when nearby frames fall within 2.0 seconds. File: `src/video_mashup/queries/deduplicate_match_cuts.py`.
 - `RankCandidatePairs` sorts pairs and keeps the top `--top-pairs`. File: `src/video_mashup/queries/rank_candidate_pairs.py`.
+- `RankVisualPairs` sorts scored cuts and pairs by visual similarity and keeps the top `--top-pairs`. File: `src/video_mashup/queries/rank_visual_pairs.py`.
 - `FormatTimestamp` writes a sample time as `M:SS.ss`. File: `src/video_mashup/queries/format_timestamp.py`.
 - `FindPlanVideos` returns the scanned videos named on the command line, or every video with frames. File: `src/video_mashup/queries/find_plan_videos.py`.
 - `FindOpeningShot` picks the first video and in time from the strongest cross-video match. File: `src/video_mashup/queries/find_opening_shot.py`.
@@ -53,7 +55,7 @@ A value object is a small frozen record passed from one command to another. It h
 - `CachedVideo` holds one stored video row, including its optional topic group. File: `src/video_mashup/value_objects/cached_video.py`.
 - `ScanResult` holds how many videos were scanned or cached, the frame count, and the database path. File: `src/video_mashup/value_objects/scan_result.py`.
 - `StoredFrame` holds one stored video id, sample time, and fingerprint. File: `src/video_mashup/value_objects/stored_frame.py`.
-- `MatchCut` holds one matching frame pair and its Hamming distance. File: `src/video_mashup/value_objects/match_cut.py`.
+- `MatchCut` holds one matching frame pair, its Hamming distance, and an optional visual similarity score. File: `src/video_mashup/value_objects/match_cut.py`.
 - `CandidatePair` holds two video paths, the distinct cuts, and the distance stats. File: `src/video_mashup/value_objects/candidate_pair.py`.
 - `CandidatesResult` holds the video count, max distance, ranked pairs, and report path. File: `src/video_mashup/value_objects/candidates_result.py`.
 - `ShotTransition` holds one cut type, distance, and the two timestamps. File: `src/video_mashup/value_objects/shot_transition.py`.

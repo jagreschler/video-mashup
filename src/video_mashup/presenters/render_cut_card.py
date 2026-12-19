@@ -14,6 +14,8 @@ class RenderCutCard:
         label_a = clock.call(time=cut.time_a)
         label_b = clock.call(time=cut.time_b)
         caption = f"{label_a} ↔ {label_b} · distance: {cut.distance}"
+        if cut.similarity is not None:
+            caption = f"{caption} · sim {cut.similarity:.2f}"
         return (
             '<div class="cut">'
             f"{left}{right}"

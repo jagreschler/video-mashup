@@ -63,7 +63,9 @@ pytest
 
 `--different-dates` skips match cuts between videos that share the same calendar date. The default is off.
 
-`--min-similarity 0.65` sets the lowest visual score a refined match cut may keep. The default is 0.65.
+`--min-similarity 0.65` sets the lowest visual score a `candidates` cut or a refined `plan` match cut may keep. The default is 0.65.
+
+`--no-visual-score` keeps hash-only ranking in `candidates` and skips OpenCV visual scoring.
 
 `--no-refine` keeps the 2 fps hash timestamps and skips frame-level cut refinement.
 
