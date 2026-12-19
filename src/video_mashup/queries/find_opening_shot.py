@@ -1,5 +1,6 @@
 import numpy as np
 
+from video_mashup.queries.find_filename_tokens import FindFilenameTokens
 from video_mashup.queries.find_video_date import FindVideoDate
 from video_mashup.queries.group_stored_frames import GroupStoredFrames
 from video_mashup.queries.hamming_matrix import HammingMatrix
@@ -17,6 +18,7 @@ class FindOpeningShot:
         min_shot: float,
         max_distance: int,
         different_dates: bool = False,
+        same_name: bool = False,
     ) -> tuple[CachedVideo, float]:
         grouper = GroupStoredFrames()
         grouped = grouper.call(frames=frames)
@@ -25,6 +27,7 @@ class FindOpeningShot:
             grouped=grouped,
             max_distance=max_distance,
             different_dates=different_dates,
+            same_name=same_name,
         )
         if best is None:
             ordered = sorted(videos, key=self._path_key)
@@ -48,11 +51,13 @@ class FindOpeningShot:
         grouped: dict[int, list[StoredFrame]],
         max_distance: int,
         different_dates: bool,
+        same_name: bool,
     ):
         parser = ParseFingerprintHashes()
         hashes = {}
         dates = {}
         date_finder = FindVideoDate()
+        namer = FindFilenameTokens()
         for video in videos:
             hashes[video.id] = parser.call(frames=grouped.get(video.id, []))
             if different_dates is True:
@@ -67,6 +72,8 @@ class FindOpeningShot:
                 if video_a.id == video_b.id:
                     continue
                 if different_dates is True and dates[video_a.id] == dates[video_b.id]:
+                    continue
+                if same_name is True and namer.shares(path_a=video_a.path, path_b=video_b.path) is False:
                     continue
                 frames_b = grouped.get(video_b.id, [])
                 hashes_b = hashes[video_b.id]

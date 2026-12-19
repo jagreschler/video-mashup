@@ -1,3 +1,4 @@
+from video_mashup.queries.find_filename_tokens import FindFilenameTokens
 from video_mashup.queries.find_video_date import FindVideoDate
 from video_mashup.queries.group_stored_frames import GroupStoredFrames
 from video_mashup.queries.hamming_matrix import HammingMatrix
@@ -21,6 +22,7 @@ class FindNextCut:
         remaining: float,
         last_used: dict[str, int],
         different_dates: bool = False,
+        same_name: bool = False,
         rejected: tuple[tuple[str, float, float], ...] = (),
     ) -> PlannedCut | None:
         grouper = GroupStoredFrames()
@@ -34,6 +36,7 @@ class FindNextCut:
         )
         targets = self._targets(
             current=current, videos=videos, grouped=grouped, different_dates=different_dates,
+            same_name=same_name,
         )
         if len(window) == 0 or len(targets) == 0:
             return None
@@ -118,10 +121,12 @@ class FindNextCut:
         videos: tuple[CachedVideo, ...],
         grouped: dict[int, list[StoredFrame]],
         different_dates: bool,
+        same_name: bool,
     ) -> list[tuple[CachedVideo, StoredFrame]]:
         targets: list[tuple[CachedVideo, StoredFrame]] = []
         current_date = None
         finder = FindVideoDate()
+        namer = FindFilenameTokens()
         if different_dates is True:
             current_date = finder.call(path=current.path, mtime_ns=current.mtime_ns)
         for video_b in videos:
@@ -131,6 +136,8 @@ class FindNextCut:
                 other_date = finder.call(path=video_b.path, mtime_ns=video_b.mtime_ns)
                 if other_date == current_date:
                     continue
+            if same_name is True and namer.shares(path_a=current.path, path_b=video_b.path) is False:
+                continue
             for frame_b in grouped.get(video_b.id, []):
                 targets.append((video_b, frame_b))
         return targets

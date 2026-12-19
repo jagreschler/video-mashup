@@ -136,6 +136,14 @@ When at least two selected videos have `frames.embedding` values, `candidates` c
 
 This snapshot is version `0.12.0`.
 
+## 2026-12-19 — Candidates and plan can filter by filename
+
+`candidates --name TEXT` and `plan --name TEXT` keep videos whose filename stem contains TEXT, ignoring case. The filter runs with `--group`. If fewer than two videos remain, `candidates` writes an empty report and `plan` asks for at least two videos, the same as `--group`.
+
+`--same-name` keeps a pair only when both filename stems share a descriptive token. `FindFilenameTokens` splits the stem on non-alphanumeric characters, lowercases each token, and drops digits, single-letter tokens, camera and media noise words, and patterns such as `s22` or `1080p`. A stem with no tokens left matches nothing. The pair check applies to dHash matching and DINOv2 embedding matching, and it works with `--different-dates` and `--group`.
+
+This snapshot is version `0.13.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

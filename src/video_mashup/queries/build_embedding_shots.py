@@ -9,12 +9,12 @@ from video_mashup.value_objects.shot_transition import ShotTransition
 class BuildEmbeddingShots:
     def call(
         self, *, videos, embeddings, target_length: float, min_shot: float,
-        max_shot: float, min_similarity: float, different_dates: bool = False,
+        max_shot: float, min_similarity: float, different_dates: bool = False, same_name: bool = False,
     ) -> tuple[MashupShot, ...]:
         finder = FindEmbeddingCuts()
         pairs = finder.call(
             videos=videos, embeddings=embeddings,
-            min_similarity=min_similarity, different_dates=different_dates,
+            min_similarity=min_similarity, different_dates=different_dates, same_name=same_name,
         )
         by_path = {}
         for video in videos:

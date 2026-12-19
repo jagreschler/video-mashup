@@ -1,6 +1,7 @@
 import numpy as np
 
 from video_mashup.queries.deduplicate_match_cuts import DeduplicateMatchCuts
+from video_mashup.queries.find_filename_tokens import FindFilenameTokens
 from video_mashup.queries.find_video_date import FindVideoDate
 from video_mashup.queries.group_stored_frames import GroupStoredFrames
 from video_mashup.queries.hamming_matrix import HammingMatrix
@@ -19,15 +20,19 @@ class FindMatchCuts:
         frames: tuple[StoredFrame, ...],
         max_distance: int,
         different_dates: bool = False,
+        same_name: bool = False,
     ) -> tuple[CandidatePair, ...]:
         grouper = GroupStoredFrames()
         frames_by_video = grouper.call(frames=frames)
         hashes_by_video = self._hashes(frames_by_video=frames_by_video)
         dates = self._dates(videos=videos, different_dates=different_dates)
+        namer = FindFilenameTokens()
         pairs: list[CandidatePair] = []
         for index, video_a in enumerate(videos):
             for video_b in videos[index + 1 :]:
                 if different_dates is True and dates[video_a.id] == dates[video_b.id]:
+                    continue
+                if same_name is True and namer.shares(path_a=video_a.path, path_b=video_b.path) is False:
                     continue
                 pair = self._pair(
                     video_a=video_a,

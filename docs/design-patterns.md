@@ -50,6 +50,7 @@ A query answers a question and leaves the files alone.
 - `CosineMatrix` returns cosine similarities between two sets of stored embedding blobs. File: `src/video_mashup/queries/cosine_matrix.py`.
 - `FindEmbeddingCuts` builds candidate pairs from stored embeddings and a minimum cosine score. File: `src/video_mashup/queries/find_embedding_cuts.py`.
 - `BuildEmbeddingShots` walks embedding match cuts until the target length or no further cut. File: `src/video_mashup/queries/build_embedding_shots.py`.
+- `FindFilenameTokens` returns the descriptive tokens in a filename stem and reports whether two videos share one. File: `src/video_mashup/queries/find_filename_tokens.py`.
 
 ## Value object
 

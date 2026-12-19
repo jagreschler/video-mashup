@@ -14,89 +14,52 @@ def main(argv: list[str] | None = None) -> None:
     parser = build_parser(package_version=package_version)
     arguments = parser.parse_args(argv)
     if arguments.command == "scan":
-        scan_subcommand(
-            folder=arguments.folder,
-            fps=arguments.fps,
-            db_path=arguments.db,
-            group=arguments.group,
-        )
+        scan_subcommand(folder=arguments.folder, fps=arguments.fps, db_path=arguments.db, group=arguments.group)
         return
     if arguments.command == "candidates":
         candidates_subcommand(
-            db_path=arguments.db,
-            max_distance=arguments.max_distance,
-            top_pairs=arguments.top_pairs,
-            top_cuts=arguments.top_cuts,
-            report_path=arguments.report,
-            open_browser=arguments.no_open is False,
-            different_dates=arguments.different_dates,
-            group=arguments.group,
-            min_similarity=arguments.min_similarity,
-            visual_score=arguments.no_visual_score is False,
+            db_path=arguments.db, max_distance=arguments.max_distance, top_pairs=arguments.top_pairs,
+            top_cuts=arguments.top_cuts, report_path=arguments.report, open_browser=arguments.no_open is False,
+            different_dates=arguments.different_dates, group=arguments.group,
+            min_similarity=arguments.min_similarity, visual_score=arguments.no_visual_score is False,
+            name=arguments.name, same_name=arguments.same_name,
         )
         return
     if arguments.command == "plan":
         plan_subcommand(
-            video_names=tuple(arguments.videos),
-            db_path=arguments.db,
-            output_path=arguments.output,
-            target_length=arguments.target_length,
-            min_shot=arguments.min_shot,
-            max_shot=arguments.max_shot,
-            max_distance=arguments.max_distance,
-            different_dates=arguments.different_dates,
-            min_similarity=arguments.min_similarity,
-            refine=arguments.no_refine is False,
-            group=arguments.group,
+            video_names=tuple(arguments.videos), db_path=arguments.db, output_path=arguments.output,
+            target_length=arguments.target_length, min_shot=arguments.min_shot, max_shot=arguments.max_shot,
+            max_distance=arguments.max_distance, different_dates=arguments.different_dates,
+            min_similarity=arguments.min_similarity, refine=arguments.no_refine is False,
+            group=arguments.group, name=arguments.name, same_name=arguments.same_name,
         )
         return
     if arguments.command == "export":
         export_subcommand(
-            project_path=arguments.project,
-            output_path=arguments.output,
-            fps=arguments.fps,
-            name=arguments.name,
+            project_path=arguments.project, output_path=arguments.output, fps=arguments.fps, name=arguments.name,
         )
         return
     if arguments.command == "prune":
-        prune_subcommand(
-            folder=arguments.folder,
-            db_path=arguments.db,
-        )
+        prune_subcommand(folder=arguments.folder, db_path=arguments.db)
         return
     if arguments.command == "embed":
-        embed_subcommand(
-            db_path=arguments.db,
-            group=arguments.group,
-            batch_size=arguments.batch_size,
-        )
+        embed_subcommand(db_path=arguments.db, group=arguments.group, batch_size=arguments.batch_size)
         return
     parser.print_help()
 
 
 def build_parser(*, package_version: str) -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="video-mashup",
-        description="Scan videos, plan a mash-up, and export a Filmora timeline.",
+        prog="video-mashup", description="Scan videos, plan a mash-up, and export a Filmora timeline.",
     )
-    parser.add_argument(
-        "--version",
-        action="version",
-        version=package_version,
-    )
+    parser.add_argument("--version", action="version", version=package_version)
     subcommands = parser.add_subparsers(dest="command", required=False)
-    scan = subcommands.add_parser(
-        "scan",
-        help="Sample frames from videos in a folder and store fingerprints.",
-    )
+    scan = subcommands.add_parser("scan", help="Sample frames from videos in a folder and store fingerprints.")
     scan.add_argument("folder")
     scan.add_argument("--fps", type=float, default=2.0)
     scan.add_argument("--db", default=None)
     scan.add_argument("--group", default=None)
-    candidates = subcommands.add_parser(
-        "candidates",
-        help="Rank video pairs that share match-cut frames.",
-    )
+    candidates = subcommands.add_parser("candidates", help="Rank video pairs that share match-cut frames.")
     candidates.add_argument("--db", default=None)
     candidates.add_argument("--max-distance", type=int, default=10)
     candidates.add_argument("--top-pairs", type=int, default=20)
@@ -107,10 +70,9 @@ def build_parser(*, package_version: str) -> argparse.ArgumentParser:
     candidates.add_argument("--group", default=None)
     candidates.add_argument("--min-similarity", type=float, default=0.65)
     candidates.add_argument("--no-visual-score", action="store_true")
-    plan = subcommands.add_parser(
-        "plan",
-        help="Build a match-cut mash-up plan and write a JSON project file.",
-    )
+    candidates.add_argument("--name", default=None)
+    candidates.add_argument("--same-name", action="store_true")
+    plan = subcommands.add_parser("plan", help="Build a match-cut mash-up plan and write a JSON project file.")
     plan.add_argument("videos", nargs="*")
     plan.add_argument("--db", default=None)
     plan.add_argument("--output", default="mashup.json")
@@ -122,24 +84,17 @@ def build_parser(*, package_version: str) -> argparse.ArgumentParser:
     plan.add_argument("--min-similarity", type=float, default=0.65)
     plan.add_argument("--no-refine", action="store_true")
     plan.add_argument("--group", default=None)
-    export = subcommands.add_parser(
-        "export",
-        help="Write a Final Cut Pro 7 XML timeline from a mash-up project.",
-    )
+    plan.add_argument("--name", default=None)
+    plan.add_argument("--same-name", action="store_true")
+    export = subcommands.add_parser("export", help="Write a Final Cut Pro 7 XML timeline from a mash-up project.")
     export.add_argument("project", nargs="?", default=None)
     export.add_argument("--output", default=None)
     export.add_argument("--fps", type=int, default=30)
     export.add_argument("--name", default=None)
-    prune = subcommands.add_parser(
-        "prune",
-        help="Remove cached videos whose files are no longer on disk.",
-    )
+    prune = subcommands.add_parser("prune", help="Remove cached videos whose files are no longer on disk.")
     prune.add_argument("folder", nargs="?", default=None)
     prune.add_argument("--db", default=None)
-    embed = subcommands.add_parser(
-        "embed",
-        help="Store DINOv2 embeddings for scanned frames.",
-    )
+    embed = subcommands.add_parser("embed", help="Store DINOv2 embeddings for scanned frames.")
     embed.add_argument("--group", default=None)
     embed.add_argument("--db", default=None)
     embed.add_argument("--batch-size", type=int, default=32)

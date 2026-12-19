@@ -1,6 +1,7 @@
 import numpy as np
 
 from video_mashup.queries.cosine_matrix import CosineMatrix
+from video_mashup.queries.find_filename_tokens import FindFilenameTokens
 from video_mashup.queries.find_video_date import FindVideoDate
 from video_mashup.value_objects.cached_video import CachedVideo
 from video_mashup.value_objects.candidate_pair import CandidatePair
@@ -15,9 +16,11 @@ class FindEmbeddingCuts:
         embeddings: dict[int, tuple[tuple[float, bytes], ...]],
         min_similarity: float,
         different_dates: bool = False,
+        same_name: bool = False,
     ) -> tuple[CandidatePair, ...]:
         dates = self._dates(videos=videos, different_dates=different_dates)
         matrices, times = self._decode(videos=videos, embeddings=embeddings)
+        namer = FindFilenameTokens()
         pairs: list[CandidatePair] = []
         for index, video_a in enumerate(videos):
             if video_a.id not in matrices:
@@ -26,6 +29,8 @@ class FindEmbeddingCuts:
                 if video_b.id not in matrices:
                     continue
                 if different_dates is True and dates[video_a.id] == dates[video_b.id]:
+                    continue
+                if same_name is True and namer.shares(path_a=video_a.path, path_b=video_b.path) is False:
                     continue
                 pair = self._pair(
                     video_a=video_a,
