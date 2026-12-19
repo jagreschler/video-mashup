@@ -1,3 +1,5 @@
+import numpy as np
+
 from video_mashup.queries.cosine_matrix import CosineMatrix
 from video_mashup.queries.find_video_date import FindVideoDate
 from video_mashup.value_objects.cached_video import CachedVideo
@@ -15,28 +17,46 @@ class FindEmbeddingCuts:
         different_dates: bool = False,
     ) -> tuple[CandidatePair, ...]:
         dates = self._dates(videos=videos, different_dates=different_dates)
+        matrices, times = self._decode(videos=videos, embeddings=embeddings)
         pairs: list[CandidatePair] = []
         for index, video_a in enumerate(videos):
-            frames_a = embeddings.get(video_a.id, ())
-            if len(frames_a) == 0:
+            if video_a.id not in matrices:
                 continue
             for video_b in videos[index + 1 :]:
-                frames_b = embeddings.get(video_b.id, ())
-                if len(frames_b) == 0:
+                if video_b.id not in matrices:
                     continue
                 if different_dates is True and dates[video_a.id] == dates[video_b.id]:
                     continue
                 pair = self._pair(
                     video_a=video_a,
                     video_b=video_b,
-                    frames_a=frames_a,
-                    frames_b=frames_b,
+                    matrix_a=matrices[video_a.id],
+                    matrix_b=matrices[video_b.id],
+                    times_a=times[video_a.id],
+                    times_b=times[video_b.id],
                     min_similarity=min_similarity,
                 )
                 if pair is None:
                     continue
                 pairs.append(pair)
         return tuple(pairs)
+
+    def _decode(self, *, videos, embeddings):
+        decoder = CosineMatrix()
+        matrices = {}
+        times = {}
+        for video in videos:
+            frames = embeddings.get(video.id, ())
+            if len(frames) == 0:
+                continue
+            blobs = []
+            video_times = []
+            for time, blob in frames:
+                blobs.append(blob)
+                video_times.append(time)
+            matrices[video.id] = decoder.decode(blobs=tuple(blobs))
+            times[video.id] = tuple(video_times)
+        return matrices, times
 
     def _dates(
         self,
@@ -57,36 +77,27 @@ class FindEmbeddingCuts:
         *,
         video_a: CachedVideo,
         video_b: CachedVideo,
-        frames_a: tuple[tuple[float, bytes], ...],
-        frames_b: tuple[tuple[float, bytes], ...],
+        matrix_a,
+        matrix_b,
+        times_a: tuple[float, ...],
+        times_b: tuple[float, ...],
         min_similarity: float,
     ) -> CandidatePair | None:
-        left = []
-        right = []
-        for _time, blob in frames_a:
-            left.append(blob)
-        for _time, blob in frames_b:
-            right.append(blob)
-        matrix = CosineMatrix()
-        scores = matrix.call(left_blobs=tuple(left), right_blobs=tuple(right))
+        scores = matrix_a @ matrix_b.T
+        row_ids, col_ids = np.nonzero(scores >= min_similarity)
         raw: list[MatchCut] = []
-        rows = int(scores.shape[0])
-        cols = int(scores.shape[1])
-        for row in range(rows):
-            for col in range(cols):
-                score = float(scores[row, col])
-                if score < min_similarity:
-                    continue
-                raw.append(
-                    MatchCut(
-                        path_a=video_a.path,
-                        path_b=video_b.path,
-                        time_a=frames_a[row][0],
-                        time_b=frames_b[col][0],
-                        distance=0,
-                        similarity=score,
-                    ),
-                )
+        for row, col in zip(row_ids.tolist(), col_ids.tolist()):
+            score = float(scores[row, col])
+            raw.append(
+                MatchCut(
+                    path_a=video_a.path,
+                    path_b=video_b.path,
+                    time_a=times_a[row],
+                    time_b=times_b[col],
+                    distance=0,
+                    similarity=score,
+                ),
+            )
         if len(raw) == 0:
             return None
         cuts = self._dedupe(cuts=tuple(raw))

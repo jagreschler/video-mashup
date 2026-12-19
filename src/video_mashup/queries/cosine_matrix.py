@@ -5,12 +5,14 @@ class CosineMatrix:
     def call(self, *, left_blobs: tuple[bytes, ...], right_blobs: tuple[bytes, ...]) -> np.ndarray:
         if len(left_blobs) == 0 or len(right_blobs) == 0:
             return np.zeros((len(left_blobs), len(right_blobs)), dtype=np.float32)
-        left = self._matrix(blobs=left_blobs)
-        right = self._matrix(blobs=right_blobs)
+        left = self.decode(blobs=left_blobs)
+        right = self.decode(blobs=right_blobs)
         scores = left @ right.T
         return scores
 
-    def _matrix(self, *, blobs: tuple[bytes, ...]) -> np.ndarray:
+    def decode(self, *, blobs: tuple[bytes, ...]) -> np.ndarray:
+        if len(blobs) == 0:
+            return np.zeros((0, 0), dtype=np.float32)
         rows: list[np.ndarray] = []
         for blob in blobs:
             raw = np.frombuffer(blob, dtype=np.float16)
