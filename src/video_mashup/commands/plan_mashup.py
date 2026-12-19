@@ -52,6 +52,8 @@ class PlanMashup:
             shots = builder.call(
                 videos=chosen, frames=tuple(chosen_frames), durations=shot_durations, max_distance=max_distance,
                 max_videos=max_videos, used_combos=used_combos, refine=refine, min_similarity=min_similarity,
+                embeddings=embeddings, different_dates=different_dates, same_name=same_name,
+                cache=cache, refined_cuts=cache.load_all(),
             )
             target_length = 0.0
             for duration in shot_durations:
