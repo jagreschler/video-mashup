@@ -33,6 +33,7 @@ def main(argv: list[str] | None = None) -> None:
             min_similarity=arguments.min_similarity, refine=arguments.no_refine is False,
             group=arguments.group, name=arguments.name, same_name=arguments.same_name,
             pairs_dir=arguments.pairs_dir, top_pairs=arguments.top_pairs,
+            max_videos=arguments.max_videos,
         )
         return
     if arguments.command == "export":
@@ -89,6 +90,7 @@ def build_parser(*, package_version: str) -> argparse.ArgumentParser:
     plan.add_argument("--same-name", action="store_true")
     plan.add_argument("--pairs-dir", default=None)
     plan.add_argument("--top-pairs", type=int, default=20)
+    plan.add_argument("--max-videos", type=int, default=8)
     export = subcommands.add_parser("export", help="Write a Final Cut Pro 7 XML timeline from a mash-up project.")
     export.add_argument("project", nargs="?", default=None)
     export.add_argument("--output", default=None)

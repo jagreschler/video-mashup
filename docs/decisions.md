@@ -50,7 +50,7 @@ This snapshot is version `0.2.0`.
 
 `video-mashup plan` reads the same SQLite fingerprint database that `scan` writes. The default path stays `~/.video-mashup/fingerprints.sqlite3`. Optional positional names select scanned videos by exact path or filename. With no names, every scanned video that has frames is used. Planning needs at least two such videos.
 
-The planner opens on the video that takes part in the strongest cross-video match, starting `--min-shot` seconds before that cut when the timestamp allows it. Each later cut looks in the window from `--min-shot` to `--max-shot` after the current in time. A cut never returns to the same video. Distances at most `--max-distance` are `match` cuts. If none exist in the window, the lowest-distance cross-video cut is kept as a `fallback` cut. Ties prefer the less recently used video, then path and timestamp order.
+The planner opens on the video that takes part in the strongest cross-video match, starting `--min-shot` seconds before that cut when the timestamp allows it. Each later cut looks in the window from `--min-shot` to `--max-shot` after the current in time. A cut never returns to the same video. Distances at most `--max-distance` are `match` cuts. Ties prefer the less recently used video, then path and timestamp order.
 
 The plan stops when the shots reach `--target-length`, trimming the last shot, or when no further valid cut exists. `--min-shot` must be at least 1.0. `--max-shot` must be at least `--min-shot`. `--target-length` must be greater than 0. The default output is `mashup.json`, written with indent 2 so a person can edit it.
 
@@ -161,6 +161,16 @@ This snapshot is version `0.15.0`.
 `RefineMatchCut` used to keep full-resolution frames and resize both frames on every pair comparison. It now extracts `FrameFeatures` once per window frame: a 160×90 resize, a normalized HSV histogram, and Sobel edge magnitudes. The inner loop compares those features only. `ScoreFrameSimilarity.call` still accepts two raw frames and returns the same score by extracting features first. `plan` refinement keeps the same window checks and the same `(score, -time_a, -time_b)` tie-break.
 
 This snapshot is version `0.16.0`.
+
+## 2026-12-19 — Plan caps videos, keeps only match cuts, and retries openings
+
+`plan --max-videos N` limits a mash-up to N distinct source videos. The default is 8, and N must be at least 2. Once that many videos are already in the sequence, later cuts may only use those videos. Ties still prefer the less recently used allowed video.
+
+Every transition is a `match` cut. If no match exists in the `[min_shot, max_shot]` window, the sequence ends on the current shot for `min(available, max_shot, remaining)` seconds.
+
+The planner tries up to 15 strong opening cuts, ranked by match quality and then by remaining room. It keeps the sequence with the longest duration up to `--target-length`, then the most distinct videos, then the best average match quality. Hash planning simulates those openings without `RefineMatchCut`, then refines only the winning sequence.
+
+This snapshot is version `0.17.0`.
 
 ## 2026-12-18 — Release tag matches pyproject.toml
 

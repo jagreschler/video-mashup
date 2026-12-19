@@ -55,9 +55,9 @@ def test_find_next_cut_matches_brute_force() -> None:
                 if video_b.duration - frame_b.time + 0.0005 < needed:
                     continue
                 distance = hasher.call(left=frame_a.fingerprint, right=frame_b.fingerprint)
-                rank = 0 if distance <= 10 else 1
+                if distance > 10:
+                    continue
                 candidate = (
-                    rank,
                     distance,
                     last_used.get(video_b.path, -1),
                     video_b.path,
@@ -65,7 +65,7 @@ def test_find_next_cut_matches_brute_force() -> None:
                     frame_b.time,
                     video_b.path,
                 )
-                if best is None or candidate[:6] < best[:6]:
+                if best is None or candidate[:5] < best[:5]:
                     best = candidate
     finder = FindNextCut()
     cut = finder.call(
@@ -81,8 +81,8 @@ def test_find_next_cut_matches_brute_force() -> None:
     )
     assert best is not None
     assert cut is not None
-    assert cut.video_b.path == best[6]
-    assert cut.from_seconds == best[4]
-    assert cut.to_seconds == best[5]
-    assert cut.distance == best[1]
-    assert cut.type == ("match" if best[0] == 0 else "fallback")
+    assert cut.video_b.path == best[5]
+    assert cut.from_seconds == best[3]
+    assert cut.to_seconds == best[4]
+    assert cut.distance == best[0]
+    assert cut.type == "match"

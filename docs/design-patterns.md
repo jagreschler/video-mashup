@@ -42,9 +42,9 @@ A query answers a question and leaves the files alone.
 - `RankVisualPairs` sorts scored cuts and pairs by visual similarity and keeps the top `--top-pairs`. File: `src/video_mashup/queries/rank_visual_pairs.py`.
 - `FormatTimestamp` writes a sample time as `M:SS.ss`. File: `src/video_mashup/queries/format_timestamp.py`.
 - `FindPlanVideos` returns the scanned videos named on the command line, or every video with frames. File: `src/video_mashup/queries/find_plan_videos.py`.
-- `FindOpeningShot` picks the first video and in time from the strongest cross-video match. File: `src/video_mashup/queries/find_opening_shot.py`.
-- `FindNextCut` picks the next match or fallback cut inside the shot window. File: `src/video_mashup/queries/find_next_cut.py`.
-- `BuildMashupShots` walks those cuts until the target length or no further cut. File: `src/video_mashup/queries/build_mashup_shots.py`.
+- `FindOpeningShot` picks the first video and in time from the strongest cross-video match, and can list up to 15 strong openings. File: `src/video_mashup/queries/find_opening_shot.py`.
+- `FindNextCut` picks the next match cut inside the shot window. File: `src/video_mashup/queries/find_next_cut.py`.
+- `BuildMashupShots` tries strong openings, walks match cuts until the target length or no further cut, and respects `--max-videos`. File: `src/video_mashup/queries/build_mashup_shots.py`.
 - `GroupStoredFrames` groups stored frames by video id. File: `src/video_mashup/queries/group_stored_frames.py`.
 - `ReadProjectFile` reads `mashup.json` and returns validated shots. File: `src/video_mashup/queries/read_project_file.py`.
 - `FindVideoDate` returns the calendar date of a video from its path or stored modified time. File: `src/video_mashup/queries/find_video_date.py`.
@@ -53,7 +53,7 @@ A query answers a question and leaves the files alone.
 - `ExtractFrameFeatures` resizes one frame to 160×90 and returns its HSV histogram and Sobel edges. File: `src/video_mashup/queries/extract_frame_features.py`.
 - `CosineMatrix` returns cosine similarities between two sets of stored embedding blobs. File: `src/video_mashup/queries/cosine_matrix.py`.
 - `FindEmbeddingCuts` builds candidate pairs from stored embeddings and a minimum cosine score. File: `src/video_mashup/queries/find_embedding_cuts.py`.
-- `BuildEmbeddingShots` walks embedding match cuts until the target length or no further cut. File: `src/video_mashup/queries/build_embedding_shots.py`.
+- `BuildEmbeddingShots` tries strong embedding openings and walks match cuts until the target length or no further cut. File: `src/video_mashup/queries/build_embedding_shots.py`.
 - `FindFilenameTokens` returns the descriptive tokens in a filename stem and reports whether two videos share one. File: `src/video_mashup/queries/find_filename_tokens.py`.
 - `BuildPairPlanPath` returns the JSON path for one pair, adding a numeric suffix when that name is already used. File: `src/video_mashup/queries/build_pair_plan_path.py`.
 
