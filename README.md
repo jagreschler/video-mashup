@@ -44,7 +44,7 @@ Export matches a song to a scanned file by shared title words, ignoring dates, t
 `video-mashup plan [VIDEOS...]` builds a match-cut mash-up sequence and writes a JSON project file. If no videos are named, it uses every scanned video in the database. Each source video keeps a forward-only cursor, so a later shot starts at or after the previous out time and never reuses earlier footage. When stored DINOv2 embeddings are present, it picks transitions by cosine similarity, then refines the chosen cuts to nearby native frames unless `--no-refine` is set. Refined cuts are cached in SQLite and reused on later `plan` and `candidates` runs. With `--pairs-dir`, it writes one JSON project for each ranked pair. Each saved plan is recorded in SQLite, and a later `plan` skips video combinations that were already used.
 `--count` writes that many unique mash-ups.
 `--output-dir` chooses the folder for those mash-ups. When `--count` is greater than 1 and `--output-dir` is omitted, the folder is `mashups`.
-`--song NAME` snaps shot durations to a saved song's cut timestamps. `--song random` picks one saved song.
+`--song NAME` snaps shot durations to a saved song's cut timestamps. `--song random` picks one saved song. Song planning decodes embeddings once, prefers a match within 20 seconds of each video's cursor, and pulls in a fresh video when the current set runs out of forward footage.
 
 `video-mashup preview PATH` writes a self-contained HTML gallery of planned mash-ups so you can pick which `.xml` to open in Filmora.
 `PATH` can be a folder of mash-up `.json` files or one mash-up `.json` file.

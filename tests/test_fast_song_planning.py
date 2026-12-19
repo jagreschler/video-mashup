@@ -1,0 +1,147 @@
+import time
+
+import numpy as np
+
+from video_mashup.queries.build_embedding_index import BuildEmbeddingIndex
+from video_mashup.queries.build_song_shots import BuildSongShots
+from video_mashup.queries.cosine_matrix import CosineMatrix
+from video_mashup.queries.find_song_next_cut import FindSongNextCut
+from video_mashup.queries.group_stored_frames import GroupStoredFrames
+from video_mashup.value_objects.cached_video import CachedVideo
+from video_mashup.value_objects.stored_frame import StoredFrame
+
+
+def _blob(values: list[float]) -> bytes:
+    array = np.array(values, dtype=np.float16)
+    return array.tobytes()
+
+
+def _video(*, video_id: int, name: str, duration: float) -> CachedVideo:
+    return CachedVideo(
+        id=video_id, path=f"/videos/{name}", file_size=10, mtime_ns=1, fps=10.0,
+        duration=duration, sample_fps=2.0,
+    )
+
+
+def _frame(*, video_id: int, time: float, fingerprint: str) -> StoredFrame:
+    return StoredFrame(video_id=video_id, time=time, fingerprint=fingerprint)
+
+
+def test_near_cursor_match_beats_a_later_higher_score() -> None:
+    beach = _video(video_id=1, name="beach.mp4", duration=10.0)
+    sunset = _video(video_id=2, name="sunset.mp4", duration=90.0)
+    source = _blob([1.0, 0.0, 0.0, 0.0])
+    near = _blob([0.8, 0.6, 0.0, 0.0])
+    embeddings = {
+        1: ((2.0, source),),
+        2: ((4.0, near), (82.0, source)),
+    }
+    frames = (
+        _frame(video_id=1, time=2.0, fingerprint="0000000000000000"),
+        _frame(video_id=2, time=4.0, fingerprint="0000000000000001"),
+        _frame(video_id=2, time=82.0, fingerprint="0000000000000000"),
+    )
+    grouped = GroupStoredFrames().call(frames=frames)
+    finder = FindSongNextCut()
+    found = finder.call(
+        current=beach, out_time=2.0, videos=(beach, sunset), grouped=grouped, embeddings=embeddings,
+        max_distance=10, min_similarity=0.65, different_dates=False, same_name=False, used={beach.path},
+        max_videos=8, needed=2.0, cursors={sunset.path: 0.0},
+    )
+    assert found is not None
+    assert found[0].path == sunset.path
+    assert found[1] == 4.0
+    hash_found = finder.call(
+        current=beach, out_time=2.0, videos=(beach, sunset), grouped=grouped, embeddings={},
+        max_distance=10, min_similarity=0.65, different_dates=False, same_name=False, used={beach.path},
+        max_videos=8, needed=2.0, cursors={sunset.path: 0.0},
+    )
+    assert hash_found is not None
+    assert hash_found[1] == 4.0
+
+
+def test_later_forward_match_is_used_when_the_near_window_is_empty() -> None:
+    beach = _video(video_id=1, name="beach.mp4", duration=10.0)
+    sunset = _video(video_id=2, name="sunset.mp4", duration=90.0)
+    source = _blob([1.0, 0.0, 0.0, 0.0])
+    miss = _blob([0.0, 1.0, 0.0, 0.0])
+    embeddings = {1: ((2.0, source),), 2: ((4.0, miss), (40.0, source))}
+    frames = (
+        _frame(video_id=1, time=2.0, fingerprint="0000000000000000"),
+        _frame(video_id=2, time=4.0, fingerprint="ffffffffffffffff"),
+        _frame(video_id=2, time=40.0, fingerprint="0000000000000000"),
+    )
+    grouped = GroupStoredFrames().call(frames=frames)
+    finder = FindSongNextCut()
+    found = finder.call(
+        current=beach, out_time=2.0, videos=(beach, sunset), grouped=grouped, embeddings=embeddings,
+        max_distance=4, min_similarity=0.65, different_dates=False, same_name=False, used={beach.path},
+        max_videos=8, needed=2.0, cursors={sunset.path: 0.0},
+    )
+    assert found is not None
+    assert found[1] == 40.0
+    hash_found = finder.call(
+        current=beach, out_time=2.0, videos=(beach, sunset), grouped=grouped, embeddings={},
+        max_distance=4, min_similarity=0.65, different_dates=False, same_name=False, used={beach.path},
+        max_videos=8, needed=2.0, cursors={sunset.path: 0.0},
+    )
+    assert hash_found is not None
+    assert hash_found[1] == 40.0
+
+
+def test_song_plan_pulls_in_a_fresh_video_when_the_set_runs_dry() -> None:
+    videos = (
+        _video(video_id=1, name="beach.mp4", duration=6.0),
+        _video(video_id=2, name="sunset.mp4", duration=6.0),
+        _video(video_id=3, name="hike.mp4", duration=6.0),
+    )
+    blob = _blob([1.0, 0.0, 0.0, 0.0])
+    embeddings = {}
+    frames = []
+    for video in videos:
+        embeddings[video.id] = ((0.0, blob), (2.0, blob), (4.0, blob))
+        for stamp in (0.0, 2.0, 4.0):
+            frames.append(_frame(video_id=video.id, time=stamp, fingerprint="0000000000000000"))
+    builder = BuildSongShots()
+    shots = builder.call(
+        videos=videos, frames=tuple(frames), durations=(2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0),
+        max_distance=10, max_videos=2, refine=False, embeddings=embeddings,
+    )
+    used = set()
+    for shot in shots:
+        used.add(shot.video_path)
+    assert len(shots) == 7
+    assert len(used) == 3
+
+
+def test_embedding_index_matches_cosine_and_stays_fast() -> None:
+    source = _blob([1.0, 0.0, 0.0, 0.0])
+    near = _blob([0.8, 0.6, 0.0, 0.0])
+    embeddings = {1: ((0.0, source), (2.0, near)), 2: ((0.0, near), (2.0, source))}
+    builder = BuildEmbeddingIndex()
+    index = builder.call(embeddings=embeddings)
+    times, matrix = index[1]
+    decoded = CosineMatrix().decode(blobs=(source, near))
+    assert list(times) == [0.0, 2.0]
+    assert matrix.dtype == np.float32
+    assert np.allclose(matrix, decoded)
+    beach = _video(video_id=1, name="beach.mp4", duration=8.0)
+    sunset = _video(video_id=2, name="sunset.mp4", duration=8.0)
+    frames = (
+        _frame(video_id=1, time=0.0, fingerprint="0000000000000000"),
+        _frame(video_id=2, time=2.0, fingerprint="0000000000000000"),
+    )
+    grouped = GroupStoredFrames().call(frames=frames)
+    finder = FindSongNextCut()
+    started = time.perf_counter()
+    found = None
+    for _step in range(40):
+        found = finder.call(
+            current=beach, out_time=0.0, videos=(beach, sunset), grouped=grouped, embeddings=embeddings,
+            max_distance=10, min_similarity=0.65, different_dates=False, same_name=False, used={beach.path},
+            max_videos=8, needed=2.0, index=index,
+        )
+    elapsed = time.perf_counter() - started
+    assert found is not None
+    assert found[0].path == sunset.path
+    assert elapsed < 1.0

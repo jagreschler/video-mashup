@@ -288,6 +288,14 @@ Hash planning, embedding planning, and `--song` planning keep one cursor per sou
 
 This snapshot is version `0.32.0`.
 
+## 2026-12-19 — Speed up song planning and keep videos in use
+
+`--song` planning decodes each video's embeddings once into normalized float32 matrices before it walks openings. Each cut searches forward frames within 20 seconds of that video's cursor first. Only when no allowed video has a qualifying match in that window does the search widen to later forward frames. That keeps a small set of videos in use instead of jumping to the end of a long clip.
+
+The planner tries at most 25 openings. If the current `--max-videos` set has no forward cut left, the same step retries with the full video list and may pull in a fresh unused video so the song can finish.
+
+This snapshot is version `0.33.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

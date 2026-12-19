@@ -1,8 +1,10 @@
 import json
 
+from video_mashup.queries.build_embedding_index import BuildEmbeddingIndex
 from video_mashup.queries.find_song_next_cut import FindSongNextCut
 from video_mashup.queries.group_stored_frames import GroupStoredFrames
 from video_mashup.queries.refine_shot_sequence import RefineShotSequence
+from video_mashup.queries.snap_song_shots import SnapSongShots
 from video_mashup.value_objects.cached_video import CachedVideo
 from video_mashup.value_objects.mashup_shot import MashupShot
 from video_mashup.value_objects.shot_transition import ShotTransition
@@ -19,11 +21,16 @@ class BuildSongShots:
         grouped = grouper.call(frames=frames)
         if embeddings is None:
             embeddings = {}
+        indexer = BuildEmbeddingIndex()
+        index = indexer.call(embeddings=embeddings)
         best, fallback = None, None
-        for opening in self._openings(videos=videos, first=durations[0]):
+        openings = self._openings(videos=videos, first=durations[0])
+        if len(openings) > 25:
+            openings = openings[:25]
+        for opening in openings:
             shots = self._walk(
                 opening=opening, videos=videos, grouped=grouped, durations=durations, max_distance=max_distance,
-                max_videos=max_videos, embeddings=embeddings, different_dates=different_dates, same_name=same_name,
+                max_videos=max_videos, embeddings=embeddings, embedding_index=index, different_dates=different_dates, same_name=same_name,
                 min_similarity=min_similarity, refined_cuts=refined_cuts,
             )
             if shots is None:
@@ -39,7 +46,8 @@ class BuildSongShots:
             raise RuntimeError("Could not build a mash-up plan from the scanned videos")
         if refine is True:
             chosen = self._refine(shots=chosen, videos=videos, durations=durations, cache=cache)
-        return self._snap(shots=chosen, durations=durations, videos=videos)
+        snapper = SnapSongShots()
+        return snapper.call(shots=chosen, durations=durations, videos=videos)
 
     def _openings(self, *, videos, first: float):
         chosen = []
@@ -49,21 +57,22 @@ class BuildSongShots:
         return tuple(chosen)
 
     def _walk(
-        self, *, opening, videos, grouped, durations, max_distance, max_videos, embeddings, different_dates,
+        self, *, opening, videos, grouped, durations, max_distance, max_videos, embeddings, embedding_index, different_dates,
         same_name, min_similarity, refined_cuts,
     ):
         shots, current, current_in, used, cursors = [], opening, 0.0, {opening.path}, {}
         finder = FindSongNextCut()
-        for index, duration in enumerate(durations):
+        for step, duration in enumerate(durations):
             if current.duration - current_in + 0.0005 < duration:
                 return None
-            if index == len(durations) - 1:
-                shots.append(self._shot(index=index + 1, video=current, in_seconds=current_in, duration=duration, transition=None))
+            if step == len(durations) - 1:
+                shots.append(self._shot(index=step + 1, video=current, in_seconds=current_in, duration=duration, transition=None))
                 break
-            nxt = finder.call(
-                current=current, out_time=current_in + duration, videos=videos, grouped=grouped, embeddings=embeddings,
-                max_distance=max_distance, min_similarity=min_similarity, different_dates=different_dates,
-                same_name=same_name, used=used, max_videos=max_videos, needed=durations[index + 1], cursors=cursors,
+            nxt = self._next(
+                finder=finder, current=current, out_time=current_in + duration, videos=videos, grouped=grouped,
+                embeddings=embeddings, embedding_index=embedding_index, max_distance=max_distance, min_similarity=min_similarity,
+                different_dates=different_dates, same_name=same_name, used=used, max_videos=max_videos,
+                needed=durations[step + 1], cursors=cursors,
             )
             if nxt is None:
                 return None
@@ -73,16 +82,33 @@ class BuildSongShots:
                 time_a=current_in + duration, time_b=to_seconds,
             )
             floor = cursors.get(video_b.path, 0.0)
-            if cached is not None and cached + 0.0005 >= floor and video_b.duration - cached + 0.0005 >= durations[index + 1]:
+            if cached is not None and cached + 0.0005 >= floor and video_b.duration - cached + 0.0005 >= durations[step + 1]:
                 to_seconds = cached
             if to_seconds + 0.0005 < floor:
                 return None
             transition = ShotTransition(type="match", distance=distance, from_seconds=current_in + duration, to_seconds=to_seconds)
-            shots.append(self._shot(index=index + 1, video=current, in_seconds=current_in, duration=duration, transition=transition))
+            shots.append(self._shot(index=step + 1, video=current, in_seconds=current_in, duration=duration, transition=transition))
             cursors[current.path] = shots[-1].out_seconds
             used.add(video_b.path)
             current, current_in = video_b, to_seconds
         return tuple(shots)
+
+    def _next(
+        self, *, finder, current, out_time, videos, grouped, embeddings, embedding_index, max_distance, min_similarity,
+        different_dates, same_name, used, max_videos, needed, cursors,
+    ):
+        nxt = finder.call(
+            current=current, out_time=out_time, videos=videos, grouped=grouped, embeddings=embeddings,
+            max_distance=max_distance, min_similarity=min_similarity, different_dates=different_dates,
+            same_name=same_name, used=used, max_videos=max_videos, needed=needed, cursors=cursors, index=embedding_index,
+        )
+        if nxt is None and len(used) >= max_videos:
+            nxt = finder.call(
+                current=current, out_time=out_time, videos=videos, grouped=grouped, embeddings=embeddings,
+                max_distance=max_distance, min_similarity=min_similarity, different_dates=different_dates,
+                same_name=same_name, used=used, max_videos=len(videos), needed=needed, cursors=cursors, index=embedding_index,
+            )
+        return nxt
 
     def _refine(self, *, shots, videos, durations, cache):
         shortest = durations[0]
@@ -98,35 +124,6 @@ class BuildSongShots:
         return refiner.call(
             shots=shots, videos=videos, min_shot=shortest, max_shot=longest, target_length=total, cache=cache,
         )
-
-    def _snap(self, *, shots, durations, videos):
-        by_path = {video.path: video for video in videos}
-        snapped, cursors = [], {}
-        for index, shot in enumerate(shots):
-            duration, video, in_seconds = durations[index], by_path.get(shot.video_path), shot.in_seconds
-            floor = cursors.get(shot.video_path, 0.0)
-            if in_seconds < floor:
-                in_seconds = floor
-            if video is not None:
-                limit = video.duration - duration if video.duration - duration > 0.0 else 0.0
-                if in_seconds > limit and floor <= limit:
-                    in_seconds = limit
-                if in_seconds < 0.0:
-                    in_seconds = 0.0
-            cursors[shot.video_path] = in_seconds + duration
-            transition = shot.transition_out
-            if transition is not None:
-                transition = ShotTransition(
-                    type=transition.type, distance=transition.distance,
-                    from_seconds=round(in_seconds + duration, 3), to_seconds=transition.to_seconds,
-                )
-            snapped.append(
-                MashupShot(
-                    index=shot.index, video_path=shot.video_path, in_seconds=round(in_seconds, 3),
-                    out_seconds=round(in_seconds + duration, 3), duration_seconds=duration, transition_out=transition,
-                )
-            )
-        return tuple(snapped)
 
     def _cached(self, *, refined_cuts, path_a: str, path_b: str, time_a: float, time_b: float):
         if refined_cuts is None:
