@@ -133,6 +133,20 @@ An entry point is the command-line program. It reads the arguments and calls the
 - `prune_subcommand.py` checks the database and optional folder, then calls `PruneMissingVideos` and `PruneMissingMashups`. File: `src/video_mashup/entry_points/prune_subcommand.py`.
 - `embed_subcommand.py` checks `--batch-size` and the database, then calls `EmbedVideos`. File: `src/video_mashup/entry_points/embed_subcommand.py`.
 
+## Factory
+
+A factory chooses one strategy and returns it ready to call.
+
+- `ShotStrategyFactory` returns `SongMatchStrategy` when song durations are present, `EmbeddingMatchStrategy` when at least two chosen videos have embeddings, and `HashMatchStrategy` otherwise. File: `src/video_mashup/factories/shot_strategy_factory.py`.
+
+## Strategy
+
+A strategy builds one mash-up shot sequence. Each strategy stores only the inputs it needs and exposes `call() -> tuple[MashupShot, ...]`.
+
+- `SongMatchStrategy` builds song-timed shots with `BuildSongShots`. File: `src/video_mashup/strategies/song_match_strategy.py`.
+- `EmbeddingMatchStrategy` builds embedding match shots with `BuildEmbeddingShots`. File: `src/video_mashup/strategies/embedding_match_strategy.py`.
+- `HashMatchStrategy` builds dHash match shots with `BuildMashupShots`. File: `src/video_mashup/strategies/hash_match_strategy.py`.
+
 ## Presenter
 
 A presenter turns a result into text or HTML. It does not read the database.
