@@ -75,7 +75,7 @@ pytest
 
 `--different-dates` skips match cuts between videos that share the same calendar date. The default is off.
 
-`--min-similarity 0.65` sets the lowest cosine or visual score a `candidates` cut or `plan` match cut may keep. The default is 0.65. The visual score multiplies spatial color-grid, edge-orientation, and luminance-layout similarity.
+`--min-similarity 0.65` sets the lowest cosine or visual score a `candidates` cut or `plan` match cut may keep. The default is 0.65. The visual score is the geometric mean of spatial color-grid, edge-orientation, and luminance-layout similarity.
 
 `--no-visual-score` keeps hash-only ranking in `candidates` and skips embedding and OpenCV visual scoring.
 

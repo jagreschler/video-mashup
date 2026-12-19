@@ -5,6 +5,7 @@ import numpy as np
 from video_builders import write_video
 from video_mashup.commands.refine_match_cut import RefineMatchCut
 from video_mashup.queries.score_frame_similarity import ScoreFrameSimilarity
+from video_mashup.value_objects.frame_features import FrameFeatures
 
 
 def _split_colors(*, left: tuple[int, int, int], right: tuple[int, int, int]) -> np.ndarray:
@@ -39,6 +40,29 @@ def test_spatial_score_prefers_aligned_regions_and_angles() -> None:
     rotated_angle = scorer.call(left=horizontal, right=vertical)
     assert same_angle > rotated_angle
     assert rotated_angle < 0.65
+
+
+def _unit_features(*, color_bin: int, angle_bin: int, layout_index: int) -> FrameFeatures:
+    colors = np.zeros((12, 8, 8), dtype=np.float32)
+    colors[:, color_bin, 0] = 1.0
+    orientations = np.zeros((12, 8), dtype=np.float32)
+    orientations[:, angle_bin] = 1.0
+    layout = np.zeros(144, dtype=np.float32)
+    layout[layout_index] = 1.0
+    return FrameFeatures(colors=colors, orientations=orientations, layout=layout)
+
+
+def test_geometric_mean_keeps_strong_match_and_drops_one_mismatch() -> None:
+    scorer = ScoreFrameSimilarity()
+    matched = _unit_features(color_bin=0, angle_bin=0, layout_index=0)
+    strong = scorer.score_features(left=matched, right=matched)
+    assert strong >= 0.65
+    color_miss = _unit_features(color_bin=3, angle_bin=0, layout_index=0)
+    angle_miss = _unit_features(color_bin=0, angle_bin=3, layout_index=0)
+    layout_miss = _unit_features(color_bin=0, angle_bin=0, layout_index=7)
+    assert scorer.score_features(left=matched, right=color_miss) < 0.65
+    assert scorer.score_features(left=matched, right=angle_miss) < 0.65
+    assert scorer.score_features(left=matched, right=layout_miss) < 0.65
 
 
 def test_refine_selects_spatially_aligned_frame(tmp_path: Path) -> None:

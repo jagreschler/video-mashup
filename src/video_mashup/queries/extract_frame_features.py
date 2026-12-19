@@ -7,9 +7,10 @@ from video_mashup.value_objects.frame_features import FrameFeatures
 class ExtractFrameFeatures:
     def call(self, *, frame: np.ndarray) -> FrameFeatures:
         small = cv2.resize(frame, (160, 90), interpolation=cv2.INTER_AREA)
+        gray = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)
         colors = self._colors(frame=small)
-        orientations = self._orientations(frame=small)
-        layout = self._layout(frame=small)
+        orientations = self._orientations(gray=gray)
+        layout = self._layout(gray=gray)
         return FrameFeatures(colors=colors, orientations=orientations, layout=layout)
 
     def _colors(self, *, frame: np.ndarray) -> np.ndarray:
@@ -23,8 +24,7 @@ class ExtractFrameFeatures:
                 cells.append(histogram)
         return np.stack(cells, axis=0)
 
-    def _orientations(self, *, frame: np.ndarray) -> np.ndarray:
-        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+    def _orientations(self, *, gray: np.ndarray) -> np.ndarray:
         pixels = np.float32(gray)
         grad_x = cv2.Sobel(pixels, cv2.CV_32F, 1, 0, ksize=3)
         grad_y = cv2.Sobel(pixels, cv2.CV_32F, 0, 1, ksize=3)
@@ -52,8 +52,7 @@ class ExtractFrameFeatures:
             histogram = histogram / total
         return histogram
 
-    def _layout(self, *, frame: np.ndarray) -> np.ndarray:
-        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+    def _layout(self, *, gray: np.ndarray) -> np.ndarray:
         tiny = cv2.resize(gray, (16, 9), interpolation=cv2.INTER_AREA)
         vector = np.float32(tiny)
         vector = vector.reshape(-1)
