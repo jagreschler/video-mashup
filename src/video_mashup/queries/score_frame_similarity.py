@@ -16,21 +16,17 @@ class ScoreFrameSimilarity:
         color = self._colors(left=left.colors, right=right.colors)
         angles = self._angles(left=left.orientations, right=right.orientations)
         layout = self._cosine(left=left.layout, right=right.layout)
-        product = color * angles * layout
-        if product <= 0.0:
-            return 0.0
-        score = product ** (1.0 / 3.0)
+        weakest = min(color, angles, layout)
+        average = (color + angles + layout) / 3.0
+        score = 0.7 * weakest + 0.3 * average
         return self._clamp(value=score)
 
     def _colors(self, *, left: np.ndarray, right: np.ndarray) -> float:
-        product = 1.0
+        total = 0.0
         count = int(left.shape[0])
         for index in range(count):
-            cell = self._color(left=left[index], right=right[index])
-            if cell <= 0.0:
-                return 0.0
-            product = product * cell
-        return product ** (1.0 / count)
+            total = total + self._color(left=left[index], right=right[index])
+        return total / count
 
     def _angles(self, *, left: np.ndarray, right: np.ndarray) -> float:
         total = 0.0

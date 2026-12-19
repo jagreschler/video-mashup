@@ -176,7 +176,7 @@ This snapshot is version `0.17.0`.
 
 Whole-frame HSV histograms and Sobel magnitude maps could score two shots as similar when the subject sat on the opposite side of the frame or the camera angle differed. `ExtractFrameFeatures` still resizes each frame to 160×90 once and drops the raw frame. It now stores a 4×3 spatial grid of normalized HSV histograms, a 4×3 grid of magnitude-weighted edge-orientation histograms from Sobel `gx`/`gy` and `atan2`, and a 16×9 mean-centered unit-norm luminance layout.
 
-`ScoreFrameSimilarity` scores color as the geometric mean of the cell correlations, orientation as the average cell cosine, and layout as the layout cosine. The cut score is the geometric mean of those three values, clamped to `0.0`–`1.0`. A product of `0.0` or less returns `0.0`. `RefineMatchCut` and `ScoreCandidateCuts` extract those features once per frame and compare only the stored features. Existing DINOv2 embeddings stay unchanged, so a library does not need to be embedded again.
+`ScoreFrameSimilarity` scores color as the average cell correlation and orientation as the average cell cosine. Layout stays the layout cosine. The cut score is `0.7 * weakest + 0.3 * average` of those three values, clamped to `0.0`–`1.0`. One noisy corner cell lowers the color average only slightly, while a half-frame color mismatch or one badly misaligned dimension still falls below `0.65`. `RefineMatchCut` and `ScoreCandidateCuts` extract those features once per frame and compare only the stored features. Existing DINOv2 embeddings stay unchanged, so a library does not need to be embedded again.
 
 This snapshot is version `0.18.0`.
 

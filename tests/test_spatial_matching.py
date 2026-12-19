@@ -52,7 +52,7 @@ def _unit_features(*, color_bin: int, angle_bin: int, layout_index: int) -> Fram
     return FrameFeatures(colors=colors, orientations=orientations, layout=layout)
 
 
-def test_geometric_mean_keeps_strong_match_and_drops_one_mismatch() -> None:
+def test_combined_score_keeps_strong_match_and_drops_one_mismatch() -> None:
     scorer = ScoreFrameSimilarity()
     matched = _unit_features(color_bin=0, angle_bin=0, layout_index=0)
     strong = scorer.score_features(left=matched, right=matched)
@@ -63,6 +63,17 @@ def test_geometric_mean_keeps_strong_match_and_drops_one_mismatch() -> None:
     assert scorer.score_features(left=matched, right=color_miss) < 0.65
     assert scorer.score_features(left=matched, right=angle_miss) < 0.65
     assert scorer.score_features(left=matched, right=layout_miss) < 0.65
+
+
+def test_one_mismatched_corner_cell_does_not_zero_the_frame() -> None:
+    scorer = ScoreFrameSimilarity()
+    matched = _unit_features(color_bin=0, angle_bin=0, layout_index=0)
+    colors = matched.colors.copy()
+    colors[0] = 0.0
+    colors[0, 3, 0] = 1.0
+    noisy = FrameFeatures(colors=colors, orientations=matched.orientations, layout=matched.layout)
+    score = scorer.score_features(left=matched, right=noisy)
+    assert score >= 0.65
 
 
 def test_refine_selects_spatially_aligned_frame(tmp_path: Path) -> None:
