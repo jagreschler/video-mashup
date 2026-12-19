@@ -5,6 +5,7 @@ from video_mashup.entry_points.candidates_subcommand import candidates_subcomman
 from video_mashup.entry_points.embed_subcommand import embed_subcommand
 from video_mashup.entry_points.export_subcommand import export_subcommand
 from video_mashup.entry_points.plan_subcommand import plan_subcommand
+from video_mashup.entry_points.preview_subcommand import preview_subcommand
 from video_mashup.entry_points.prune_subcommand import prune_subcommand
 from video_mashup.entry_points.scan_audio_subcommand import scan_audio_subcommand
 from video_mashup.entry_points.scan_song_subcommand import scan_song_subcommand
@@ -48,6 +49,9 @@ def main(argv: list[str] | None = None) -> None:
             max_videos=arguments.max_videos, count=arguments.count, output_dir=arguments.output_dir,
             song=arguments.song,
         )
+        return
+    if arguments.command == "preview":
+        preview_subcommand(path=arguments.path, output_path=arguments.output, open_browser=arguments.no_open is False)
         return
     if arguments.command == "export":
         export_subcommand(
@@ -119,6 +123,10 @@ def build_parser(*, package_version: str) -> argparse.ArgumentParser:
     plan.add_argument("--count", type=int, default=1)
     plan.add_argument("--output-dir", default=None)
     plan.add_argument("--song", default=None)
+    preview = subcommands.add_parser("preview", help="Write an HTML gallery of planned mash-ups.")
+    preview.add_argument("path")
+    preview.add_argument("--output", default=None)
+    preview.add_argument("--no-open", action="store_true")
     export = subcommands.add_parser("export", help="Write a Final Cut Pro 7 XML timeline from a mash-up project.")
     export.add_argument("project", nargs="?", default=None)
     export.add_argument("--output", default=None)

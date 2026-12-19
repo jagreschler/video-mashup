@@ -21,6 +21,7 @@ A command does one job. The class name is a verb, and the method is `call`. Call
 - `PlanMashupBatch` writes sequential mash-up JSON files into a folder and stops when no unused video combination remains. File: `src/video_mashup/commands/plan_mashup_batch.py`.
 - `WriteProjectFile` writes the pretty-printed mash-up JSON, creating parent folders when needed. File: `src/video_mashup/commands/write_project_file.py`.
 - `ProbeVideoMetadata` reads width, height, fps, and duration for each source video. File: `src/video_mashup/commands/probe_video_metadata.py`.
+- `PreviewMashups` reads planned mash-up JSON files and writes the HTML gallery. File: `src/video_mashup/commands/preview_mashups.py`.
 - `ExportTimeline` reads a project, probes videos, and writes the XML timeline. File: `src/video_mashup/commands/export_timeline.py`.
 - `ExportTimelineFolder` exports every JSON project in a folder as its own XML timeline. File: `src/video_mashup/commands/export_timeline_folder.py`.
 - `WriteTimelineXml` writes the XML file, creating parent folders when needed. File: `src/video_mashup/commands/write_timeline_xml.py`.
@@ -38,6 +39,7 @@ A query answers a question and leaves the files alone.
 - `FindAudioFiles` returns the relative paths of audio files under a folder. File: `src/video_mashup/queries/find_audio_files.py`.
 - `FindAudioForSong` picks one indexed audio file whose words match a song name. File: `src/video_mashup/queries/find_audio_for_song.py`.
 - `FindProjectFiles` returns the `.json` project files directly inside a folder, sorted by filename. File: `src/video_mashup/queries/find_project_files.py`.
+- `FindPreviewClips` returns every clip index, or 12 evenly spaced indexes when a mash-up has more than 12 clips. File: `src/video_mashup/queries/find_preview_clips.py`.
 - `DefaultDbPath` returns `~/.video-mashup/fingerprints.sqlite3`. File: `src/video_mashup/queries/default_db_path.py`.
 - `DefaultReportPath` returns `~/.video-mashup/candidates.html`. File: `src/video_mashup/queries/default_report_path.py`.
 - `HammingDistance` returns the bit count between two 64-bit hex fingerprints. File: `src/video_mashup/queries/hamming_distance.py`.
@@ -93,6 +95,8 @@ A value object is a small frozen record passed from one command to another. It h
 - `SavedMashup` holds one recorded mash-up combination, project path, and optional XML path. File: `src/video_mashup/value_objects/saved_mashup.py`.
 - `RefinedCut` holds one coarse sample cut and the refined timestamps and frame score stored for it. File: `src/video_mashup/value_objects/refined_cut.py`.
 - `SongCuts` holds one scanned song's name, paths, duration, and kept cut timestamps. File: `src/video_mashup/value_objects/song_cuts.py`.
+- `PreviewClip` holds one preview thumbnail, clip index, source filename, and duration. File: `src/video_mashup/value_objects/preview_clip.py`.
+- `PreviewMashup` holds one mash-up card: names, optional song, clip count, duration, source videos, and shown clips. File: `src/video_mashup/value_objects/preview_mashup.py`.
 - `AudioFile` holds one indexed audio path, stem name, and created time. File: `src/video_mashup/value_objects/audio_file.py`.
 - `ScanAudioResult` holds how many audio files were saved, how many songs matched, and the database path. File: `src/video_mashup/value_objects/scan_audio_result.py`.
 
@@ -113,13 +117,14 @@ A repository reads and writes the SQLite fingerprint database. Other code asks t
 
 An entry point is the command-line program. It reads the arguments and calls the command that does the work.
 
-- `cli.py` builds the parser and dispatches `scan`, `scan-audio`, `scan-song`, `candidates`, `plan`, `export`, `prune`, and `embed`. File: `src/video_mashup/entry_points/cli.py`.
+- `cli.py` builds the parser and dispatches `scan`, `scan-audio`, `scan-song`, `candidates`, `plan`, `preview`, `export`, `prune`, and `embed`. File: `src/video_mashup/entry_points/cli.py`.
 - `scan_subcommand.py` checks the folder and `--fps`, then calls `ScanVideos`. File: `src/video_mashup/entry_points/scan_subcommand.py`.
 - `scan_audio_subcommand.py` checks the folder, then calls `ScanAudio` and prints the saved and matched counts. File: `src/video_mashup/entry_points/scan_audio_subcommand.py`.
 - `scan_song_subcommand.py` checks `PATH`, `--threshold`, `--min-gap`, and `--force`, then calls `ScanSong` and prints progress. File: `src/video_mashup/entry_points/scan_song_subcommand.py`.
 - `candidates_subcommand.py` checks the database and flags, then calls `RankCandidates`. File: `src/video_mashup/entry_points/candidates_subcommand.py`.
 - `candidates_summary.py` prints the ranked plain-text summary. File: `src/video_mashup/entry_points/candidates_summary.py`.
 - `plan_subcommand.py` checks the database and flags, then calls `PlanMashup`. File: `src/video_mashup/entry_points/plan_subcommand.py`.
+- `preview_subcommand.py` checks the path, writes the gallery, and opens it unless `--no-open` is set. File: `src/video_mashup/entry_points/preview_subcommand.py`.
 - `export_subcommand.py` checks `--fps`, then calls `ExportTimeline`. File: `src/video_mashup/entry_points/export_subcommand.py`.
 - `prune_subcommand.py` checks the database and optional folder, then calls `PruneMissingVideos` and `PruneMissingMashups`. File: `src/video_mashup/entry_points/prune_subcommand.py`.
 - `embed_subcommand.py` checks `--batch-size` and the database, then calls `EmbedVideos`. File: `src/video_mashup/entry_points/embed_subcommand.py`.
@@ -133,3 +138,4 @@ A presenter turns a result into text or HTML. It does not read the database.
 - `RenderFcpXml` builds the Final Cut Pro 7 `xmeml` document. File: `src/video_mashup/presenters/render_fcp_xml.py`.
 - `AppendFcpClip` adds one video or audio clipitem, including file metadata and links. File: `src/video_mashup/presenters/append_fcp_clip.py`.
 - `AppendFcpAudioClip` adds one song audio clip spanning the sequence. File: `src/video_mashup/presenters/append_fcp_audio_clip.py`.
+- `RenderPreviewHtml` builds the self-contained mash-up preview page. File: `src/video_mashup/presenters/render_preview_html.py`.

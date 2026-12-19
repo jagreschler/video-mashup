@@ -266,6 +266,12 @@ Export still prefers `--audio`, then a song's saved `audio_path`. If that path i
 
 This snapshot is version `0.29.0`.
 
+## 2026-12-19 — Preview planned mash-ups in an HTML gallery
+
+`preview PATH` reads one mash-up JSON file or every `.json` file directly inside a folder, sorted by filename. It writes a self-contained HTML page with each mash-up name, matching `.xml` filename, optional song name, clip count, duration, source video names, and midpoint thumbnails. A mash-up with more than 12 clips shows 12 evenly spaced thumbnails and notes the full clip count. A missing source video becomes a placeholder box. An empty folder prints a message and writes no HTML. `--no-open` skips the browser, matching `candidates`.
+
+This snapshot is version `0.30.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

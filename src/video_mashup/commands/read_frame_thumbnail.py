@@ -5,7 +5,7 @@ import cv2
 
 
 class ReadFrameThumbnail:
-    def call(self, *, path: str, time: float) -> str | None:
+    def call(self, *, path: str, time: float, width: int = 320) -> str | None:
         file_path = Path(path)
         if file_path.is_file() is False:
             return None
@@ -16,7 +16,7 @@ class ReadFrameThumbnail:
             frame = self._read_at(capture=capture, time=time)
             if frame is None:
                 return None
-            thumbnail = self._resize(frame=frame)
+            thumbnail = self._resize(frame=frame, width=width)
             return self._encode(frame=thumbnail)
         finally:
             capture.release()
@@ -37,13 +37,13 @@ class ReadFrameThumbnail:
             return frame
         return None
 
-    def _resize(self, *, frame):
-        height, width = frame.shape[:2]
-        if width <= 320:
+    def _resize(self, *, frame, width: int):
+        height, frame_width = frame.shape[:2]
+        if frame_width <= width:
             return frame
-        scale = 320 / width
+        scale = width / frame_width
         new_height = int(height * scale)
-        size = (320, new_height)
+        size = (width, new_height)
         return cv2.resize(frame, size, interpolation=cv2.INTER_AREA)
 
     def _encode(self, *, frame) -> str | None:
