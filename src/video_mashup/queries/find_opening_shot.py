@@ -79,8 +79,11 @@ class FindOpeningShot:
                     video_a=video_a, frames_a=frames_a, frames_b=frames_b,
                     distances=distances, max_distance=max_distance, min_shot=min_shot,
                 ))
-        found.sort()
+        found.sort(key=self._opening_key)
         return found
+
+    def _opening_key(self, item):
+        return item[:4]
 
     def _matches(self, *, video_a, frames_a, frames_b, distances, max_distance: int, min_shot: float):
         rows, cols = np.nonzero(distances <= max_distance)

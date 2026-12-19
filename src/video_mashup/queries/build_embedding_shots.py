@@ -1,5 +1,4 @@
 from video_mashup.queries.find_embedding_cuts import FindEmbeddingCuts
-from video_mashup.value_objects.cached_video import CachedVideo
 from video_mashup.value_objects.mashup_shot import MashupShot
 from video_mashup.value_objects.planned_cut import PlannedCut
 from video_mashup.value_objects.shot_transition import ShotTransition
@@ -8,23 +7,18 @@ from video_mashup.value_objects.shot_transition import ShotTransition
 class BuildEmbeddingShots:
     def call(
         self, *, videos, embeddings, target_length: float, min_shot: float, max_shot: float,
-        min_similarity: float, different_dates: bool = False, same_name: bool = False,
-        max_videos: int = 8) -> tuple[MashupShot, ...]:
+        min_similarity: float, different_dates: bool = False, same_name: bool = False, max_videos: int = 8) -> tuple[MashupShot, ...]:
         finder = FindEmbeddingCuts()
-        pairs = finder.call(
-            videos=videos, embeddings=embeddings, min_similarity=min_similarity,
-            different_dates=different_dates, same_name=same_name)
-        by_path = {}
-        for video in videos:
-            by_path[video.path] = video
+        pairs = finder.call(videos=videos, embeddings=embeddings, min_similarity=min_similarity, different_dates=different_dates, same_name=same_name)
+        by_path = {video.path: video for video in videos}
         starts = self._openings(videos=videos, pairs=pairs, min_shot=min_shot, by_path=by_path)
         best = None
         best_key = None
         for current, current_in in starts:
-            shots = self._walk(
-                current=current, current_in=current_in, pairs=pairs, by_path=by_path,
-                target_length=target_length, min_shot=min_shot, max_shot=max_shot, max_videos=max_videos)
-            key = self._key(shots=shots, target_length=target_length)
+            shots, avg_similarity = self._walk(
+                current=current, current_in=current_in, pairs=pairs, by_path=by_path, target_length=target_length,
+                min_shot=min_shot, max_shot=max_shot, max_videos=max_videos)
+            key = self._key(shots=shots, target_length=target_length, avg_similarity=avg_similarity)
             if best is None or key > best_key:
                 best, best_key = shots, key
         if best is None or len(best) == 0:
@@ -43,7 +37,7 @@ class BuildEmbeddingShots:
                     if start < 0:
                         start = 0.0
                     ranked.append((-score, -(video.duration - start), video.path, start, video))
-        ranked.sort()
+        ranked.sort(key=self._opening_key)
         chosen = []
         seen = set()
         for item in ranked:
@@ -55,23 +49,26 @@ class BuildEmbeddingShots:
             if len(chosen) >= 15:
                 break
         if len(chosen) == 0:
-            ordered = sorted(videos, key=lambda video: video.path)
-            return ((ordered[0], 0.0),)
+            return ((sorted(videos, key=lambda video: video.path)[0], 0.0),)
         return tuple(chosen)
-    def _key(self, *, shots, target_length: float):
+    def _opening_key(self, item):
+        return item[:4]
+    def _key(self, *, shots, target_length: float, avg_similarity: float):
         total = 0.0
         paths = set()
         for shot in shots:
             total = total + shot.duration_seconds
             paths.add(shot.video_path)
         capped = total if total <= target_length else target_length
-        return (capped, len(paths), 0.0)
+        return (capped, len(paths), avg_similarity)
     def _walk(self, *, current, current_in, pairs, by_path, target_length, min_shot, max_shot, max_videos):
         shots: list[MashupShot] = []
         last_used: dict[str, int] = {}
         used = {current.path}
         cumulative = 0.0
         step = 0
+        score_sum = 0.0
+        cuts = 0
         while cumulative + 0.0005 < target_length:
             remaining = target_length - cumulative
             available = current.duration - current_in
@@ -80,15 +77,18 @@ class BuildEmbeddingShots:
             if remaining <= max_shot and available + 0.0005 >= remaining:
                 shots.append(self._shot(len(shots) + 1, current, current_in, remaining, None))
                 break
-            cut = self._next_cut(
-                current=current, current_in=current_in, pairs=pairs, by_path=by_path, min_shot=min_shot,
-                max_shot=max_shot, remaining=remaining, last_used=last_used, used_videos=used, max_videos=max_videos)
-            if cut is None:
+            found = self._next_cut(
+                current=current, current_in=current_in, pairs=pairs, by_path=by_path, min_shot=min_shot, max_shot=max_shot,
+                remaining=remaining, last_used=last_used, used_videos=used, max_videos=max_videos)
+            if found is None:
                 duration = min(available, max_shot, remaining)
                 if duration <= 0:
                     break
                 shots.append(self._shot(len(shots) + 1, current, current_in, duration, None))
                 break
+            cut, score = found
+            score_sum = score_sum + score
+            cuts = cuts + 1
             transition = ShotTransition(type=cut.type, distance=cut.distance, from_seconds=cut.from_seconds, to_seconds=cut.to_seconds)
             shots.append(self._shot(len(shots) + 1, current, current_in, cut.from_seconds - current_in, transition))
             cumulative = cumulative + (cut.from_seconds - current_in)
@@ -97,7 +97,8 @@ class BuildEmbeddingShots:
             used.add(cut.video_b.path)
             current = cut.video_b
             current_in = cut.to_seconds
-        return tuple(shots)
+        avg_similarity = 0.0 if cuts == 0 else score_sum / cuts
+        return tuple(shots), avg_similarity
     def _next_cut(self, *, current, current_in, pairs, by_path, min_shot, max_shot, remaining, last_used, used_videos, max_videos):
         window_start = current_in + min_shot
         window_end = min(current.duration, current_in + max_shot)
@@ -126,8 +127,8 @@ class BuildEmbeddingShots:
                     best = candidate
         if best is None:
             return None
-        return best[5]
-    def _planned(self, *, current: CachedVideo, cut, by_path) -> PlannedCut | None:
+        return best[5], -best[0]
+    def _planned(self, *, current, cut, by_path) -> PlannedCut | None:
         if cut.path_a == current.path:
             video_b, from_seconds, to_seconds = by_path.get(cut.path_b), cut.time_a, cut.time_b
         elif cut.path_b == current.path:
@@ -137,14 +138,12 @@ class BuildEmbeddingShots:
         if video_b is None:
             return None
         return PlannedCut(video_b=video_b, from_seconds=from_seconds, to_seconds=to_seconds, distance=0, type="match")
-    def _shot(self, index: int, video: CachedVideo, in_seconds: float, duration: float, transition: ShotTransition | None) -> MashupShot:
+    def _shot(self, index: int, video, in_seconds: float, duration: float, transition: ShotTransition | None) -> MashupShot:
         rounded_in = round(in_seconds, 3)
         rounded_duration = round(duration, 3)
         rounded_transition = transition
         if transition is not None:
             rounded_transition = ShotTransition(
-                type=transition.type, distance=transition.distance,
-                from_seconds=round(transition.from_seconds, 3), to_seconds=round(transition.to_seconds, 3))
+                type=transition.type, distance=transition.distance, from_seconds=round(transition.from_seconds, 3), to_seconds=round(transition.to_seconds, 3))
         return MashupShot(
-            index=index, video_path=video.path, in_seconds=rounded_in, out_seconds=round(rounded_in + rounded_duration, 3),
-            duration_seconds=rounded_duration, transition_out=rounded_transition)
+            index=index, video_path=video.path, in_seconds=rounded_in, out_seconds=round(rounded_in + rounded_duration, 3), duration_seconds=rounded_duration, transition_out=rounded_transition)
