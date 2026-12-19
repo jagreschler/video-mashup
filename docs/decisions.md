@@ -196,6 +196,14 @@ The finder now skips a pair in NumPy when the score matrix is empty or its best 
 
 This snapshot is version `0.20.0`.
 
+## 2026-12-19 — Embedding plans refine the chosen cut sequence
+
+Hash plans already refined candidate cuts while searching. Embedding plans skipped that step, so DINOv2 cuts stayed on the coarse sample times.
+
+`PlanMashup` now passes `refine` into `BuildEmbeddingShots`. After the winning shot sequence is chosen, `RefineShotSequence` calls `RefineMatchCut` once per adjacent transition. The 15-opening search stays unrefined so a large embedded library stays fast. `--no-refine` leaves the sampled timestamps. If a video file is missing, refinement returns nothing and the original cut stays. A refined timestamp is applied only when both neighboring shots remain valid.
+
+This snapshot is version `0.21.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.
