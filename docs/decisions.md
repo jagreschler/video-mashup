@@ -204,6 +204,14 @@ Hash plans already refined candidate cuts while searching. Embedding plans skipp
 
 This snapshot is version `0.21.0`.
 
+## 2026-12-19 — Refined cuts are cached and reused
+
+`RefineShotSequence` decoded both videos again for every plan, even when the same coarse seam had already been refined. The refined timestamps and frame score are now stored in SQLite `refined_cuts`, keyed by both paths and the coarse times rounded to 3 decimals.
+
+On a cache hit, `RefineShotSequence` reuses the stored timestamps and does not open the video files. `FindEmbeddingCuts` looks up the same cache, including the reversed path order, substitutes the refined timestamps, and blends the score as `0.5 * cosine + 0.5 * cached similarity`. Kept cuts are sorted again by that blended score. `plan` and `candidates` load the cache; callers that omit it keep the previous coarse behavior.
+
+This snapshot is version `0.22.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

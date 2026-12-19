@@ -8,6 +8,7 @@ from video_mashup.queries.find_plan_videos import FindPlanVideos
 from video_mashup.repositories.fingerprint_store import FingerprintStore
 from video_mashup.repositories.frame_embeddings import FrameEmbeddings
 from video_mashup.repositories.mashup_history import MashupHistory
+from video_mashup.repositories.refined_cut_cache import RefinedCutCache
 from video_mashup.value_objects.mashup_plan import MashupPlan
 
 
@@ -43,11 +44,13 @@ class PlanMashup:
                 chosen_frames.append(frame)
         history = MashupHistory(path=db_path)
         used_combos = history.used_combos()
+        cache = RefinedCutCache(path=db_path)
         shots = self._shots(
             chosen=chosen, frames=tuple(chosen_frames), embeddings=embeddings,
             target_length=target_length, min_shot=min_shot, max_shot=max_shot,
             max_distance=max_distance, different_dates=different_dates, refine=refine,
             min_similarity=min_similarity, same_name=same_name, max_videos=max_videos, used_combos=used_combos,
+            cache=cache, refined_cuts=cache.load_all(),
         )
         total = 0.0
         for shot in shots:
@@ -71,7 +74,7 @@ class PlanMashup:
     def _shots(
         self, *, chosen, frames, embeddings, target_length: float, min_shot: float, max_shot: float,
         max_distance: int, different_dates: bool, refine: bool, min_similarity: float, same_name: bool,
-        max_videos: int, used_combos: tuple[str, ...],
+        max_videos: int, used_combos: tuple[str, ...], cache, refined_cuts,
     ):
         embedded = []
         embedded_map = {}
@@ -87,7 +90,7 @@ class PlanMashup:
                 videos=tuple(embedded), embeddings=embedded_map, target_length=target_length,
                 min_shot=min_shot, max_shot=max_shot, min_similarity=min_similarity,
                 different_dates=different_dates, same_name=same_name, max_videos=max_videos, used_combos=used_combos,
-                refine=refine,
+                refine=refine, cache=cache, refined_cuts=refined_cuts,
             )
         builder = BuildMashupShots()
         return builder.call(

@@ -10,6 +10,7 @@ from video_mashup.queries.rank_visual_pairs import RankVisualPairs
 from video_mashup.repositories.fingerprint_store import FingerprintStore
 from video_mashup.repositories.frame_embeddings import FrameEmbeddings
 from video_mashup.repositories.mashup_history import MashupHistory
+from video_mashup.repositories.refined_cut_cache import RefinedCutCache
 from video_mashup.value_objects.candidate_pair import CandidatePair
 from video_mashup.value_objects.candidates_result import CandidatesResult
 
@@ -33,10 +34,12 @@ class RankCandidates:
                 ids.append(video.id)
             loader = FrameEmbeddings(store=store)
             embeddings = loader.load_by_video(video_ids=tuple(ids))
+        cache = RefinedCutCache(path=db_path)
         ranked = self._rank(
             videos=videos, frames=frames, embeddings=embeddings, max_distance=max_distance,
             top_pairs=top_pairs, top_cuts=top_cuts, min_similarity=min_similarity,
             visual_score=visual_score, different_dates=different_dates, same_name=same_name,
+            refined_cuts=cache.load_all(),
         )
         result = CandidatesResult(
             video_count=len(videos), max_distance=max_distance, pairs=ranked, report_path=report_path,
@@ -49,7 +52,7 @@ class RankCandidates:
 
     def _rank(
         self, *, videos, frames, embeddings, max_distance: int, top_pairs: int, top_cuts: int,
-        min_similarity: float, visual_score: bool, different_dates: bool, same_name: bool,
+        min_similarity: float, visual_score: bool, different_dates: bool, same_name: bool, refined_cuts,
     ) -> tuple[CandidatePair, ...]:
         embedded = 0
         for video in videos:
@@ -59,7 +62,7 @@ class RankCandidates:
             finder = FindEmbeddingCuts()
             found = finder.call(
                 videos=videos, embeddings=embeddings, min_similarity=min_similarity,
-                different_dates=different_dates, same_name=same_name,
+                different_dates=different_dates, same_name=same_name, refined_cuts=refined_cuts,
             )
             visual = RankVisualPairs()
             return visual.call(pairs=found, top_pairs=top_pairs, top_cuts=top_cuts)
