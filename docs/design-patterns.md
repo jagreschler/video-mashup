@@ -22,6 +22,7 @@ A command does one job. The class name is a verb, and the method is `call`. Call
 - `ExportTimelineFolder` exports every JSON project in a folder as its own XML timeline. File: `src/video_mashup/commands/export_timeline_folder.py`.
 - `WriteTimelineXml` writes the XML file, creating parent folders when needed. File: `src/video_mashup/commands/write_timeline_xml.py`.
 - `PruneMissingVideos` finds missing cached videos and deletes them from the database. File: `src/video_mashup/commands/prune_missing_videos.py`.
+- `PruneMissingMashups` deletes mash-up history rows whose project and XML files are both gone, and clears a missing XML path. File: `src/video_mashup/commands/prune_missing_mashups.py`.
 - `RefineMatchCut` searches a native-frame window and returns the tightest visual cut. File: `src/video_mashup/commands/refine_match_cut.py`.
 - `EmbedFrames` turns OpenCV frames into DINOv2 embedding bytes. File: `src/video_mashup/commands/embed_frames.py`.
 - `EmbedVideos` embeds missing frames for scanned videos and saves them. File: `src/video_mashup/commands/embed_videos.py`.
@@ -105,7 +106,7 @@ An entry point is the command-line program. It reads the arguments and calls the
 - `candidates_summary.py` prints the ranked plain-text summary. File: `src/video_mashup/entry_points/candidates_summary.py`.
 - `plan_subcommand.py` checks the database and flags, then calls `PlanMashup`. File: `src/video_mashup/entry_points/plan_subcommand.py`.
 - `export_subcommand.py` checks `--fps`, then calls `ExportTimeline`. File: `src/video_mashup/entry_points/export_subcommand.py`.
-- `prune_subcommand.py` checks the database and optional folder, then calls `PruneMissingVideos`. File: `src/video_mashup/entry_points/prune_subcommand.py`.
+- `prune_subcommand.py` checks the database and optional folder, then calls `PruneMissingVideos` and `PruneMissingMashups`. File: `src/video_mashup/entry_points/prune_subcommand.py`.
 - `embed_subcommand.py` checks `--batch-size` and the database, then calls `EmbedVideos`. File: `src/video_mashup/entry_points/embed_subcommand.py`.
 
 ## Presenter

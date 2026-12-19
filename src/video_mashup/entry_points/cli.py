@@ -100,7 +100,7 @@ def build_parser(*, package_version: str) -> argparse.ArgumentParser:
     export.add_argument("--fps", type=int, default=30)
     export.add_argument("--name", default=None)
     export.add_argument("--db", default=None)
-    prune = subcommands.add_parser("prune", help="Remove cached videos whose files are no longer on disk.")
+    prune = subcommands.add_parser("prune", help="Remove cached videos and mash-up history whose files are no longer on disk.")
     prune.add_argument("folder", nargs="?", default=None)
     prune.add_argument("--db", default=None)
     embed = subcommands.add_parser("embed", help="Store DINOv2 embeddings for scanned frames.")

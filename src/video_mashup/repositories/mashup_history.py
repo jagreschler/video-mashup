@@ -45,6 +45,46 @@ class MashupHistory:
         finally:
             connection.close()
 
+    def list_all(self) -> tuple[SavedMashup, ...]:
+        if self._path.is_file() is False:
+            return ()
+        connection = self._connect()
+        try:
+            rows = connection.execute(
+                "SELECT id, combo_key, video_paths, project_path, xml_path, created_at FROM mashups ORDER BY id",
+            ).fetchall()
+        finally:
+            connection.close()
+        saved = []
+        for row in rows:
+            saved.append(
+                SavedMashup(
+                    id=row[0], combo_key=row[1], video_paths=row[2], project_path=row[3],
+                    xml_path=row[4], created_at=row[5],
+                )
+            )
+        return tuple(saved)
+
+    def delete(self, *, mashup_id: int) -> None:
+        if self._path.is_file() is False:
+            return
+        connection = self._connect()
+        try:
+            connection.execute("DELETE FROM mashups WHERE id = ?", (mashup_id,))
+            connection.commit()
+        finally:
+            connection.close()
+
+    def clear_xml(self, *, mashup_id: int) -> None:
+        if self._path.is_file() is False:
+            return
+        connection = self._connect()
+        try:
+            connection.execute("UPDATE mashups SET xml_path = NULL WHERE id = ?", (mashup_id,))
+            connection.commit()
+        finally:
+            connection.close()
+
     def used_combos(self) -> tuple[str, ...]:
         if self._path.is_file() is False:
             return ()
