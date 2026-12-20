@@ -121,6 +121,8 @@ A later `plan` can reuse a video combination after prune removes that mash-up.
 
 `--no-refine` keeps the 2 fps hash timestamps and skips frame-level cut refinement.
 
+`--min-visual-score 0.55` rejects a `smooth` match cut whose refined visual seam score is below this value. The default is 0.55.
+
 `--group NAME` tags scanned videos with a topic, limits `candidates`, `plan`, and `embed` to videos in that topic, or selects videos for `forget`.
 
 `--orientation landscape|portrait` keeps `candidates` and `plan` to videos of that orientation.

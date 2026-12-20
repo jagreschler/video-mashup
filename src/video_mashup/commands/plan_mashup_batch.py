@@ -23,7 +23,7 @@ class PlanMashupBatch:
         min_shot: float, max_shot: float, max_distance: int, different_dates: bool = False, refine: bool = True,
         min_similarity: float = 0.65, group: str | None = None, name: str | None = None, same_name: bool = False,
         max_videos: int = 8, song: str | None = None, on_progress=None, strategy: str = "smooth",
-        orientation: str | None = None,
+        orientation: str | None = None, min_visual_score: float = 0.55,
     ) -> tuple[MashupPlan, ...]:
         folder = Path(output_dir).expanduser()
         folder.mkdir(parents=True, exist_ok=True)
@@ -55,7 +55,7 @@ class PlanMashupBatch:
                 min_shot=min_shot, max_shot=max_shot, max_distance=max_distance, different_dates=different_dates,
                 refine=refine, min_similarity=min_similarity, group=group, name=name, same_name=same_name,
                 max_videos=max_videos, pairs=pairs, save=False, song_name=song_name, shot_durations=shot_durations,
-                strategy=strategy, orientation=orientation,
+                strategy=strategy, orientation=orientation, min_visual_score=min_visual_score,
             )
             paths = []
             for shot in plan.shots:
