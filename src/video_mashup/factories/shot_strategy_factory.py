@@ -1,14 +1,22 @@
 from video_mashup.strategies.embedding_match_strategy import EmbeddingMatchStrategy
 from video_mashup.strategies.hash_match_strategy import HashMatchStrategy
 from video_mashup.strategies.song_match_strategy import SongMatchStrategy
+from video_mashup.strategies.variety_strategy import VarietyStrategy
 
 
 class ShotStrategyFactory:
     def call(
         self, *, videos, frames, embeddings, shot_durations, target_length: float, min_shot: float, max_shot: float,
         max_distance: int, different_dates: bool, refine: bool, min_similarity: float, same_name: bool,
-        max_videos: int, used_combos, cache, refined_cuts, pairs,
+        max_videos: int, used_combos, cache, refined_cuts, pairs, strategy: str = "smooth",
     ):
+        if strategy == "variety":
+            return VarietyStrategy(
+                videos=videos, shot_durations=shot_durations, target_length=target_length, min_shot=min_shot,
+                max_shot=max_shot, different_dates=different_dates, max_videos=max_videos, used_combos=used_combos,
+            )
+        if strategy != "smooth":
+            raise ValueError(f"Unknown strategy: {strategy}")
         if shot_durations is not None:
             return SongMatchStrategy(
                 videos=videos, frames=frames, durations=shot_durations, max_distance=max_distance,

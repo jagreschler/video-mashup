@@ -17,7 +17,7 @@ class PlanMashup:
         min_shot: float, max_shot: float, max_distance: int, different_dates: bool = False,
         refine: bool = True, min_similarity: float = 0.65, group: str | None = None,
         name: str | None = None, same_name: bool = False, max_videos: int = 8, pairs=None, save: bool = True,
-        song_name: str | None = None, shot_durations: tuple[float, ...] | None = None,
+        song_name: str | None = None, shot_durations: tuple[float, ...] | None = None, strategy: str = "smooth",
     ) -> MashupPlan:
         store = FingerprintStore(path=db_path)
         with store:
@@ -51,6 +51,7 @@ class PlanMashup:
             target_length=target_length, min_shot=min_shot, max_shot=max_shot, max_distance=max_distance,
             different_dates=different_dates, refine=refine, min_similarity=min_similarity, same_name=same_name,
             max_videos=max_videos, used_combos=used_combos, cache=cache, refined_cuts=cache.load_all(), pairs=pairs,
+            strategy=strategy,
         )
         shots = strategy.call()
         if shot_durations is not None:
