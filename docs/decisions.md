@@ -322,6 +322,12 @@ This snapshot is version `0.36.0`.
 
 This snapshot is version `0.37.0`.
 
+## 2026-12-20 — Keep mash-ups and candidate pairs to one orientation
+
+`scan` stores each video's width and height, swapping them when rotation metadata is 90 or 270 degrees. `candidates` and `plan` fill missing dimensions from the video header without resampling frames. Landscape videos may mix with other landscape videos, and portrait videos may mix with other portrait videos. A candidate pair or mash-up never mixes those orientations. `--orientation landscape|portrait` limits ranking and planning to that orientation.
+
+This snapshot is version `0.38.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

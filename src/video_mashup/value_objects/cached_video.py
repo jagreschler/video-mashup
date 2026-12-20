@@ -11,3 +11,5 @@ class CachedVideo:
     duration: float
     sample_fps: float
     group: str | None = None
+    width: int | None = None
+    height: int | None = None

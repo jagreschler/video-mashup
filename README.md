@@ -123,6 +123,8 @@ A later `plan` can reuse a video combination after prune removes that mash-up.
 
 `--group NAME` tags scanned videos with a topic, limits `candidates`, `plan`, and `embed` to videos in that topic, or selects videos for `forget`.
 
+`--orientation landscape|portrait` keeps `candidates` and `plan` to videos of that orientation.
+
 `--strategy smooth|variety` sets the `plan` shot strategy. `smooth` keeps match-cut planning. `variety` cycles forward through videos without comparing frames.
 
 `--batch-size 32` sets how many frames `embed` sends to DINOv2 at once. The default is 32.

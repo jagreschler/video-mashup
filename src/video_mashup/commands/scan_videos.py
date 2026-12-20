@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from video_mashup.commands.backfill_video_dimensions import BackfillVideoDimensions
 from video_mashup.commands.sample_video_frames import SampleVideoFrames
 from video_mashup.queries.find_video_files import FindVideoFiles
 from video_mashup.repositories.fingerprint_store import FingerprintStore
@@ -31,6 +32,8 @@ class ScanVideos:
             )
             frames_stored = store.frame_count_for(paths=tuple(resolved_paths))
             stored_path = store.resolved_path()
+        backfill = BackfillVideoDimensions()
+        backfill.call(db_path=db_path, folder=folder)
         return ScanResult(
             scanned=scanned,
             cached=cached,
@@ -126,4 +129,6 @@ class ScanVideos:
             duration=video.duration,
             sample_fps=sample_fps,
             frames=video.frames,
+            width=video.width,
+            height=video.height,
         )

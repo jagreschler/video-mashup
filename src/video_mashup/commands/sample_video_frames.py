@@ -1,6 +1,7 @@
 import cv2
 
 from video_mashup.commands.compute_frame_hash import ComputeFrameHash
+from video_mashup.commands.read_video_dimensions import ReadVideoDimensions
 from video_mashup.value_objects.frame_fingerprint import FrameFingerprint
 from video_mashup.value_objects.video_frames import VideoFrames
 
@@ -25,11 +26,20 @@ class SampleVideoFrames:
                 native_fps=native_fps,
                 sample_fps=sample_fps,
             )
+            reader = ReadVideoDimensions()
+            dimensions = reader.call(path=path)
+            width = None
+            height = None
+            if dimensions is not None:
+                width = dimensions[0]
+                height = dimensions[1]
             return VideoFrames(
                 path=relative_path,
                 fps=native_fps,
                 duration=duration,
                 frames=tuple(frames),
+                width=width,
+                height=height,
             )
         finally:
             capture.release()

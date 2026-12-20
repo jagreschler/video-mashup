@@ -8,7 +8,7 @@ _VIDEOS = """
 CREATE TABLE IF NOT EXISTS videos (
     id INTEGER PRIMARY KEY, path TEXT NOT NULL UNIQUE, file_size INTEGER NOT NULL,
     mtime_ns INTEGER NOT NULL, fps REAL NOT NULL, duration REAL NOT NULL,
-    sample_fps REAL NOT NULL, video_group TEXT
+    sample_fps REAL NOT NULL, video_group TEXT, width INTEGER, height INTEGER
 )
 """
 _FRAMES = """
@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS frames (
     FOREIGN KEY(video_id) REFERENCES videos(id) ON DELETE CASCADE
 )
 """
-_VIDEO_COLUMNS = "id, path, file_size, mtime_ns, fps, duration, sample_fps, video_group"
+_VIDEO_COLUMNS = "id, path, file_size, mtime_ns, fps, duration, sample_fps, video_group, width, height"
 
 
 class FingerprintStore:
@@ -36,6 +36,8 @@ class FingerprintStore:
         connection.execute(_FRAMES)
         self._connection = connection
         self._ensure_column(table="videos", column="video_group", ddl="TEXT")
+        self._ensure_column(table="videos", column="width", ddl="INTEGER")
+        self._ensure_column(table="videos", column="height", ddl="INTEGER")
         self._ensure_column(table="frames", column="embedding", ddl="BLOB")
         return self
 
@@ -90,10 +92,18 @@ class FingerprintStore:
             (group, path),
         )
 
+    def update_dimensions(self, *, path: str, width: int, height: int) -> None:
+        connection = self.connection()
+        connection.execute(
+            "UPDATE videos SET width = ?, height = ? WHERE path = ?",
+            (width, height, path),
+        )
+
     def _video(self, *, row) -> CachedVideo:
         return CachedVideo(
             id=row[0], path=row[1], file_size=row[2], mtime_ns=row[3],
             fps=row[4], duration=row[5], sample_fps=row[6], group=row[7],
+            width=row[8], height=row[9],
         )
 
     def list_frames(self) -> tuple[StoredFrame, ...]:

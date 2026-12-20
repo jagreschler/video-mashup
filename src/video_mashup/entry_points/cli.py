@@ -38,7 +38,7 @@ def main(argv: list[str] | None = None) -> None:
             top_cuts=arguments.top_cuts, report_path=arguments.report, open_browser=arguments.no_open is False,
             different_dates=arguments.different_dates, group=arguments.group,
             min_similarity=arguments.min_similarity, visual_score=arguments.no_visual_score is False,
-            name=arguments.name, same_name=arguments.same_name,
+            name=arguments.name, same_name=arguments.same_name, orientation=arguments.orientation,
         )
         return
     if arguments.command == "plan":
@@ -50,7 +50,7 @@ def main(argv: list[str] | None = None) -> None:
             group=arguments.group, name=arguments.name, same_name=arguments.same_name,
             pairs_dir=arguments.pairs_dir, top_pairs=arguments.top_pairs,
             max_videos=arguments.max_videos, count=arguments.count, output_dir=arguments.output_dir,
-            song=arguments.song, strategy=arguments.strategy,
+            song=arguments.song, strategy=arguments.strategy, orientation=arguments.orientation,
         )
         return
     if arguments.command == "preview":
