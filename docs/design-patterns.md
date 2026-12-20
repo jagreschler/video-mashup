@@ -73,7 +73,10 @@ A query answers a question and leaves the files alone.
 - `ExtractFrameFeatures` resizes one frame to 160×90 and returns its spatial HSV grid, edge-orientation grid, and luminance layout. File: `src/video_mashup/queries/extract_frame_features.py`.
 - `CosineMatrix` returns cosine similarities between two sets of stored embedding blobs. File: `src/video_mashup/queries/cosine_matrix.py`.
 - `FindEmbeddingCuts` builds candidate pairs from stored embeddings, skips pairs below the minimum cosine score, and keeps the strongest distinct cuts up to `max_cuts`. Cached refined cuts replace coarse timestamps and blend the refined score. File: `src/video_mashup/queries/find_embedding_cuts.py`.
-- `BuildEmbeddingShots` tries strong embedding openings and walks match cuts until the target length or no further cut. Each landing stays at or after that video's forward cursor. File: `src/video_mashup/queries/build_embedding_shots.py`.
+- `FindEmbeddingOpenings` ranks embedding openings by cut score, remaining footage, path, and start time. File: `src/video_mashup/queries/find_embedding_openings.py`.
+- `EvaluateSeamCut` scores the top embedding cuts with a refined visual seam, rejects a seam below `--min-visual-score`, and returns the refined timestamps. File: `src/video_mashup/queries/evaluate_seam_cut.py`.
+- `WalkEmbeddingShots` walks embedding match cuts until the target length or no further cut, and records the weakest and average seam scores. File: `src/video_mashup/queries/walk_embedding_shots.py`.
+- `BuildEmbeddingShots` tries strong embedding openings and ranks mash-ups by capped length, weakest seam, average seam, and video count. Each landing stays at or after that video's forward cursor. File: `src/video_mashup/queries/build_embedding_shots.py`.
 - `RefineShotSequence` refines each chosen embedding transition with nearby native frames and keeps the original cut when refinement cannot run. A cache hit reuses the stored refined timestamps. A refined in time stays at or after the previous out time of that same video. File: `src/video_mashup/queries/refine_shot_sequence.py`.
 - `FindFilenameTokens` returns the descriptive tokens in a filename stem and reports whether two videos share one. File: `src/video_mashup/queries/find_filename_tokens.py`.
 - `BuildPairPlanPath` returns the JSON path for one pair, adding a numeric suffix when that name is already used. File: `src/video_mashup/queries/build_pair_plan_path.py`.
@@ -142,6 +145,7 @@ An entry point is the command-line program. It reads the arguments and calls the
 - `candidates_subcommand.py` checks the database and flags, then calls `RankCandidates`. File: `src/video_mashup/entry_points/candidates_subcommand.py`.
 - `candidates_summary.py` prints the ranked plain-text summary. File: `src/video_mashup/entry_points/candidates_summary.py`.
 - `plan_subcommand.py` checks the database and flags, then calls `PlanMashup`. File: `src/video_mashup/entry_points/plan_subcommand.py`.
+- `plan_summary.py` prints the saved mash-up summary and the pair-plan batch summary. File: `src/video_mashup/entry_points/plan_summary.py`.
 - `preview_subcommand.py` checks the path, writes the gallery, and opens it unless `--no-open` is set. File: `src/video_mashup/entry_points/preview_subcommand.py`.
 - `export_subcommand.py` checks `--fps`, then calls `ExportTimeline`. File: `src/video_mashup/entry_points/export_subcommand.py`.
 - `prune_subcommand.py` checks the database and optional folder, then calls `PruneMissingVideos` and `PruneMissingMashups`. File: `src/video_mashup/entry_points/prune_subcommand.py`.

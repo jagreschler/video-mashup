@@ -328,6 +328,12 @@ This snapshot is version `0.37.0`.
 
 This snapshot is version `0.38.0`.
 
+## 2026-12-20 — Rank smooth mash-ups by the weakest visual seam
+
+`smooth` planning ranks candidate mash-ups by capped length, then the weakest cut score, then the average cut score, then video count. A full-length mash-up with cleaner seams beats a longer list of weaker cuts. When refinement is on and both video files exist, each step scores the top embedding cuts with `RefineMatchCut`, drops a seam below `--min-visual-score`, and keeps the refined timestamps. The default minimum is 0.55. `--no-refine`, or a missing video file, keeps embedding-only cut choice. Existing databases do not need a re-scan.
+
+This snapshot is version `0.39.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

@@ -21,7 +21,7 @@ class PlanPairMashups:
         min_shot: float, max_shot: float, max_distance: int, top_pairs: int,
         different_dates: bool = False, refine: bool = True, min_similarity: float = 0.65,
         group: str | None = None, name: str | None = None, same_name: bool = False,
-        orientation: str | None = None,
+        orientation: str | None = None, min_visual_score: float = 0.55,
     ) -> tuple[str, ...]:
         backfill = BackfillVideoDimensions()
         backfill.call(db_path=db_path)
@@ -69,6 +69,7 @@ class PlanPairMashups:
                 target_length=target_length, min_shot=min_shot, max_shot=max_shot,
                 max_distance=max_distance, different_dates=different_dates, refine=refine,
                 min_similarity=min_similarity, same_name=same_name, orientation=orientation,
+                min_visual_score=min_visual_score,
             )
             written.append(output_path)
         return tuple(written)
