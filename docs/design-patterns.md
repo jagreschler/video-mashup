@@ -9,6 +9,10 @@ A command does one job. The class name is a verb, and the method is `call`. Call
 - `ComputeFrameHash` hashes one frame. File: `src/video_mashup/commands/compute_frame_hash.py`.
 - `SampleVideoFrames` reads one video and fingerprints the sampled frames. File: `src/video_mashup/commands/sample_video_frames.py`.
 - `ScanVideos` finds videos, samples new or changed ones, and stores fingerprints. File: `src/video_mashup/commands/scan_videos.py`.
+- `ReadVideoDimensions` reads width and height from a video header and swaps them when rotation metadata is 90 or 270 degrees. File: `src/video_mashup/commands/read_video_dimensions.py`.
+- `BackfillVideoDimensions` fills missing stored width and height from video headers without resampling frames. File: `src/video_mashup/commands/backfill_video_dimensions.py`.
+- `RankLoadedCandidates` ranks match-cut pairs inside each orientation group. File: `src/video_mashup/commands/rank_loaded_candidates.py`.
+- `PlanOrientationShots` builds mash-up shots from videos that share one orientation. File: `src/video_mashup/commands/plan_orientation_shots.py`.
 - `DetectSceneCuts` runs the FFmpeg scene filter and returns cut timestamps. File: `src/video_mashup/commands/detect_scene_cuts.py`.
 - `ScanSong` detects scene cuts for one video or a folder, skips songs already saved unless forced, and saves each song. File: `src/video_mashup/commands/scan_song.py`.
 - `ScanAudio` finds audio files under a folder, saves them, and counts songs that match an indexed file. File: `src/video_mashup/commands/scan_audio.py`.
@@ -62,6 +66,8 @@ A query answers a question and leaves the files alone.
 - `FindMissingVideos` returns stored videos in scope whose files are no longer on disk. File: `src/video_mashup/queries/find_missing_videos.py`.
 - `FindGroups` counts videos in each group and includes ungrouped videos. File: `src/video_mashup/queries/find_groups.py`.
 - `FindGroupVideos` returns the stored paths of videos in one group, sorted. File: `src/video_mashup/queries/find_group_videos.py`.
+- `FindVideoOrientation` returns landscape, portrait, square, or unknown from width and height. File: `src/video_mashup/queries/find_video_orientation.py`.
+- `FindOrientationVideos` groups stored videos by orientation and can keep one orientation. File: `src/video_mashup/queries/find_orientation_videos.py`.
 - `FindForgetVideos` returns stored videos that match a path, a group, or both. File: `src/video_mashup/queries/find_forget_videos.py`.
 - `ScoreFrameSimilarity` returns a `0.0`–`1.0` spatial color, orientation, and layout score for two frames or two `FrameFeatures`. File: `src/video_mashup/queries/score_frame_similarity.py`.
 - `ExtractFrameFeatures` resizes one frame to 160×90 and returns its spatial HSV grid, edge-orientation grid, and luminance layout. File: `src/video_mashup/queries/extract_frame_features.py`.
@@ -86,7 +92,7 @@ A value object is a small frozen record passed from one command to another. It h
 
 - `FrameFingerprint` holds one sample time and its fingerprint. File: `src/video_mashup/value_objects/frame_fingerprint.py`.
 - `VideoFrames` holds one video's path, frame rate, duration, and sampled fingerprints. File: `src/video_mashup/value_objects/video_frames.py`.
-- `CachedVideo` holds one stored video row, including its optional topic group. File: `src/video_mashup/value_objects/cached_video.py`.
+- `CachedVideo` holds one stored video row, including its optional topic group, width, and height. File: `src/video_mashup/value_objects/cached_video.py`.
 - `ScanResult` holds how many videos were scanned or cached, the frame count, and the database path. File: `src/video_mashup/value_objects/scan_result.py`.
 - `StoredFrame` holds one stored video id, sample time, and fingerprint. File: `src/video_mashup/value_objects/stored_frame.py`.
 - `MatchCut` holds one matching frame pair, its Hamming distance, and an optional visual similarity score. File: `src/video_mashup/value_objects/match_cut.py`.
@@ -114,7 +120,7 @@ A value object is a small frozen record passed from one command to another. It h
 
 A repository reads and writes the SQLite fingerprint database. Other code asks the repository instead of opening the database itself.
 
-- `FingerprintStore` opens one connection, creates or upgrades the `videos` and `frames` tables, looks up a stored video, lists videos and frames, and updates a video group. File: `src/video_mashup/repositories/fingerprint_store.py`.
+- `FingerprintStore` opens one connection, creates or upgrades the `videos` and `frames` tables, looks up a stored video, lists videos and frames, updates a video group, and stores width and height. File: `src/video_mashup/repositories/fingerprint_store.py`.
 - `FrameEmbeddings` lists frames that still need embeddings, loads stored embeddings, and saves one video's embeddings in a transaction. File: `src/video_mashup/repositories/frame_embeddings.py`.
 - `SaveVideoFrames` upserts one video and replaces that video's frames in a transaction. File: `src/video_mashup/repositories/save_video_frames.py`.
 - `DeleteVideos` deletes video ids in a transaction and returns how many frames were removed. File: `src/video_mashup/repositories/delete_videos.py`.

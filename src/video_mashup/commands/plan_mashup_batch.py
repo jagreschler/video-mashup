@@ -1,10 +1,12 @@
 from datetime import datetime, timezone
 from pathlib import Path
 
+from video_mashup.commands.backfill_video_dimensions import BackfillVideoDimensions
 from video_mashup.commands.plan_mashup import PlanMashup
 from video_mashup.commands.write_project_file import WriteProjectFile
 from video_mashup.queries.build_song_durations import BuildSongDurations
 from video_mashup.queries.find_embedding_cuts import FindEmbeddingCuts
+from video_mashup.queries.find_orientation_videos import FindOrientationVideos
 from video_mashup.queries.find_plan_videos import FindPlanVideos
 from video_mashup.queries.find_song_by_query import FindSongByQuery
 from video_mashup.repositories.song_library import SongLibrary
@@ -21,6 +23,7 @@ class PlanMashupBatch:
         min_shot: float, max_shot: float, max_distance: int, different_dates: bool = False, refine: bool = True,
         min_similarity: float = 0.65, group: str | None = None, name: str | None = None, same_name: bool = False,
         max_videos: int = 8, song: str | None = None, on_progress=None, strategy: str = "smooth",
+        orientation: str | None = None,
     ) -> tuple[MashupPlan, ...]:
         folder = Path(output_dir).expanduser()
         folder.mkdir(parents=True, exist_ok=True)
@@ -29,6 +32,7 @@ class PlanMashupBatch:
             pairs = self._pairs(
                 db_path=db_path, video_names=video_names, min_similarity=min_similarity,
                 different_dates=different_dates, group=group, name=name, same_name=same_name,
+                orientation=orientation,
             )
         history = MashupHistory(path=db_path)
         planner = PlanMashup()
@@ -51,7 +55,7 @@ class PlanMashupBatch:
                 min_shot=min_shot, max_shot=max_shot, max_distance=max_distance, different_dates=different_dates,
                 refine=refine, min_similarity=min_similarity, group=group, name=name, same_name=same_name,
                 max_videos=max_videos, pairs=pairs, save=False, song_name=song_name, shot_durations=shot_durations,
-                strategy=strategy,
+                strategy=strategy, orientation=orientation,
             )
             paths = []
             for shot in plan.shots:
@@ -88,8 +92,10 @@ class PlanMashupBatch:
 
     def _pairs(
         self, *, db_path: str, video_names: tuple[str, ...], min_similarity: float, different_dates: bool,
-        group: str | None, name: str | None, same_name: bool,
+        group: str | None, name: str | None, same_name: bool, orientation: str | None,
     ):
+        backfill = BackfillVideoDimensions()
+        backfill.call(db_path=db_path)
         store = FingerprintStore(path=db_path)
         with store:
             videos = store.list_videos()
@@ -113,10 +119,17 @@ class PlanMashupBatch:
             return None
         cache = RefinedCutCache(path=db_path)
         cuts = FindEmbeddingCuts()
-        return cuts.call(
-            videos=tuple(embedded), embeddings=embeddings, min_similarity=min_similarity,
-            different_dates=different_dates, same_name=same_name, refined_cuts=cache.load_all(),
-        )
+        finder = FindOrientationVideos()
+        groups = finder.call(videos=tuple(embedded), orientation=orientation)
+        found = []
+        for videos in groups:
+            group_cuts = cuts.call(
+                videos=videos, embeddings=embeddings, min_similarity=min_similarity,
+                different_dates=different_dates, same_name=same_name, refined_cuts=cache.load_all(),
+            )
+            for pair in group_cuts:
+                found.append(pair)
+        return tuple(found)
 
     def _in_group(self, *, videos, group: str):
         chosen = []

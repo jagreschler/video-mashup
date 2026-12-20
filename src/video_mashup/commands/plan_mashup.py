@@ -1,8 +1,9 @@
 from datetime import datetime, timezone
 from pathlib import Path
 
+from video_mashup.commands.backfill_video_dimensions import BackfillVideoDimensions
+from video_mashup.commands.plan_orientation_shots import PlanOrientationShots
 from video_mashup.commands.write_project_file import WriteProjectFile
-from video_mashup.factories.shot_strategy_factory import ShotStrategyFactory
 from video_mashup.queries.find_plan_videos import FindPlanVideos
 from video_mashup.repositories.fingerprint_store import FingerprintStore
 from video_mashup.repositories.frame_embeddings import FrameEmbeddings
@@ -18,7 +19,10 @@ class PlanMashup:
         refine: bool = True, min_similarity: float = 0.65, group: str | None = None,
         name: str | None = None, same_name: bool = False, max_videos: int = 8, pairs=None, save: bool = True,
         song_name: str | None = None, shot_durations: tuple[float, ...] | None = None, strategy: str = "smooth",
+        orientation: str | None = None,
     ) -> MashupPlan:
+        backfill = BackfillVideoDimensions()
+        backfill.call(db_path=db_path)
         store = FingerprintStore(path=db_path)
         with store:
             videos = store.list_videos()
@@ -34,26 +38,17 @@ class PlanMashup:
                 ids.append(video.id)
             loader = FrameEmbeddings(store=store)
             embeddings = loader.load_by_video(video_ids=tuple(ids))
-        chosen_ids = set()
-        for video in chosen:
-            chosen_ids.add(video.id)
-        chosen_frames = []
-        for frame in frames:
-            included = frame.video_id in chosen_ids
-            if included is True:
-                chosen_frames.append(frame)
         history = MashupHistory(path=db_path)
         used_combos = history.used_combos()
         cache = RefinedCutCache(path=db_path)
-        factory = ShotStrategyFactory()
-        strategy = factory.call(
-            videos=chosen, frames=tuple(chosen_frames), embeddings=embeddings, shot_durations=shot_durations,
-            target_length=target_length, min_shot=min_shot, max_shot=max_shot, max_distance=max_distance,
-            different_dates=different_dates, refine=refine, min_similarity=min_similarity, same_name=same_name,
-            max_videos=max_videos, used_combos=used_combos, cache=cache, refined_cuts=cache.load_all(), pairs=pairs,
-            strategy=strategy,
+        planner = PlanOrientationShots()
+        shots = planner.call(
+            chosen=chosen, frames=frames, embeddings=embeddings, pairs=pairs, used_combos=used_combos,
+            cache=cache, target_length=target_length, min_shot=min_shot, max_shot=max_shot,
+            max_distance=max_distance, different_dates=different_dates, refine=refine,
+            min_similarity=min_similarity, same_name=same_name, max_videos=max_videos,
+            shot_durations=shot_durations, strategy=strategy, orientation=orientation,
         )
-        shots = strategy.call()
         if shot_durations is not None:
             target_length = 0.0
             for duration in shot_durations:

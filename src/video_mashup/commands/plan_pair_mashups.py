@@ -1,6 +1,8 @@
 from pathlib import Path
 
+from video_mashup.commands.backfill_video_dimensions import BackfillVideoDimensions
 from video_mashup.commands.plan_mashup import PlanMashup
+from video_mashup.queries.find_orientation_videos import FindOrientationVideos
 from video_mashup.queries.build_pair_plan_path import BuildPairPlanPath
 from video_mashup.queries.find_embedding_cuts import FindEmbeddingCuts
 from video_mashup.queries.find_match_cuts import FindMatchCuts
@@ -19,7 +21,10 @@ class PlanPairMashups:
         min_shot: float, max_shot: float, max_distance: int, top_pairs: int,
         different_dates: bool = False, refine: bool = True, min_similarity: float = 0.65,
         group: str | None = None, name: str | None = None, same_name: bool = False,
+        orientation: str | None = None,
     ) -> tuple[str, ...]:
+        backfill = BackfillVideoDimensions()
+        backfill.call(db_path=db_path)
         store = FingerprintStore(path=db_path)
         with store:
             videos = store.list_videos()
@@ -35,9 +40,10 @@ class PlanPairMashups:
                 ids.append(video.id)
             loader = FrameEmbeddings(store=store)
             embeddings = loader.load_by_video(video_ids=tuple(ids))
-        chosen_frames = self._frames_for(frames=frames, ids=set(ids))
-        pairs = self._rank(
-            videos=chosen, frames=chosen_frames, embeddings=embeddings, max_distance=max_distance,
+        finder = FindOrientationVideos()
+        groups = finder.call(videos=chosen, orientation=orientation)
+        pairs = self._rank_groups(
+            groups=groups, frames=frames, embeddings=embeddings, max_distance=max_distance,
             top_pairs=top_pairs, min_similarity=min_similarity, different_dates=different_dates,
             same_name=same_name,
         )
@@ -62,10 +68,29 @@ class PlanPairMashups:
                 db_path=db_path, output_path=output_path, video_names=(pair.path_a, pair.path_b),
                 target_length=target_length, min_shot=min_shot, max_shot=max_shot,
                 max_distance=max_distance, different_dates=different_dates, refine=refine,
-                min_similarity=min_similarity, same_name=same_name,
+                min_similarity=min_similarity, same_name=same_name, orientation=orientation,
             )
             written.append(output_path)
         return tuple(written)
+
+    def _rank_groups(
+        self, *, groups, frames, embeddings, max_distance: int, top_pairs: int,
+        min_similarity: float, different_dates: bool, same_name: bool,
+    ) -> tuple[CandidatePair, ...]:
+        found: list[CandidatePair] = []
+        for videos in groups:
+            ids = set()
+            for video in videos:
+                ids.add(video.id)
+            ranked = self._rank(
+                videos=videos, frames=self._frames_for(frames=frames, ids=ids), embeddings=embeddings,
+                max_distance=max_distance, top_pairs=top_pairs, min_similarity=min_similarity,
+                different_dates=different_dates, same_name=same_name,
+            )
+            for pair in ranked:
+                found.append(pair)
+        visual = RankVisualPairs()
+        return visual.call(pairs=tuple(found), top_pairs=top_pairs, top_cuts=6)
 
     def _rank(
         self, *, videos, frames, embeddings, max_distance: int, top_pairs: int,

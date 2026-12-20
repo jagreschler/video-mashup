@@ -9,3 +9,5 @@ class VideoFrames:
     fps: float
     duration: float
     frames: tuple[FrameFingerprint, ...]
+    width: int | None = None
+    height: int | None = None

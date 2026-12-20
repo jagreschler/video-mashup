@@ -16,6 +16,8 @@ class SaveVideoFrames:
         duration: float,
         sample_fps: float,
         frames: tuple[FrameFingerprint, ...],
+        width: int | None = None,
+        height: int | None = None,
     ) -> None:
         connection = store.connection()
         connection.execute("BEGIN")
@@ -28,6 +30,8 @@ class SaveVideoFrames:
                 fps=fps,
                 duration=duration,
                 sample_fps=sample_fps,
+                width=width,
+                height=height,
             )
             connection.execute("DELETE FROM frames WHERE video_id = ?", (video_id,))
             for frame in frames:
@@ -50,19 +54,23 @@ class SaveVideoFrames:
         fps: float,
         duration: float,
         sample_fps: float,
+        width: int | None,
+        height: int | None,
     ) -> int:
         connection.execute(
             """
-            INSERT INTO videos (path, file_size, mtime_ns, fps, duration, sample_fps)
-            VALUES (?, ?, ?, ?, ?, ?)
+            INSERT INTO videos (path, file_size, mtime_ns, fps, duration, sample_fps, width, height)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(path) DO UPDATE SET
                 file_size = excluded.file_size,
                 mtime_ns = excluded.mtime_ns,
                 fps = excluded.fps,
                 duration = excluded.duration,
-                sample_fps = excluded.sample_fps
+                sample_fps = excluded.sample_fps,
+                width = excluded.width,
+                height = excluded.height
             """,
-            (path, file_size, mtime_ns, fps, duration, sample_fps),
+            (path, file_size, mtime_ns, fps, duration, sample_fps, width, height),
         )
         row = connection.execute(
             "SELECT id FROM videos WHERE path = ?",

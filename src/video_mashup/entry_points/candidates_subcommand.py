@@ -22,6 +22,7 @@ def candidates_subcommand(
     visual_score: bool,
     name: str | None = None,
     same_name: bool = False,
+    orientation: str | None = None,
 ) -> None:
     if min_similarity < 0.0 or min_similarity > 1.0:
         print("--min-similarity must be between 0.0 and 1.0", file=sys.stderr)
@@ -73,6 +74,7 @@ def candidates_subcommand(
             visual_score=visual_score,
             name=chosen_name,
             same_name=same_name,
+            orientation=orientation,
         )
     except (RuntimeError, OSError) as error:
         print(str(error), file=sys.stderr)
