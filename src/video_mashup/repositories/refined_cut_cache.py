@@ -52,6 +52,24 @@ class RefinedCutCache:
         finally:
             connection.close()
 
+    def delete_for_paths(self, *, paths: tuple[str, ...]) -> int:
+        if len(paths) == 0:
+            connection = self._connect()
+            connection.close()
+            return 0
+        placeholders = ",".join("?" for _ in paths)
+        query = (
+            f"DELETE FROM refined_cuts WHERE path_a IN ({placeholders}) "
+            f"OR path_b IN ({placeholders})"
+        )
+        connection = self._connect()
+        try:
+            cursor = connection.execute(query, paths + paths)
+            connection.commit()
+            return int(cursor.rowcount)
+        finally:
+            connection.close()
+
     def load_all(self) -> dict[tuple[str, str, float, float], RefinedCut]:
         connection = self._connect()
         try:
