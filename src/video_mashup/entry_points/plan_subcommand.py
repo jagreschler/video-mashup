@@ -16,7 +16,7 @@ def plan_subcommand(
     min_shot: float, max_shot: float, max_distance: int, different_dates: bool, min_similarity: float,
     refine: bool, group: str | None, name: str | None = None, same_name: bool = False,
     pairs_dir: str | None = None, top_pairs: int = 20, max_videos: int = 8, count: int = 1,
-    output_dir: str | None = None, song: str | None = None,
+    output_dir: str | None = None, song: str | None = None, strategy: str = "smooth",
 ) -> None:
     if count < 1:
         print("--count must be at least 1", file=sys.stderr)
@@ -83,7 +83,7 @@ def plan_subcommand(
                 target_length=target_length, min_shot=min_shot, max_shot=max_shot, max_distance=max_distance,
                 different_dates=different_dates, refine=refine, min_similarity=min_similarity,
                 group=chosen_group, name=chosen_name, same_name=same_name, max_videos=max_videos, song=song,
-                on_progress=on_progress,
+                on_progress=on_progress, strategy=strategy,
             )
         except (RuntimeError, OSError, ValueError) as error:
             print(str(error), file=sys.stderr)
@@ -103,6 +103,7 @@ def plan_subcommand(
             min_shot=min_shot, max_shot=max_shot, max_distance=max_distance, different_dates=different_dates,
             refine=refine, min_similarity=min_similarity, group=chosen_group, name=chosen_name,
             same_name=same_name, max_videos=max_videos, song_name=song_name, shot_durations=shot_durations,
+            strategy=strategy,
         )
     except (RuntimeError, OSError, ValueError) as error:
         print(str(error), file=sys.stderr)
@@ -146,5 +147,4 @@ def _summary(*, plan: MashupPlan) -> str:
     return (
         f"{len(plan.shots)} shots, {plan.total_duration_seconds:.3f} seconds, "
         f"{match_count} match cuts, {fallback_count} fallback cuts\n"
-        f"Saved {plan.output_path}"
-    )
+        f"Saved {plan.output_path}")

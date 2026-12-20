@@ -310,6 +310,12 @@ This snapshot is version `0.34.0`.
 
 This snapshot is version `0.35.0`.
 
+## 2026-12-20 — Add a variety shot strategy
+
+`plan --strategy variety` builds shots without comparing embeddings or dHash frames and without cut refinement. Each video starts at `0.0` and only moves forward. Every shot switches to a different video, and `--different-dates` also requires a different calendar date. The planner prefers the least recently used video that still has enough forward footage, stays within `--max-videos`, and pulls in a fresh video when the active set runs dry. `--count` still skips video combinations already saved. `--strategy smooth` keeps the previous song, embedding, and dHash planners. A variety batch does not scan embedding pairs.
+
+This snapshot is version `0.36.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

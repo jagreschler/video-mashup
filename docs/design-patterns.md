@@ -72,6 +72,7 @@ A query answers a question and leaves the files alone.
 - `FindSongEmbeddingCut` scores pre-decoded embeddings and can limit the search to the 20-second window after a video's cursor. File: `src/video_mashup/queries/find_song_embedding_cut.py`.
 - `FindSongNextCut` picks the next song-plan cut. It searches the near-cursor window first, then widens to later forward frames. File: `src/video_mashup/queries/find_song_next_cut.py`.
 - `BuildSongShots` builds one match-cut shot for each song duration. Each source video advances forward, planning stops after at most 25 failed openings, and a dry `--max-videos` set can pull in a fresh video. File: `src/video_mashup/queries/build_song_shots.py`.
+- `BuildVarietyShots` cycles videos forward from `0.0`, switches videos on every shot, and skips frame matching. File: `src/video_mashup/queries/build_variety_shots.py`.
 - `SnapSongShots` fits each song shot to its duration and keeps the in time at or after that video's previous out time. File: `src/video_mashup/queries/snap_song_shots.py`.
 
 ## Value object
@@ -137,7 +138,7 @@ An entry point is the command-line program. It reads the arguments and calls the
 
 A factory chooses one strategy and returns it ready to call.
 
-- `ShotStrategyFactory` returns `SongMatchStrategy` when song durations are present, `EmbeddingMatchStrategy` when at least two chosen videos have embeddings, and `HashMatchStrategy` otherwise. File: `src/video_mashup/factories/shot_strategy_factory.py`.
+- `ShotStrategyFactory` returns `VarietyStrategy` when the strategy is `variety`. For `smooth`, it returns `SongMatchStrategy` when song durations are present, `EmbeddingMatchStrategy` when at least two chosen videos have embeddings, and `HashMatchStrategy` otherwise. Any other strategy name raises `ValueError`. File: `src/video_mashup/factories/shot_strategy_factory.py`.
 
 ## Strategy
 
@@ -146,6 +147,7 @@ A strategy builds one mash-up shot sequence. Each strategy stores only the input
 - `SongMatchStrategy` builds song-timed shots with `BuildSongShots`. File: `src/video_mashup/strategies/song_match_strategy.py`.
 - `EmbeddingMatchStrategy` builds embedding match shots with `BuildEmbeddingShots`. File: `src/video_mashup/strategies/embedding_match_strategy.py`.
 - `HashMatchStrategy` builds dHash match shots with `BuildMashupShots`. File: `src/video_mashup/strategies/hash_match_strategy.py`.
+- `VarietyStrategy` builds forward-only shots that switch videos on every cut, with song durations or a target length. File: `src/video_mashup/strategies/variety_strategy.py`.
 
 ## Presenter
 

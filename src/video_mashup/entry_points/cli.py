@@ -47,7 +47,7 @@ def main(argv: list[str] | None = None) -> None:
             group=arguments.group, name=arguments.name, same_name=arguments.same_name,
             pairs_dir=arguments.pairs_dir, top_pairs=arguments.top_pairs,
             max_videos=arguments.max_videos, count=arguments.count, output_dir=arguments.output_dir,
-            song=arguments.song,
+            song=arguments.song, strategy=arguments.strategy,
         )
         return
     if arguments.command == "preview":
@@ -123,6 +123,7 @@ def build_parser(*, package_version: str) -> argparse.ArgumentParser:
     plan.add_argument("--count", type=int, default=1)
     plan.add_argument("--output-dir", default=None)
     plan.add_argument("--song", default=None)
+    plan.add_argument("--strategy", choices=("smooth", "variety"), default="smooth")
     preview = subcommands.add_parser("preview", help="Write an HTML gallery of planned mash-ups.")
     preview.add_argument("path")
     preview.add_argument("--output", default=None)
