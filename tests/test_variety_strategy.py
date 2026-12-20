@@ -122,7 +122,7 @@ def test_variety_supports_song_durations_target_length_and_batch_combos(tmp_path
     second = json.loads((folder / "mashup-02.json").read_text())
     left = {shot["video_path"] for shot in first["shots"]}
     right = {shot["video_path"] for shot in second["shots"]}
-    assert left != right
+    assert left.isdisjoint(right)
 
 
 def test_variety_plan_exports_a_filmora_timeline(tmp_path: Path) -> None:

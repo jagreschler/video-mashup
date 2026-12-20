@@ -12,10 +12,12 @@ class BuildVarietyShots:
         max_shot: float, different_dates: bool, max_videos: int, used_combos,
     ) -> tuple[MashupShot, ...]:
         best, fallback = None, None
-        for start in sorted(videos, key=self._path_key):
+        prior_videos = self._prior_videos(used_combos=used_combos)
+        for start in self._starts(videos=videos, prior_videos=prior_videos):
             shots = self._walk(
                 start=start, videos=videos, shot_durations=shot_durations, target_length=target_length,
                 min_shot=min_shot, max_shot=max_shot, different_dates=different_dates, max_videos=max_videos,
+                prior_videos=prior_videos,
             )
             if shots is None:
                 continue
@@ -30,7 +32,24 @@ class BuildVarietyShots:
             raise RuntimeError("Could not build a mash-up plan from the scanned videos")
         return chosen
 
-    def _walk(self, *, start, videos, shot_durations, target_length, min_shot, max_shot, different_dates, max_videos):
+    def _prior_videos(self, *, used_combos) -> set[str]:
+        prior_videos: set[str] = set()
+        for combo in used_combos:
+            for path in json.loads(combo):
+                prior_videos.add(path)
+        return prior_videos
+
+    def _starts(self, *, videos, prior_videos):
+        ordered = sorted(videos, key=self._path_key)
+        fresh, used = [], []
+        for video in ordered:
+            if video.path in prior_videos:
+                used.append(video)
+            else:
+                fresh.append(video)
+        return tuple(fresh + used)
+
+    def _walk(self, *, start, videos, shot_durations, target_length, min_shot, max_shot, different_dates, max_videos, prior_videos):
         shots, cursors, last_used, used = [], {}, {}, {start.path}
         current, spent, step = start, 0.0, 0
         while True:
@@ -50,7 +69,7 @@ class BuildVarietyShots:
             if shot_durations is None and spent + 0.0005 >= target_length:
                 break
             needed = self._needed(shot_durations=shot_durations, index=len(shots), target_length=target_length, spent=spent, min_shot=min_shot, max_shot=max_shot)
-            nxt = self._next(videos=videos, current=current, cursors=cursors, last_used=last_used, used=used, needed=needed, different_dates=different_dates, max_videos=max_videos)
+            nxt = self._next(videos=videos, current=current, cursors=cursors, last_used=last_used, used=used, needed=needed, different_dates=different_dates, max_videos=max_videos, prior_videos=prior_videos)
             if nxt is None:
                 return None
             used.add(nxt.path)
@@ -77,15 +96,15 @@ class BuildVarietyShots:
             return min_shot
         return duration
 
-    def _next(self, *, videos, current, cursors, last_used, used, needed, different_dates, max_videos):
-        chosen = self._pick(videos=videos, current=current, cursors=cursors, last_used=last_used, used=used, needed=needed, different_dates=different_dates, max_videos=max_videos, allow_fresh=False)
+    def _next(self, *, videos, current, cursors, last_used, used, needed, different_dates, max_videos, prior_videos):
+        chosen = self._pick(videos=videos, current=current, cursors=cursors, last_used=last_used, used=used, needed=needed, different_dates=different_dates, max_videos=max_videos, allow_fresh=False, prior_videos=prior_videos)
         if chosen is not None:
             return chosen
         if len(used) < max_videos:
             return None
-        return self._pick(videos=videos, current=current, cursors=cursors, last_used=last_used, used=used, needed=needed, different_dates=different_dates, max_videos=len(videos), allow_fresh=True)
+        return self._pick(videos=videos, current=current, cursors=cursors, last_used=last_used, used=used, needed=needed, different_dates=different_dates, max_videos=len(videos), allow_fresh=True, prior_videos=prior_videos)
 
-    def _pick(self, *, videos, current, cursors, last_used, used, needed, different_dates, max_videos, allow_fresh):
+    def _pick(self, *, videos, current, cursors, last_used, used, needed, different_dates, max_videos, allow_fresh, prior_videos):
         best = None
         finder = FindVideoDate()
         current_date = finder.call(path=current.path, mtime_ns=current.mtime_ns)
@@ -99,7 +118,7 @@ class BuildVarietyShots:
             cursor = cursors.get(video.path, 0.0)
             if video.duration - cursor + 0.0005 < needed:
                 continue
-            rank = (last_used.get(video.path, -1), video.path)
+            rank = (last_used.get(video.path, -1), video.path in prior_videos, video.path)
             if best is None or rank < best[0]:
                 best = (rank, video)
         if best is None:
