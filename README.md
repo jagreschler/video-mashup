@@ -67,6 +67,16 @@ A later `plan` can reuse a video combination after prune removes that mash-up.
 
 `video-mashup embed` stores a local DINOv2 embedding for each scanned frame that does not already have one.
 
+`video-mashup groups` lists every group and its video count, sorted alphabetically.
+
+`video-mashup groups GROUP` lists that group's video paths, one per line.
+
+`video-mashup rename-group OLD NEW` renames group `OLD` to `NEW` in the SQLite database.
+
+`video-mashup forget PATH` removes matching videos, frames, and cached cuts from SQLite and leaves the video files on disk.
+
+`video-mashup forget --group GROUP` removes that group's videos, frames, and cached cuts from SQLite and leaves the video files on disk.
+
 ## Options
 
 `--fps 2.0` sets how many frames to sample each second. The default is 2.0.
@@ -111,7 +121,7 @@ A later `plan` can reuse a video combination after prune removes that mash-up.
 
 `--no-refine` keeps the 2 fps hash timestamps and skips frame-level cut refinement.
 
-`--group NAME` tags scanned videos with a topic, or limits `candidates`, `plan`, and `embed` to videos in that topic.
+`--group NAME` tags scanned videos with a topic, limits `candidates`, `plan`, and `embed` to videos in that topic, or selects videos for `forget`.
 
 `--strategy smooth|variety` sets the `plan` shot strategy. `smooth` keeps match-cut planning. `variety` cycles forward through videos without comparing frames.
 

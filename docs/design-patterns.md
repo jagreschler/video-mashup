@@ -26,6 +26,8 @@ A command does one job. The class name is a verb, and the method is `call`. Call
 - `ExportTimelineFolder` exports every JSON project in a folder as its own XML timeline. File: `src/video_mashup/commands/export_timeline_folder.py`.
 - `WriteTimelineXml` writes the XML file, creating parent folders when needed. File: `src/video_mashup/commands/write_timeline_xml.py`.
 - `PruneMissingVideos` finds missing cached videos and deletes them from the database. File: `src/video_mashup/commands/prune_missing_videos.py`.
+- `RenameGroup` renames one video group in SQLite. File: `src/video_mashup/commands/rename_group.py`.
+- `ForgetVideos` removes matching videos, frames, and refined cuts from SQLite and leaves the files on disk. File: `src/video_mashup/commands/forget_videos.py`.
 - `PruneMissingMashups` deletes mash-up history rows whose project and XML files are both gone, and clears a missing XML path. File: `src/video_mashup/commands/prune_missing_mashups.py`.
 - `RefineMatchCut` searches a native-frame window and returns the tightest visual cut. The landing time stays at or after the destination video's forward cursor. File: `src/video_mashup/commands/refine_match_cut.py`.
 - `EmbedFrames` turns OpenCV frames into DINOv2 embedding bytes. File: `src/video_mashup/commands/embed_frames.py`.
@@ -58,6 +60,9 @@ A query answers a question and leaves the files alone.
 - `ReadProjectFile` reads `mashup.json` and returns validated shots. File: `src/video_mashup/queries/read_project_file.py`.
 - `FindVideoDate` returns the calendar date of a video from its path or stored modified time. File: `src/video_mashup/queries/find_video_date.py`.
 - `FindMissingVideos` returns stored videos in scope whose files are no longer on disk. File: `src/video_mashup/queries/find_missing_videos.py`.
+- `FindGroups` counts videos in each group and includes ungrouped videos. File: `src/video_mashup/queries/find_groups.py`.
+- `FindGroupVideos` returns the stored paths of videos in one group, sorted. File: `src/video_mashup/queries/find_group_videos.py`.
+- `FindForgetVideos` returns stored videos that match a path, a group, or both. File: `src/video_mashup/queries/find_forget_videos.py`.
 - `ScoreFrameSimilarity` returns a `0.0`–`1.0` spatial color, orientation, and layout score for two frames or two `FrameFeatures`. File: `src/video_mashup/queries/score_frame_similarity.py`.
 - `ExtractFrameFeatures` resizes one frame to 160×90 and returns its spatial HSV grid, edge-orientation grid, and luminance layout. File: `src/video_mashup/queries/extract_frame_features.py`.
 - `CosineMatrix` returns cosine similarities between two sets of stored embedding blobs. File: `src/video_mashup/queries/cosine_matrix.py`.
@@ -114,7 +119,8 @@ A repository reads and writes the SQLite fingerprint database. Other code asks t
 - `SaveVideoFrames` upserts one video and replaces that video's frames in a transaction. File: `src/video_mashup/repositories/save_video_frames.py`.
 - `DeleteVideos` deletes video ids in a transaction and returns how many frames were removed. File: `src/video_mashup/repositories/delete_videos.py`.
 - `MashupHistory` creates the `mashups` table, records planned combinations, updates exported XML paths, and finds mash-ups that already used a video pair. File: `src/video_mashup/repositories/mashup_history.py`.
-- `RefinedCutCache` creates the `refined_cuts` table, saves one refined cut, finds it by rounded coarse times, and loads every cached cut. File: `src/video_mashup/repositories/refined_cut_cache.py`.
+- `RefinedCutCache` creates the `refined_cuts` table, saves one refined cut, finds it by rounded coarse times, loads every cached cut, and deletes cuts that mention given video paths. File: `src/video_mashup/repositories/refined_cut_cache.py`.
+- `RenameGroupRows` updates every SQLite column that stores a group name. File: `src/video_mashup/repositories/rename_group_rows.py`.
 - `SongLibrary` creates the `songs` table, upserts one song by name, finds a song, and lists every saved song. File: `src/video_mashup/repositories/song_library.py`.
 - `AudioLibrary` creates the `audio_files` table, upserts one audio file by path, lists every indexed file, and deletes hidden rows. File: `src/video_mashup/repositories/audio_library.py`.
 
@@ -122,7 +128,8 @@ A repository reads and writes the SQLite fingerprint database. Other code asks t
 
 An entry point is the command-line program. It reads the arguments and calls the command that does the work.
 
-- `cli.py` builds the parser and dispatches `scan`, `scan-audio`, `scan-song`, `candidates`, `plan`, `preview`, `export`, `prune`, and `embed`. File: `src/video_mashup/entry_points/cli.py`.
+- `cli.py` dispatches `scan`, `scan-audio`, `scan-song`, `candidates`, `plan`, `preview`, `export`, `prune`, `embed`, `groups`, `rename-group`, and `forget`. File: `src/video_mashup/entry_points/cli.py`.
+- `cli_parser.py` builds the argument parser for every command. File: `src/video_mashup/entry_points/cli_parser.py`.
 - `scan_subcommand.py` checks the folder and `--fps`, then calls `ScanVideos`. File: `src/video_mashup/entry_points/scan_subcommand.py`.
 - `scan_audio_subcommand.py` checks the folder, then calls `ScanAudio` and prints the saved and matched counts. File: `src/video_mashup/entry_points/scan_audio_subcommand.py`.
 - `scan_song_subcommand.py` checks `PATH`, `--threshold`, `--min-gap`, and `--force`, then calls `ScanSong` and prints progress. File: `src/video_mashup/entry_points/scan_song_subcommand.py`.
@@ -133,6 +140,9 @@ An entry point is the command-line program. It reads the arguments and calls the
 - `export_subcommand.py` checks `--fps`, then calls `ExportTimeline`. File: `src/video_mashup/entry_points/export_subcommand.py`.
 - `prune_subcommand.py` checks the database and optional folder, then calls `PruneMissingVideos` and `PruneMissingMashups`. File: `src/video_mashup/entry_points/prune_subcommand.py`.
 - `embed_subcommand.py` checks `--batch-size` and the database, then calls `EmbedVideos`. File: `src/video_mashup/entry_points/embed_subcommand.py`.
+- `groups_subcommand.py` lists groups or the videos in one group. File: `src/video_mashup/entry_points/groups_subcommand.py`.
+- `rename_group_subcommand.py` checks the database, then calls `RenameGroup`. File: `src/video_mashup/entry_points/rename_group_subcommand.py`.
+- `forget_subcommand.py` checks that a path or group was given, then calls `ForgetVideos`. File: `src/video_mashup/entry_points/forget_subcommand.py`.
 
 ## Factory
 

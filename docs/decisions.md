@@ -316,6 +316,12 @@ This snapshot is version `0.35.0`.
 
 This snapshot is version `0.36.0`.
 
+## 2026-12-20 — Add library group and forget commands
+
+`groups` lists each stored group and its video count, and `groups GROUP` lists that group's video paths. `rename-group OLD NEW` updates every SQLite column that stores a group name. `forget` deletes matching videos, frames, and refined cuts from SQLite and leaves the video files on disk. `forget` needs a path, a group, or both, and a rerun with no remaining matches reports zero removed.
+
+This snapshot is version `0.37.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.
