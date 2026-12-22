@@ -6,6 +6,7 @@ from video_mashup.entry_points.embed_subcommand import embed_subcommand
 from video_mashup.entry_points.export_subcommand import export_subcommand
 from video_mashup.entry_points.forget_subcommand import forget_subcommand
 from video_mashup.entry_points.groups_subcommand import groups_subcommand
+from video_mashup.entry_points.matches_subcommand import matches_subcommand
 from video_mashup.entry_points.plan_subcommand import plan_subcommand
 from video_mashup.entry_points.preview_subcommand import preview_subcommand
 from video_mashup.entry_points.prune_subcommand import prune_subcommand
@@ -74,6 +75,12 @@ def main(argv: list[str] | None = None) -> None:
         return
     if arguments.command == "rename-group":
         rename_group_subcommand(old=arguments.old, new=arguments.new, db_path=arguments.db)
+        return
+    if arguments.command == "matches":
+        matches_subcommand(
+            db_path=arguments.db, min_similarity=arguments.min_similarity,
+            max_distance=arguments.max_distance, group=arguments.group,
+        )
         return
     if arguments.command == "forget":
         forget_subcommand(path=arguments.path, group=arguments.group, db_path=arguments.db)

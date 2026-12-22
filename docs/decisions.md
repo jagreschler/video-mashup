@@ -334,6 +334,12 @@ This snapshot is version `0.38.0`.
 
 This snapshot is version `0.39.0`.
 
+## 2026-12-22 — Save matching cuts for plan to reuse
+
+`refined_cuts` only stores a later native-frame refinement of a cut that planning already chose. It does not record which videos match. `matches` writes a `match_cuts` table with both video paths, both timestamps, the distance, the score, and whether the cut came from embeddings or dHash. It also records each video's stamp so a rerun can drop rows for videos that are gone or were scanned again. `plan` reuses saved embedding cuts when that table is current for the chosen videos and `--min-similarity` is not lower than the saved minimum. If the table is missing or stale, `plan` compares frames as before. Hash-only planning still searches frames directly. Looking several cuts ahead is left for a later change. Existing databases do not need a re-scan.
+
+This snapshot is version `0.40.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

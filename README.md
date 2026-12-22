@@ -41,7 +41,7 @@ Export matches a song to a scanned file by shared title words, ignoring dates, t
 
 `video-mashup candidates` ranks video pairs that share match-cut frames and writes an HTML preview of those moments. When stored DINOv2 embeddings are present, it ranks those pairs by cosine similarity and keeps up to 10 strongest distinct cuts per pair. Cached refined cuts replace coarse sample times and blend the refined frame score into that ranking. Visual scoring compares spatial color, edge orientation, and luminance layout so a cut keeps the subject position and camera angle. A pair already used in a saved mash-up shows that mash-up's project or XML path.
 
-`video-mashup plan [VIDEOS...]` builds a match-cut mash-up sequence and writes a JSON project file. If no videos are named, it uses every scanned video in the database. Each source video keeps a forward-only cursor, so a later shot starts at or after the previous out time and never reuses earlier footage. When stored DINOv2 embeddings are present, it picks transitions by cosine similarity, then refines the chosen cuts to nearby native frames unless `--no-refine` is set. Refined cuts are cached in SQLite and reused on later `plan` and `candidates` runs. With `--pairs-dir`, it writes one JSON project for each ranked pair. Each saved plan is recorded in SQLite, and a later `plan` skips video combinations that were already used.
+`video-mashup plan [VIDEOS...]` builds a match-cut mash-up sequence and writes a JSON project file. If no videos are named, it uses every scanned video in the database. Each source video keeps a forward-only cursor, so a later shot starts at or after the previous out time and never reuses earlier footage. When stored DINOv2 embeddings are present, it picks transitions by cosine similarity, then refines the chosen cuts to nearby native frames unless `--no-refine` is set. If `matches` has saved a current table, `plan` reuses those embedding cuts instead of comparing every frame again. Refined cuts are cached in SQLite and reused on later `plan` and `candidates` runs. With `--pairs-dir`, it writes one JSON project for each ranked pair. Each saved plan is recorded in SQLite, and a later `plan` skips video combinations that were already used.
 `--count` writes that many unique mash-ups and prints each saved mash-up as soon as it is written.
 `--output-dir` chooses the folder for those mash-ups. When `--count` is greater than 1 and `--output-dir` is omitted, the folder is `mashups`.
 `--song NAME` snaps shot durations to a saved song's cut timestamps. `--song random` picks one saved song. Song planning decodes embeddings once, prefers a match within 20 seconds of each video's cursor, and pulls in a fresh video when the current set runs out of forward footage. A `--song` batch skips the unused embedding pair scan.
@@ -66,6 +66,11 @@ If the JSON project is still on disk and the XML file is gone, prune clears the 
 A later `plan` can reuse a video combination after prune removes that mash-up.
 
 `video-mashup embed` stores a local DINOv2 embedding for each scanned frame that does not already have one.
+
+`video-mashup matches` saves which videos match which other videos, with both timestamps and the match score, so a later `plan` can reuse those cuts.
+A rerun rebuilds the table and drops rows for videos that are gone or were scanned again.
+`--min-similarity` and `--max-distance` set the scores kept in the saved table.
+`--group NAME` saves matches only for videos in that group.
 
 `video-mashup groups` lists every group and its video count, sorted alphabetically.
 

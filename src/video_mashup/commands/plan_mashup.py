@@ -5,6 +5,7 @@ from video_mashup.commands.backfill_video_dimensions import BackfillVideoDimensi
 from video_mashup.commands.plan_orientation_shots import PlanOrientationShots
 from video_mashup.commands.write_project_file import WriteProjectFile
 from video_mashup.queries.find_plan_videos import FindPlanVideos
+from video_mashup.queries.find_saved_match_cuts import FindSavedMatchCuts
 from video_mashup.repositories.fingerprint_store import FingerprintStore
 from video_mashup.repositories.frame_embeddings import FrameEmbeddings
 from video_mashup.repositories.mashup_history import MashupHistory
@@ -41,6 +42,12 @@ class PlanMashup:
         history = MashupHistory(path=db_path)
         used_combos = history.used_combos()
         cache = RefinedCutCache(path=db_path)
+        if pairs is None:
+            saved = FindSavedMatchCuts()
+            pairs = saved.call(
+                db_path=db_path, videos=chosen, embeddings=embeddings, min_similarity=min_similarity,
+                different_dates=different_dates, same_name=same_name, refined_cuts=cache.load_all(),
+            )
         planner = PlanOrientationShots()
         shots = planner.call(
             chosen=chosen, frames=frames, embeddings=embeddings, pairs=pairs, used_combos=used_combos,
