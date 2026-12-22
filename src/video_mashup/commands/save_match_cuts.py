@@ -52,9 +52,15 @@ class SaveMatchCuts:
                 embedded = 1
             built.append((video, embedded))
         saver = MatchCutStore(path=db_path)
+        paths = None
+        if group is not None:
+            paths = []
+            for video in videos:
+                paths.append(video.path)
+            paths = tuple(paths)
         saver.replace(
             cuts=tuple(cuts), kinds=tuple(kinds), videos=tuple(built),
-            min_similarity=min_similarity, max_distance=max_distance,
+            min_similarity=min_similarity, max_distance=max_distance, paths=paths,
         )
         return len(cuts)
 

@@ -1,6 +1,5 @@
 from pathlib import Path
 
-from video_mashup.commands.backfill_video_dimensions import BackfillVideoDimensions
 from video_mashup.queries.find_embedding_cuts import FindEmbeddingCuts
 from video_mashup.queries.find_orientation_videos import FindOrientationVideos
 from video_mashup.queries.find_plan_videos import FindPlanVideos
@@ -10,13 +9,11 @@ from video_mashup.repositories.frame_embeddings import FrameEmbeddings
 from video_mashup.repositories.refined_cut_cache import RefinedCutCache
 
 
-class LoadPlanPairs:
+class FindPlanPairs:
     def call(
         self, *, db_path: str, video_names: tuple[str, ...], min_similarity: float, different_dates: bool,
         group: str | None, name: str | None, same_name: bool, orientation: str | None,
     ):
-        backfill = BackfillVideoDimensions()
-        backfill.call(db_path=db_path)
         store = FingerprintStore(path=db_path)
         with store:
             videos = store.list_videos()

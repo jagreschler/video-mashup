@@ -17,12 +17,8 @@ class FindSavedMatchCuts:
         if len(embedded) < 2:
             return None
         store = MatchCutStore(path=db_path)
-        settings = store.settings()
-        if settings is None:
-            return None
-        if min_similarity < settings[0]:
-            return None
         built = store.built_videos()
+        saved_settings = None
         for video in embedded:
             stamp = built.get(video.path)
             if stamp is None:
@@ -31,6 +27,13 @@ class FindSavedMatchCuts:
                 return None
             if stamp[3] != 1:
                 return None
+            settings = (stamp[4], stamp[5])
+            if saved_settings is None:
+                saved_settings = settings
+            elif settings != saved_settings:
+                return None
+        if saved_settings is None or min_similarity < saved_settings[0]:
+            return None
         cuts = store.load_cuts(kind="embedding")
         return self._pairs(
             videos=tuple(embedded), cuts=cuts, min_similarity=min_similarity, different_dates=different_dates,

@@ -1,8 +1,9 @@
 from datetime import datetime, timezone
 from pathlib import Path
 
-from video_mashup.commands.load_plan_pairs import LoadPlanPairs
+from video_mashup.commands.backfill_video_dimensions import BackfillVideoDimensions
 from video_mashup.commands.plan_mashup import PlanMashup
+from video_mashup.queries.find_plan_pairs import FindPlanPairs
 from video_mashup.commands.write_project_file import WriteProjectFile
 from video_mashup.queries.build_song_durations import BuildSongDurations
 from video_mashup.queries.find_song_by_query import FindSongByQuery
@@ -23,8 +24,10 @@ class PlanMashupBatch:
         folder.mkdir(parents=True, exist_ok=True)
         pairs = None
         if song is None and strategy != "variety":
-            loader = LoadPlanPairs()
-            pairs = loader.call(
+            backfill = BackfillVideoDimensions()
+            backfill.call(db_path=db_path)
+            finder = FindPlanPairs()
+            pairs = finder.call(
                 db_path=db_path, video_names=video_names, min_similarity=min_similarity,
                 different_dates=different_dates, group=group, name=name, same_name=same_name,
                 orientation=orientation,

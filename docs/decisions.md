@@ -336,7 +336,7 @@ This snapshot is version `0.39.0`.
 
 ## 2026-12-22 — Save matching cuts for plan to reuse
 
-`refined_cuts` only stores a later native-frame refinement of a cut that planning already chose. It does not record which videos match. `matches` writes a `match_cuts` table with both video paths, both timestamps, the distance, the score, and whether the cut came from embeddings or dHash. It also records each video's stamp so a rerun can drop rows for videos that are gone or were scanned again. `plan` reuses saved embedding cuts when that table is current for the chosen videos and `--min-similarity` is not lower than the saved minimum. If the table is missing or stale, `plan` compares frames as before. Hash-only planning still searches frames directly. Looking several cuts ahead is left for a later change. Existing databases do not need a re-scan.
+`refined_cuts` only stores a later native-frame refinement of a cut that planning already chose. It does not record which videos match. `matches` writes a `match_cuts` table with both video paths, both timestamps, the distance, the score, and whether the cut came from embeddings or dHash. It also records each video's stamp and the settings used for that video. A full rerun drops rows for videos that are gone or were scanned again. `matches --group NAME` replaces only that group's rows. `plan` reuses saved embedding cuts when those videos are current, share one saved setting, and `--min-similarity` is not lower than the saved minimum. If the table is missing, stale, or mixed, `plan` compares frames as before. Hash-only planning still searches frames directly. Looking several cuts ahead is left for a later change. Existing databases do not need a re-scan.
 
 This snapshot is version `0.40.0`.
 
