@@ -3,12 +3,12 @@ from pathlib import Path
 
 from video_mashup.commands.backfill_video_dimensions import BackfillVideoDimensions
 from video_mashup.commands.plan_mashup import PlanMashup
-from video_mashup.queries.find_plan_pairs import FindPlanPairs
 from video_mashup.commands.write_project_file import WriteProjectFile
 from video_mashup.queries.build_song_durations import BuildSongDurations
+from video_mashup.queries.find_plan_pairs import FindPlanPairs
 from video_mashup.queries.find_song_by_query import FindSongByQuery
-from video_mashup.repositories.song_library import SongLibrary
 from video_mashup.repositories.mashup_history import MashupHistory
+from video_mashup.repositories.song_library import SongLibrary
 from video_mashup.value_objects.mashup_plan import MashupPlan
 
 
@@ -87,4 +87,3 @@ class PlanMashupBatch:
             if candidate.exists() is False:
                 return str(candidate)
             index = index + 1
-

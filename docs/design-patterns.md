@@ -132,7 +132,7 @@ A repository reads and writes the SQLite fingerprint database. Other code asks t
 - `DeleteVideos` deletes video ids in a transaction and returns how many frames were removed. File: `src/video_mashup/repositories/delete_videos.py`.
 - `MashupHistory` creates the `mashups` table, records planned combinations, updates exported XML paths, and finds mash-ups that already used a video pair. File: `src/video_mashup/repositories/mashup_history.py`.
 - `RefinedCutCache` creates the `refined_cuts` table, saves one refined cut, finds it by rounded coarse times, loads every cached cut, and deletes cuts that mention given video paths. File: `src/video_mashup/repositories/refined_cut_cache.py`.
-- `MatchCutStore` creates the saved match-cut tables, replaces every saved cut and video stamp, and reads those rows back. File: `src/video_mashup/repositories/match_cut_store.py`.
+- `MatchCutStore` creates the saved match-cut tables, replaces saved cuts and video stamps for the requested videos, and reads those rows back. File: `src/video_mashup/repositories/match_cut_store.py`.
 - `RenameGroupRows` updates every SQLite column that stores a group name. File: `src/video_mashup/repositories/rename_group_rows.py`.
 - `SongLibrary` creates the `songs` table, upserts one song by name, finds a song, and lists every saved song. File: `src/video_mashup/repositories/song_library.py`.
 - `AudioLibrary` creates the `audio_files` table, upserts one audio file by path, lists every indexed file, and deletes hidden rows. File: `src/video_mashup/repositories/audio_library.py`.

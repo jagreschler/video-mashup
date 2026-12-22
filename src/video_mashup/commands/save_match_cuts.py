@@ -18,16 +18,21 @@ class SaveMatchCuts:
         with store:
             videos = store.list_videos()
             frames = store.list_frames()
-            if group is not None:
-                videos = self._in_group(videos=videos, group=group)
             ids = []
             for video in videos:
                 ids.append(video.id)
             loader = FrameEmbeddings(store=store)
             embeddings = loader.load_by_video(video_ids=tuple(ids))
+        group_paths = None
+        stamped = videos
+        if group is not None:
+            stamped = self._in_group(videos=videos, group=group)
+            group_paths = set()
+            for video in stamped:
+                group_paths.add(video.path)
         finder = FindOrientationVideos()
         groups = finder.call(videos=videos, orientation=None)
-        jobs = self._jobs(groups=groups, embeddings=embeddings)
+        jobs = self._jobs(groups=groups, embeddings=embeddings, group_paths=group_paths)
         cuts = []
         kinds = []
         total = len(jobs)
@@ -46,25 +51,22 @@ class SaveMatchCuts:
                 cuts.append(cut)
                 kinds.append(kind)
         built = []
-        for video in videos:
+        for video in stamped:
             embedded = 0
             if len(embeddings.get(video.id, ())) > 0:
                 embedded = 1
             built.append((video, embedded))
         saver = MatchCutStore(path=db_path)
         paths = None
-        if group is not None:
-            paths = []
-            for video in videos:
-                paths.append(video.path)
-            paths = tuple(paths)
+        if group_paths is not None:
+            paths = tuple(group_paths)
         saver.replace(
             cuts=tuple(cuts), kinds=tuple(kinds), videos=tuple(built),
             min_similarity=min_similarity, max_distance=max_distance, paths=paths,
         )
         return len(cuts)
 
-    def _jobs(self, *, groups, embeddings):
+    def _jobs(self, *, groups, embeddings, group_paths):
         jobs = []
         for videos in groups:
             embedded = []
@@ -78,6 +80,10 @@ class SaveMatchCuts:
                 kind = "embedding"
             for index, video_a in enumerate(chosen):
                 for video_b in chosen[index + 1 :]:
+                    if group_paths is not None:
+                        inside = video_a.path in group_paths or video_b.path in group_paths
+                        if inside is False:
+                            continue
                     jobs.append((kind, video_a, video_b))
         return jobs
 

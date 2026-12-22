@@ -69,9 +69,8 @@ A later `plan` can reuse a video combination after prune removes that mash-up.
 
 `video-mashup matches` saves which videos match which other videos, with both timestamps and the match score, so a later `plan` can reuse those cuts.
 A rerun rebuilds the table and drops rows for videos that are gone or were scanned again.
-`--group NAME` rebuilds matches for that group and leaves other groups' saved matches unchanged.
 `--min-similarity` and `--max-distance` set the scores kept in the saved table.
-`--group NAME` saves matches only for videos in that group.
+`--group NAME` rebuilds that group's matches, including matches with videos outside the group, and leaves other saved matches unchanged.
 
 `video-mashup groups` lists every group and its video count, sorted alphabetically.
 
