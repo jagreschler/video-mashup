@@ -32,6 +32,8 @@ A command does one job. The class name is a verb, and the method is `call`. Call
 - `PruneMissingVideos` finds missing cached videos and deletes them from the database. File: `src/video_mashup/commands/prune_missing_videos.py`.
 - `RenameGroup` renames one video group in SQLite. File: `src/video_mashup/commands/rename_group.py`.
 - `ForgetVideos` removes matching videos, frames, and refined cuts from SQLite and leaves the files on disk. File: `src/video_mashup/commands/forget_videos.py`.
+- `SaveMatchCuts` compares videos and replaces the saved match-cut table, printing progress for each pair. File: `src/video_mashup/commands/save_match_cuts.py`.
+- `EnsureMatchCuts` fills and saves a missing, stale, or mixed match-cut table before `plan` reuses it. File: `src/video_mashup/commands/ensure_match_cuts.py`.
 - `PruneMissingMashups` deletes mash-up history rows whose project and XML files are both gone, and clears a missing XML path. File: `src/video_mashup/commands/prune_missing_mashups.py`.
 - `RefineMatchCut` searches a native-frame window and returns the tightest visual cut. The landing time stays at or after the destination video's forward cursor. File: `src/video_mashup/commands/refine_match_cut.py`.
 - `EmbedFrames` turns OpenCV frames into DINOv2 embedding bytes. File: `src/video_mashup/commands/embed_frames.py`.
@@ -73,6 +75,8 @@ A query answers a question and leaves the files alone.
 - `ExtractFrameFeatures` resizes one frame to 160×90 and returns its spatial HSV grid, edge-orientation grid, and luminance layout. File: `src/video_mashup/queries/extract_frame_features.py`.
 - `CosineMatrix` returns cosine similarities between two sets of stored embedding blobs. File: `src/video_mashup/queries/cosine_matrix.py`.
 - `FindEmbeddingCuts` builds candidate pairs from stored embeddings, skips pairs below the minimum cosine score, and keeps the strongest distinct cuts up to `max_cuts`. Cached refined cuts replace coarse timestamps and blend the refined score. File: `src/video_mashup/queries/find_embedding_cuts.py`.
+- `FindSavedMatchCuts` returns saved embedding cuts for the chosen videos when every stamp and saved setting is still current. File: `src/video_mashup/queries/find_saved_match_cuts.py`.
+- `FindPlanPairs` returns saved embedding cuts for batch planning after `plan` has filled the table. File: `src/video_mashup/queries/find_plan_pairs.py`.
 - `FindEmbeddingOpenings` ranks embedding openings by cut score, remaining footage, path, and start time. File: `src/video_mashup/queries/find_embedding_openings.py`.
 - `EvaluateSeamCut` scores the top embedding cuts with a refined visual seam, rejects a seam below `--min-visual-score`, and returns the refined timestamps. File: `src/video_mashup/queries/evaluate_seam_cut.py`.
 - `WalkEmbeddingShots` walks embedding match cuts until the target length or no further cut, and records the weakest and average seam scores. File: `src/video_mashup/queries/walk_embedding_shots.py`.
@@ -129,6 +133,7 @@ A repository reads and writes the SQLite fingerprint database. Other code asks t
 - `DeleteVideos` deletes video ids in a transaction and returns how many frames were removed. File: `src/video_mashup/repositories/delete_videos.py`.
 - `MashupHistory` creates the `mashups` table, records planned combinations, updates exported XML paths, and finds mash-ups that already used a video pair. File: `src/video_mashup/repositories/mashup_history.py`.
 - `RefinedCutCache` creates the `refined_cuts` table, saves one refined cut, finds it by rounded coarse times, loads every cached cut, and deletes cuts that mention given video paths. File: `src/video_mashup/repositories/refined_cut_cache.py`.
+- `MatchCutStore` creates the saved match-cut tables, replaces saved cuts and video stamps for the requested videos, and reads those rows back. File: `src/video_mashup/repositories/match_cut_store.py`.
 - `RenameGroupRows` updates every SQLite column that stores a group name. File: `src/video_mashup/repositories/rename_group_rows.py`.
 - `SongLibrary` creates the `songs` table, upserts one song by name, finds a song, and lists every saved song. File: `src/video_mashup/repositories/song_library.py`.
 - `AudioLibrary` creates the `audio_files` table, upserts one audio file by path, lists every indexed file, and deletes hidden rows. File: `src/video_mashup/repositories/audio_library.py`.
@@ -137,7 +142,7 @@ A repository reads and writes the SQLite fingerprint database. Other code asks t
 
 An entry point is the command-line program. It reads the arguments and calls the command that does the work.
 
-- `cli.py` dispatches `scan`, `scan-audio`, `scan-song`, `candidates`, `plan`, `preview`, `export`, `prune`, `embed`, `groups`, `rename-group`, and `forget`. File: `src/video_mashup/entry_points/cli.py`.
+- `cli.py` dispatches `scan`, `scan-audio`, `scan-song`, `candidates`, `plan`, `preview`, `export`, `prune`, `embed`, `groups`, `rename-group`, `matches`, and `forget`. File: `src/video_mashup/entry_points/cli.py`.
 - `cli_parser.py` builds the argument parser for every command. File: `src/video_mashup/entry_points/cli_parser.py`.
 - `scan_subcommand.py` checks the folder and `--fps`, then calls `ScanVideos`. File: `src/video_mashup/entry_points/scan_subcommand.py`.
 - `scan_audio_subcommand.py` checks the folder, then calls `ScanAudio` and prints the saved and matched counts. File: `src/video_mashup/entry_points/scan_audio_subcommand.py`.
@@ -153,6 +158,7 @@ An entry point is the command-line program. It reads the arguments and calls the
 - `groups_subcommand.py` lists groups or the videos in one group. File: `src/video_mashup/entry_points/groups_subcommand.py`.
 - `rename_group_subcommand.py` checks the database, then calls `RenameGroup`. File: `src/video_mashup/entry_points/rename_group_subcommand.py`.
 - `forget_subcommand.py` checks that a path or group was given, then calls `ForgetVideos`. File: `src/video_mashup/entry_points/forget_subcommand.py`.
+- `matches_subcommand.py` checks the database and flags, then calls `SaveMatchCuts` and prints each compared pair. File: `src/video_mashup/entry_points/matches_subcommand.py`.
 
 ## Factory
 
