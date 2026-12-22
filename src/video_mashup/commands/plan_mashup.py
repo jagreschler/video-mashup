@@ -43,8 +43,11 @@ class PlanMashup:
         history = MashupHistory(path=db_path)
         used_combos = history.used_combos()
         cache = RefinedCutCache(path=db_path)
+        refined_cuts = cache.load_all()
         if pairs is None:
+            filled = False
             if fill_matches is True and strategy != "variety" and shot_durations is None:
+                filled = True
                 ensure = EnsureMatchCuts()
                 ensure.call(
                     db_path=db_path, min_similarity=min_similarity, max_distance=max_distance,
@@ -53,8 +56,15 @@ class PlanMashup:
             saved = FindSavedMatchCuts()
             pairs = saved.call(
                 db_path=db_path, videos=chosen, embeddings=embeddings, min_similarity=min_similarity,
-                different_dates=different_dates, same_name=same_name, refined_cuts=cache.load_all(),
+                different_dates=different_dates, same_name=same_name, refined_cuts=refined_cuts,
             )
+            if filled is True and pairs is None:
+                embedded = 0
+                for video in chosen:
+                    if len(embeddings.get(video.id, ())) > 0:
+                        embedded = embedded + 1
+                if embedded >= 2:
+                    raise RuntimeError("Could not save current match cuts")
         planner = PlanOrientationShots()
         shots = planner.call(
             chosen=chosen, frames=frames, embeddings=embeddings, pairs=pairs, used_combos=used_combos,

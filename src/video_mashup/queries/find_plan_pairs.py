@@ -1,7 +1,5 @@
 from pathlib import Path
 
-from video_mashup.queries.find_embedding_cuts import FindEmbeddingCuts
-from video_mashup.queries.find_orientation_videos import FindOrientationVideos
 from video_mashup.queries.find_plan_videos import FindPlanVideos
 from video_mashup.queries.find_saved_match_cuts import FindSavedMatchCuts
 from video_mashup.repositories.fingerprint_store import FingerprintStore
@@ -38,23 +36,10 @@ class FindPlanPairs:
         cache = RefinedCutCache(path=db_path)
         refined = cache.load_all()
         saved = FindSavedMatchCuts()
-        reused = saved.call(
+        return saved.call(
             db_path=db_path, videos=tuple(embedded), embeddings=embeddings, min_similarity=min_similarity,
             different_dates=different_dates, same_name=same_name, refined_cuts=refined,
         )
-        if reused is not None:
-            return reused
-        cuts = FindEmbeddingCuts()
-        finder = FindOrientationVideos()
-        groups = finder.call(videos=tuple(embedded), orientation=orientation)
-        found = []
-        for videos in groups:
-            group_cuts = cuts.call(
-                videos=videos, embeddings=embeddings, min_similarity=min_similarity,
-                different_dates=different_dates, same_name=same_name, refined_cuts=refined,
-            )
-            found.extend(group_cuts)
-        return tuple(found)
 
     def _in_group(self, *, videos, group: str):
         chosen = []

@@ -94,3 +94,26 @@ def test_plan_refreshes_mixed_settings_and_keeps_other_group_matches(tmp_path: P
     trail_names = trail_a + trail_b
     assert "hike.mp4" in trail_names
     assert "ocean.mp4" in trail_names
+
+
+def test_batch_plan_saves_missing_matches_for_a_later_plan(tmp_path: Path) -> None:
+    videos = tmp_path / "videos"
+    videos.mkdir()
+    write_solid_video(path=videos / "beach.mp4", kind="checker", frame_count=80, fps=10.0)
+    write_solid_video(path=videos / "sunset.mp4", kind="checker", frame_count=80, fps=10.0)
+    write_solid_video(path=videos / "hike.mp4", kind="circle", frame_count=80, fps=10.0)
+    db_path = tmp_path / "fingerprints.sqlite3"
+    scan_folder(folder=videos, db_path=db_path)
+    _embed_names(db_path=db_path, names=("beach.mp4", "sunset.mp4"), vector=[1.0, 0.0, 0.0, 0.0])
+    _embed_names(db_path=db_path, names=("hike.mp4",), vector=[0.0, 1.0, 0.0, 0.0])
+    folder = tmp_path / "batch"
+    first = run_cli([
+        "plan", "--db", str(db_path), "--count", "1", "--output-dir", str(folder), "--target-length", "6",
+        "--min-shot", "2", "--max-shot", "4", "--no-refine",
+    ])
+    assert first.returncode == 0, first.stderr
+    _embed_names(db_path=db_path, names=("beach.mp4", "hike.mp4"), vector=[1.0, 0.0, 0.0, 0.0])
+    _embed_names(db_path=db_path, names=("sunset.mp4",), vector=[0.0, 0.0, 1.0, 0.0])
+    _result, names = _plan(db_path=db_path, output=tmp_path / "later.json")
+    assert "sunset.mp4" in names
+    assert "hike.mp4" not in names

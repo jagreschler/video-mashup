@@ -100,7 +100,7 @@ def test_matches_rerun_rebuilds_after_a_video_is_forgotten(tmp_path: Path) -> No
     assert "sunset.mp4" in names
 
 
-def test_plan_falls_back_when_a_saved_video_was_rescanned(tmp_path: Path) -> None:
+def test_plan_refreshes_and_saves_matches_after_a_rescan(tmp_path: Path) -> None:
     videos, db_path = _library(tmp_path)
     _embed(db_path=db_path, aligned="beach.mp4", other="sunset.mp4")
     saved = run_cli(["matches", "--db", str(db_path)])
