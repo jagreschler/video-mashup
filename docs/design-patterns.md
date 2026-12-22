@@ -33,6 +33,7 @@ A command does one job. The class name is a verb, and the method is `call`. Call
 - `RenameGroup` renames one video group in SQLite. File: `src/video_mashup/commands/rename_group.py`.
 - `ForgetVideos` removes matching videos, frames, and refined cuts from SQLite and leaves the files on disk. File: `src/video_mashup/commands/forget_videos.py`.
 - `SaveMatchCuts` compares videos and replaces the saved match-cut table, printing progress for each pair. File: `src/video_mashup/commands/save_match_cuts.py`.
+- `EnsureMatchCuts` fills and saves a missing, stale, or mixed match-cut table before `plan` reuses it. File: `src/video_mashup/commands/ensure_match_cuts.py`.
 - `PruneMissingMashups` deletes mash-up history rows whose project and XML files are both gone, and clears a missing XML path. File: `src/video_mashup/commands/prune_missing_mashups.py`.
 - `RefineMatchCut` searches a native-frame window and returns the tightest visual cut. The landing time stays at or after the destination video's forward cursor. File: `src/video_mashup/commands/refine_match_cut.py`.
 - `EmbedFrames` turns OpenCV frames into DINOv2 embedding bytes. File: `src/video_mashup/commands/embed_frames.py`.
@@ -75,7 +76,7 @@ A query answers a question and leaves the files alone.
 - `CosineMatrix` returns cosine similarities between two sets of stored embedding blobs. File: `src/video_mashup/queries/cosine_matrix.py`.
 - `FindEmbeddingCuts` builds candidate pairs from stored embeddings, skips pairs below the minimum cosine score, and keeps the strongest distinct cuts up to `max_cuts`. Cached refined cuts replace coarse timestamps and blend the refined score. File: `src/video_mashup/queries/find_embedding_cuts.py`.
 - `FindSavedMatchCuts` returns saved embedding cuts for the chosen videos when every stamp and saved setting is still current. File: `src/video_mashup/queries/find_saved_match_cuts.py`.
-- `FindPlanPairs` returns saved embedding cuts when the table is current, or compares embeddings when it is not. File: `src/video_mashup/queries/find_plan_pairs.py`.
+- `FindPlanPairs` returns saved embedding cuts for batch planning after `plan` has filled the table. File: `src/video_mashup/queries/find_plan_pairs.py`.
 - `FindEmbeddingOpenings` ranks embedding openings by cut score, remaining footage, path, and start time. File: `src/video_mashup/queries/find_embedding_openings.py`.
 - `EvaluateSeamCut` scores the top embedding cuts with a refined visual seam, rejects a seam below `--min-visual-score`, and returns the refined timestamps. File: `src/video_mashup/queries/evaluate_seam_cut.py`.
 - `WalkEmbeddingShots` walks embedding match cuts until the target length or no further cut, and records the weakest and average seam scores. File: `src/video_mashup/queries/walk_embedding_shots.py`.

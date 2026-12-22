@@ -10,7 +10,7 @@ from video_mashup.repositories.match_cut_store import MatchCutStore
 class SaveMatchCuts:
     def call(
         self, *, db_path: str, min_similarity: float = 0.65, max_distance: int = 10, group: str | None = None,
-        on_progress=None,
+        paths: tuple[str, ...] | None = None, on_progress=None,
     ) -> int:
         backfill = BackfillVideoDimensions()
         backfill.call(db_path=db_path)
@@ -27,6 +27,9 @@ class SaveMatchCuts:
         stamped = videos
         if group is not None:
             stamped = self._in_group(videos=videos, group=group)
+        if paths is not None:
+            stamped = self._in_paths(videos=videos, paths=paths)
+        if group is not None or paths is not None:
             group_paths = set()
             for video in stamped:
                 group_paths.add(video.path)
@@ -106,5 +109,13 @@ class SaveMatchCuts:
         chosen = []
         for video in videos:
             if video.group == group:
+                chosen.append(video)
+        return tuple(chosen)
+
+    def _in_paths(self, *, videos, paths: tuple[str, ...]):
+        wanted = set(paths)
+        chosen = []
+        for video in videos:
+            if video.path in wanted:
                 chosen.append(video)
         return tuple(chosen)

@@ -63,6 +63,17 @@ def test_plan_without_saved_matches_still_writes_a_mashup(tmp_path: Path) -> Non
     assert "sunset.mp4" in names
 
 
+def test_plan_saves_missing_matches_for_a_later_plan(tmp_path: Path) -> None:
+    _videos, db_path = _library(tmp_path)
+    _embed(db_path=db_path, aligned="beach.mp4", other="sunset.mp4")
+    first = _plan_names(db_path=db_path, output=tmp_path / "first.json")
+    assert "sunset.mp4" in first
+    _embed(db_path=db_path, aligned="beach.mp4", other="hike.mp4")
+    names = _plan_names(db_path=db_path, output=tmp_path / "second.json")
+    assert "sunset.mp4" in names
+    assert "hike.mp4" not in names
+
+
 def test_plan_reuses_saved_matches_after_embeddings_change(tmp_path: Path) -> None:
     _videos, db_path = _library(tmp_path)
     _embed(db_path=db_path, aligned="beach.mp4", other="sunset.mp4")
@@ -100,3 +111,7 @@ def test_plan_falls_back_when_a_saved_video_was_rescanned(tmp_path: Path) -> Non
     names = _plan_names(db_path=db_path, output=tmp_path / "rescanned.json")
     assert "hike.mp4" in names
     assert "sunset.mp4" not in names
+    _embed(db_path=db_path, aligned="beach.mp4", other="sunset.mp4")
+    again = _plan_names(db_path=db_path, output=tmp_path / "rescanned-again.json")
+    assert "hike.mp4" in again
+    assert "sunset.mp4" not in again

@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from video_mashup.commands.backfill_video_dimensions import BackfillVideoDimensions
+from video_mashup.commands.ensure_match_cuts import EnsureMatchCuts
 from video_mashup.commands.plan_mashup import PlanMashup
 from video_mashup.commands.write_project_file import WriteProjectFile
 from video_mashup.queries.build_song_durations import BuildSongDurations
@@ -26,6 +27,11 @@ class PlanMashupBatch:
         if song is None and strategy != "variety":
             backfill = BackfillVideoDimensions()
             backfill.call(db_path=db_path)
+            ensure = EnsureMatchCuts()
+            ensure.call(
+                db_path=db_path, min_similarity=min_similarity, max_distance=max_distance,
+                group=group, name=name, video_names=video_names,
+            )
             finder = FindPlanPairs()
             pairs = finder.call(
                 db_path=db_path, video_names=video_names, min_similarity=min_similarity,

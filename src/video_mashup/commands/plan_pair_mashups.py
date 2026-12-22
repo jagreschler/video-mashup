@@ -69,7 +69,7 @@ class PlanPairMashups:
                 target_length=target_length, min_shot=min_shot, max_shot=max_shot,
                 max_distance=max_distance, different_dates=different_dates, refine=refine,
                 min_similarity=min_similarity, same_name=same_name, orientation=orientation,
-                min_visual_score=min_visual_score,
+                min_visual_score=min_visual_score, fill_matches=False,
             )
             written.append(output_path)
         return tuple(written)

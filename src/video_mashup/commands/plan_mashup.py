@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from video_mashup.commands.backfill_video_dimensions import BackfillVideoDimensions
+from video_mashup.commands.ensure_match_cuts import EnsureMatchCuts
 from video_mashup.commands.plan_orientation_shots import PlanOrientationShots
 from video_mashup.commands.write_project_file import WriteProjectFile
 from video_mashup.queries.find_plan_videos import FindPlanVideos
@@ -20,7 +21,7 @@ class PlanMashup:
         refine: bool = True, min_similarity: float = 0.65, group: str | None = None,
         name: str | None = None, same_name: bool = False, max_videos: int = 8, pairs=None, save: bool = True,
         song_name: str | None = None, shot_durations: tuple[float, ...] | None = None, strategy: str = "smooth",
-        orientation: str | None = None, min_visual_score: float = 0.55,
+        orientation: str | None = None, min_visual_score: float = 0.55, fill_matches: bool = True,
     ) -> MashupPlan:
         backfill = BackfillVideoDimensions()
         backfill.call(db_path=db_path)
@@ -43,6 +44,12 @@ class PlanMashup:
         used_combos = history.used_combos()
         cache = RefinedCutCache(path=db_path)
         if pairs is None:
+            if fill_matches is True and strategy != "variety" and shot_durations is None:
+                ensure = EnsureMatchCuts()
+                ensure.call(
+                    db_path=db_path, min_similarity=min_similarity, max_distance=max_distance,
+                    group=group, name=name, video_names=video_names,
+                )
             saved = FindSavedMatchCuts()
             pairs = saved.call(
                 db_path=db_path, videos=chosen, embeddings=embeddings, min_similarity=min_similarity,
