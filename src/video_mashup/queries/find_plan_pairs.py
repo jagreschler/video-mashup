@@ -10,7 +10,7 @@ from video_mashup.repositories.refined_cut_cache import RefinedCutCache
 class FindPlanPairs:
     def call(
         self, *, db_path: str, video_names: tuple[str, ...], min_similarity: float, different_dates: bool,
-        group: str | None, name: str | None, same_name: bool, orientation: str | None,
+        group: str | None, name: str | None, same_name: bool,
     ):
         store = FingerprintStore(path=db_path)
         with store:

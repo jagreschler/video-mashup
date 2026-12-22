@@ -36,7 +36,6 @@ class PlanMashupBatch:
             pairs = finder.call(
                 db_path=db_path, video_names=video_names, min_similarity=min_similarity,
                 different_dates=different_dates, group=group, name=name, same_name=same_name,
-                orientation=orientation,
             )
         history = MashupHistory(path=db_path)
         planner = PlanMashup()
