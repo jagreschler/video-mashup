@@ -61,7 +61,7 @@ class FindSongEmbeddingCut:
                 group = grouper.call(score=score)
                 footage_skipped = round(landing - earliest, 3)
                 candidate = (
-                    group, pair_count, footage_skipped, video_count, overlap, -float(score),
+                    group, footage_skipped, pair_count, video_count, overlap, -float(score),
                     video.path, landing, video,
                 )
                 if best is None or candidate[:8] < best[:8]:

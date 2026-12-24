@@ -21,11 +21,11 @@ def _rows(*, blob):
     return ((0.0, blob), (2.0, blob), (4.0, blob), (6.0, blob))
 
 
-def _plan(*, videos, embeddings, pair_uses):
+def _plan(*, videos, embeddings, pair_uses, max_videos=2):
     builder = BuildSongShots()
     return builder.call(
         videos=videos, frames=frames_for(videos=videos), durations=(2.0, 2.0), max_distance=10,
-        max_videos=2, refine=False, embeddings=embeddings, pair_uses=pair_uses,
+        max_videos=max_videos, refine=False, embeddings=embeddings, pair_uses=pair_uses,
     )
 
 
@@ -41,20 +41,26 @@ def test_a_more_used_high_pair_wins_over_a_less_used_medium_pair() -> None:
 
 
 def test_the_least_used_high_pair_wins_between_two_high_pairs() -> None:
-    beach, sunset, videos = _videos()
-    embeddings = {1: _rows(blob=HIGH), 2: _rows(blob=HIGH)}
+    beach, sunset, _videos_pair = _videos()
+    hike = video(video_id=3, name="hike.mp4", duration=8.0)
+    videos = (beach, sunset, hike)
+    embeddings = {1: _rows(blob=HIGH), 2: _rows(blob=HIGH), 3: _rows(blob=HIGH)}
     saved = {FramePair(path_a=beach.path, time_a=2.0, path_b=sunset.path, time_b=0.0): 1}
-    shots = _plan(videos=videos, embeddings=embeddings, pair_uses=saved)
-    assert shots[0].transition_out.to_seconds == 2.0
+    shots = _plan(videos=videos, embeddings=embeddings, pair_uses=saved, max_videos=3)
+    assert shots[1].video_path == hike.path
+    assert shots[0].transition_out.to_seconds == 0.0
 
 
 def test_the_least_used_medium_pair_is_used_when_no_high_pair_exists() -> None:
-    beach, sunset, videos = _videos()
-    embeddings = {1: _rows(blob=HIGH), 2: _rows(blob=MEDIUM)}
+    beach, sunset, _videos_pair = _videos()
+    hike = video(video_id=3, name="hike.mp4", duration=8.0)
+    videos = (beach, sunset, hike)
+    embeddings = {1: _rows(blob=HIGH), 2: _rows(blob=MEDIUM), 3: _rows(blob=MEDIUM)}
     saved = {FramePair(path_a=beach.path, time_a=2.0, path_b=sunset.path, time_b=0.0): 1}
-    shots = _plan(videos=videos, embeddings=embeddings, pair_uses=saved)
+    shots = _plan(videos=videos, embeddings=embeddings, pair_uses=saved, max_videos=3)
     assert len(shots) == 2
-    assert shots[0].transition_out.to_seconds == 2.0
+    assert shots[1].video_path == hike.path
+    assert shots[0].transition_out.to_seconds == 0.0
 
 
 def test_seamless_score_limits_keep_the_exact_group_edges() -> None:

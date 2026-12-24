@@ -52,13 +52,33 @@ def test_a_far_high_match_still_beats_a_near_medium_match() -> None:
     assert found[1] == 4.0
 
 
-def test_a_less_used_pair_still_beats_a_sooner_more_used_pair() -> None:
+def test_a_sooner_more_used_pair_beats_a_farther_less_used_pair() -> None:
     beach = video(video_id=1, name="beach.mp4", duration=8.0)
     sunset = video(video_id=2, name="sunset.mp4", duration=8.0)
     sunset_rows = ((0.0, HIGH), (2.0, HIGH), (4.0, HIGH), (6.0, HIGH))
     pair_uses = {FramePair(path_a=beach.path, time_a=2.0, path_b=sunset.path, time_b=0.0): 3}
     found = _found(sunset_rows=sunset_rows, pair_uses=pair_uses)
-    assert found[1] == 2.0
+    assert found[1] == 0.0
+
+
+def test_a_less_used_pair_wins_when_two_videos_skip_the_same_footage() -> None:
+    beach = video(video_id=1, name="beach.mp4", duration=8.0)
+    sunset = video(video_id=2, name="sunset.mp4", duration=8.0)
+    hike = video(video_id=3, name="hike.mp4", duration=8.0)
+    videos = (beach, sunset, hike)
+    rows = ((0.0, HIGH), (2.0, HIGH), (4.0, HIGH), (6.0, HIGH))
+    embeddings = {1: rows, 2: rows, 3: rows}
+    settings = song_settings(
+        videos=videos, grouped=grouped_for(videos=videos), embeddings=embeddings,
+    )
+    pair_uses = {FramePair(path_a=beach.path, time_a=2.0, path_b=sunset.path, time_b=0.0): 3}
+    settings = replace(settings, pair_uses=pair_uses)
+    finder = FindSongEmbeddingCut()
+    found = finder.call(
+        current=beach, out_time=2.0, videos=(sunset, hike), settings=settings, needed=2.0, shots=(),
+    )
+    assert found[0].path == hike.path
+    assert found[1] == 0.0
 
 
 def test_a_returning_video_measures_skipped_footage_from_its_last_shot() -> None:

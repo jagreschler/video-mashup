@@ -404,13 +404,13 @@ This snapshot is version `0.49.0`.
 
 Any frame pair can be used. Each embedding pair has a seamless score, and the low seamless score limit is `0.65` unless `--min-similarity` sets another limit for that plan. A song cut still searches pairs at or above the limit, then the hash match, then a fresh video. Openings are tried as before. A song that finishes that way keeps the same plan.
 
-Only when no opening finishes, the song is walked again. Each cut still takes a pair at or above the limit when one exists. A pair under the limit is used only at a cut where the usual search finds none. Low pairs keep the same order: least-used frame pair, then the two videos cut together least, then least overlap, then best score. Unique frame number pairs inside one mash-up, the room check, `--different-dates`, `--same-name`, and `--max-videos` still hold. Hash-only videos have no 0 to 1 score, and their behavior is unchanged. Plans without a song are unchanged.
+Only when no opening finishes, the song is walked again. Each cut still takes a pair at or above the limit when one exists. A pair under the limit is used only at a cut where the usual search finds none. Low pairs keep the same order: the match that skips the least footage, then the least-used frame pair, then the two videos cut together least, then least overlap, then best score. Unique frame number pairs inside one mash-up, the room check, `--different-dates`, `--same-name`, and `--max-videos` still hold. Hash-only videos have no 0 to 1 score, and their behavior is unchanged. Plans without a song are unchanged.
 
 This snapshot is version `0.50.0`.
 
 ## 2026-12-24 — Song plans prefer a high seamless score
 
-A song cut now ranks embedding pairs by seamless score group before use counts. A high seamless score is `0.85` and up. A medium seamless score is `0.65` up to `0.85`. A low seamless score is under `0.65`. A high pair wins over a medium or low pair even when the high pair has more saved uses. A medium pair wins over a low pair. Inside one group the order stays the same: least-used frame pair, then the two videos cut together least, then least overlap, then best score. The limits are compared as float32, so a score at `0.85` or `0.65` stays in the higher group. Hash-only videos, plans without a song, unique frame number pairs, `--max-videos`, the second walk that allows a low seamless score, and fine-tuning are unchanged. `--min-similarity` still sets the lowest score the usual song search keeps.
+A song cut now ranks embedding pairs by seamless score group before use counts. A high seamless score is `0.85` and up. A medium seamless score is `0.65` up to `0.85`. A low seamless score is under `0.65`. A high pair wins over a medium or low pair even when the high pair has more saved uses. A medium pair wins over a low pair. Inside one group the order is: the match that skips the least footage, then the least-used frame pair, then the two videos cut together least, then least overlap, then best score. The limits are compared as float32, so a score at `0.85` or `0.65` stays in the higher group. Hash-only videos, plans without a song, unique frame number pairs, `--max-videos`, the second walk that allows a low seamless score, and fine-tuning are unchanged. `--min-similarity` still sets the lowest score the usual song search keeps.
 
 This snapshot is version `0.51.0`.
 
@@ -446,7 +446,7 @@ This snapshot is version `0.56.0`.
 
 ## 2026-12-24 — Song embedding cuts prefer the soonest match
 
-When two embedding matches are in the same seamless score group and have the same saved pair-use count, the song picker now takes the match that skips the least footage. Footage skipped is the landing time minus that video's earliest allowed start, rounded to 3 decimal places. A video only moves forward, so footage before the chosen landing is not used later. A higher score inside the same group no longer wins over a sooner match. A better score group still wins first, and a less-used frame pair still wins before the sooner match. Hash cuts keep their old order.
+When two embedding matches are in the same seamless score group, the song picker now takes the match that skips the least footage before it compares pair uses. Footage skipped is the landing time minus that video's earliest allowed start, rounded to 3 decimal places. A video only moves forward, so footage before the chosen landing is not used later. A higher score inside the same group no longer wins over a sooner match. When a less-used frame pair is farther away than a more-used one, the sooner pair wins, even when it has been used more. When two matches skip the same footage, the less-used pair wins. A better score group still wins first. Hash cuts keep their old order.
 
 This snapshot is version `0.57.0`.
 
