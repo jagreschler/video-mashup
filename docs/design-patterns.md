@@ -90,6 +90,9 @@ A query answers a question and leaves the files alone.
 - `FindSongEmbeddingCut` scores pre-decoded embeddings and can limit the search to the 20-second window after a video's cursor. File: `src/video_mashup/queries/find_song_embedding_cut.py`.
 - `FindSongNextCut` picks the next song-plan cut. It searches the near-cursor window first, then widens to later forward frames. File: `src/video_mashup/queries/find_song_next_cut.py`.
 - `BuildSongShots` builds one match-cut shot for each song duration. Each source video advances forward, planning stops after at most 25 failed openings, and a dry `--max-videos` set can pull in a fresh video. File: `src/video_mashup/queries/build_song_shots.py`.
+- `BuildSongRecapPieces` splits each song shot into pieces of about one second, or one piece when the shot is shorter. File: `src/video_mashup/queries/build_song_recap_pieces.py`.
+- `PickSongRecapPieces` picks evenly spaced recap pieces, raises the count until they cover the recap length, and prefers a different video from the previous piece. File: `src/video_mashup/queries/pick_song_recap_pieces.py`.
+- `TrimSongRecapPieces` caps long pieces at one second and takes any small excess evenly off the picked pieces. File: `src/video_mashup/queries/trim_song_recap_pieces.py`.
 - `BuildSongRecapShots` picks recap clips of about one second from footage already shown in the song part, spread across that song part and kept in the order they were shown. File: `src/video_mashup/queries/build_song_recap_shots.py`.
 - `BuildVarietyShots` cycles videos forward from `0.0`, switches videos on every shot, and skips frame matching. File: `src/video_mashup/queries/build_variety_shots.py`.
 - `SnapSongShots` fits each song shot to its duration and keeps the in time at or after that video's previous out time. File: `src/video_mashup/queries/snap_song_shots.py`.
@@ -108,6 +111,7 @@ A value object is a small frozen record passed from one command to another. It h
 - `CandidatesResult` holds the video count, max distance, ranked pairs, and report path. File: `src/video_mashup/value_objects/candidates_result.py`.
 - `ShotTransition` holds one cut type, distance, and the two timestamps. File: `src/video_mashup/value_objects/shot_transition.py`.
 - `MashupShot` holds one planned shot, its optional outgoing cut, and whether the shot is part of a recap. File: `src/video_mashup/value_objects/mashup_shot.py`.
+- `RecapPiece` holds one recap piece's video, times, and the song shot it came from. File: `src/video_mashup/value_objects/recap_piece.py`.
 - `MashupPlan` holds the plan settings, shots, total duration, output path, and optional song name. File: `src/video_mashup/value_objects/mashup_plan.py`.
 - `PlannedCut` holds the next video and the cut timestamps chosen for one shot. File: `src/video_mashup/value_objects/planned_cut.py`.
 - `ProjectShot` holds one exported shot's path and in/out times. File: `src/video_mashup/value_objects/project_shot.py`.
@@ -151,6 +155,7 @@ An entry point is the command-line program. It reads the arguments and calls the
 - `candidates_subcommand.py` checks the database and flags, then calls `RankCandidates`. File: `src/video_mashup/entry_points/candidates_subcommand.py`.
 - `candidates_summary.py` prints the ranked plain-text summary. File: `src/video_mashup/entry_points/candidates_summary.py`.
 - `plan_subcommand.py` checks the database and flags, then calls `PlanMashup`. File: `src/video_mashup/entry_points/plan_subcommand.py`.
+- `RefuseRecapOptions` refuses `--recap-length` without `--song`, with a value that is not greater than 0, or together with `--pairs-dir`. File: `src/video_mashup/entry_points/refuse_recap_options.py`.
 - `plan_summary.py` prints the saved mash-up summary and the pair-plan batch summary. File: `src/video_mashup/entry_points/plan_summary.py`.
 - `preview_subcommand.py` checks the path, writes the gallery, and opens it unless `--no-open` is set. File: `src/video_mashup/entry_points/preview_subcommand.py`.
 - `export_subcommand.py` checks `--fps`, then calls `ExportTimeline`. File: `src/video_mashup/entry_points/export_subcommand.py`.

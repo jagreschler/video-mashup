@@ -8,6 +8,7 @@ from video_mashup.queries.build_song_durations import BuildSongDurations
 from video_mashup.queries.default_db_path import DefaultDbPath
 from video_mashup.entry_points.plan_summary import batch_summary
 from video_mashup.entry_points.plan_summary import plan_summary
+from video_mashup.entry_points.refuse_recap_options import RefuseRecapOptions
 from video_mashup.queries.find_song_by_query import FindSongByQuery
 from video_mashup.repositories.song_library import SongLibrary
 from video_mashup.value_objects.mashup_plan import MashupPlan
@@ -21,12 +22,8 @@ def plan_subcommand(
     output_dir: str | None = None, song: str | None = None, strategy: str = "smooth",
     orientation: str | None = None, min_visual_score: float = 0.55, recap_length: float | None = None,
 ) -> None:
-    if recap_length is not None and song is None:
-        print("--recap-length needs --song", file=sys.stderr)
-        raise SystemExit(1)
-    if recap_length is not None and recap_length <= 0:
-        print("--recap-length must be greater than 0", file=sys.stderr)
-        raise SystemExit(1)
+    recap_options = RefuseRecapOptions()
+    recap_options.call(recap_length=recap_length, song=song, pairs_dir=pairs_dir)
     if count < 1:
         print("--count must be at least 1", file=sys.stderr)
         raise SystemExit(1)

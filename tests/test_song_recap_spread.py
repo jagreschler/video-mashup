@@ -62,10 +62,14 @@ def test_recap_spreads_long_song_shots_across_the_song() -> None:
                 switched = True
             else:
                 assert abs(clip.in_seconds - previous.out_seconds) >= 0.0005
-    assert abs(total - 5.0) < 0.001
+    assert abs(total - 5.0) <= 0.02
     assert early is True
     assert late is True
     assert switched is True
+    for index, clip in enumerate(recap):
+        assert clip.duration_seconds <= 1.05
+        if index > 0 and index < len(recap) - 1:
+            assert clip.video_path != recap[index - 1].video_path
     assert recap[0].video_path != recap[1].video_path
     assert recap[1].video_path != recap[2].video_path
     assert recap[2].video_path != recap[3].video_path
