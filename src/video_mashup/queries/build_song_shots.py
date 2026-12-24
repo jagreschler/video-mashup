@@ -4,6 +4,8 @@ from video_mashup.queries.build_embedding_index import BuildEmbeddingIndex
 from video_mashup.queries.find_song_fresh_choice import FindSongFreshChoice
 from video_mashup.queries.find_song_live_choice import FindSongLiveChoice
 from video_mashup.queries.group_stored_frames import GroupStoredFrames
+from video_mashup.queries.keep_song_saved_cut import KeepSongSavedCut
+from video_mashup.queries.keep_unique_frame_pairs import KeepUniqueFramePairs
 from video_mashup.queries.refine_shot_sequence import RefineShotSequence
 from video_mashup.queries.snap_song_shots import SnapSongShots
 from video_mashup.value_objects.cached_video import CachedVideo
@@ -50,10 +52,19 @@ class BuildSongShots:
         chosen = best if best is not None else fallback
         if chosen is None:
             raise RuntimeError("Could not build a mash-up plan from the scanned videos")
-        if refine is True:
-            chosen = self._refine(shots=chosen, videos=videos, durations=durations, cache=cache)
+        return self._finish(
+            chosen=chosen, videos=videos, durations=durations, grouped=grouped, cache=cache, refine=refine,
+        )
+
+    def _finish(self, *, chosen, videos, durations, grouped, cache, refine: bool):
         snapper = SnapSongShots()
-        return snapper.call(shots=chosen, durations=durations, videos=videos)
+        picked = snapper.call(shots=chosen, durations=durations, videos=videos)
+        if refine is not True:
+            return picked
+        refined = self._refine(shots=chosen, videos=videos, durations=durations, cache=cache)
+        snapped = snapper.call(shots=refined, durations=durations, videos=videos)
+        keeper = KeepUniqueFramePairs()
+        return keeper.call(picked=picked, refined=snapped, videos=videos, grouped=grouped)
 
     def _openings(self, *, videos, first: float):
         chosen = []
@@ -78,14 +89,15 @@ class BuildSongShots:
             if choice is None:
                 return None
             video_b = choice.video
-            to_seconds = choice.to_seconds
-            cached = self._cached(
-                refined_cuts=settings.refined_cuts, path_a=current.path, path_b=video_b.path,
-                time_a=current_in + duration, time_b=to_seconds,
+            keeper = KeepSongSavedCut()
+            to_seconds = keeper.call(
+                refined_cuts=settings.refined_cuts, shots=planned, videos=settings.videos,
+                grouped=settings.grouped, current=current, out_time=current_in + duration,
+                video_b=video_b, picked_time=choice.to_seconds, needed=settings.durations[step + 1],
             )
-            if cached is not None and video_b.duration - cached + 0.0005 >= settings.durations[step + 1]:
-                to_seconds = cached
-            transition = ShotTransition(type="match", distance=choice.distance, from_seconds=current_in + duration, to_seconds=to_seconds)
+            transition = ShotTransition(
+                type="match", distance=choice.distance, from_seconds=current_in + duration, to_seconds=to_seconds,
+            )
             shots.append(self._shot(index=step + 1, video=current, in_seconds=current_in, duration=duration, transition=transition))
             used.add(video_b.path)
             current, current_in = video_b, to_seconds
@@ -113,17 +125,6 @@ class BuildSongShots:
             keep_forward=False,
         )
 
-    def _cached(self, *, refined_cuts, path_a: str, path_b: str, time_a: float, time_b: float):
-        if refined_cuts is None:
-            return None
-        found = refined_cuts.get((path_a, path_b, round(time_a, 3), round(time_b, 3)))
-        if found is not None:
-            return found.refined_in
-        reverse = refined_cuts.get((path_b, path_a, round(time_b, 3), round(time_a, 3)))
-        if reverse is None:
-            return None
-        return reverse.refined_out
-
     def _combo_key(self, *, shots) -> str:
         return json.dumps(sorted({shot.video_path for shot in shots}))
 
@@ -132,4 +133,8 @@ class BuildSongShots:
 
     def _shot(self, *, index: int, video: CachedVideo, in_seconds: float, duration: float, transition):
         rounded_in, rounded_duration = round(in_seconds, 3), round(duration, 3)
-        return MashupShot(index=index, video_path=video.path, in_seconds=rounded_in, out_seconds=round(rounded_in + rounded_duration, 3), duration_seconds=rounded_duration, transition_out=transition)
+        return MashupShot(
+            index=index, video_path=video.path, in_seconds=rounded_in,
+            out_seconds=round(rounded_in + rounded_duration, 3), duration_seconds=rounded_duration,
+            transition_out=transition,
+        )
