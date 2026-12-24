@@ -51,7 +51,7 @@ class BuildVarietyShots:
 
     def _walk(self, *, start, videos, shot_durations, target_length, min_shot, max_shot, different_dates, max_videos, prior_videos):
         shots, cursors, last_used, used = [], {}, {}, {start.path}
-        current, spent, step = start, 0.0, 0
+        current, previous, spent, step = start, None, 0.0, 0
         while True:
             duration = self._duration(shot_durations=shot_durations, index=len(shots), target_length=target_length, spent=spent, max_shot=max_shot)
             if duration is None:
@@ -69,9 +69,6 @@ class BuildVarietyShots:
             if shot_durations is None and spent + 0.0005 >= target_length:
                 break
             needed = self._needed(shot_durations=shot_durations, index=len(shots), target_length=target_length, spent=spent, min_shot=min_shot, max_shot=max_shot)
-            previous = None
-            if len(shots) > 1:
-                previous = self._named(videos=videos, path=shots[-2].video_path)
             finder = FindVarietyVideo()
             nxt = finder.call(
                 videos=videos, current=current, previous=previous, cursors=cursors, last_used=last_used,
@@ -81,6 +78,7 @@ class BuildVarietyShots:
             if nxt is None:
                 return None
             used.add(nxt.path)
+            previous = current
             current = nxt
         if len(shots) == 0:
             return None
@@ -103,12 +101,6 @@ class BuildVarietyShots:
         if duration is None:
             return min_shot
         return duration
-
-    def _named(self, *, videos, path: str):
-        for video in videos:
-            if video.path == path:
-                return video
-        return None
 
     def _with_cuts(self, *, shots):
         updated = []
