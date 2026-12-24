@@ -3,6 +3,7 @@ import json
 from video_mashup.queries.build_embedding_index import BuildEmbeddingIndex
 from video_mashup.queries.find_song_fresh_choice import FindSongFreshChoice
 from video_mashup.queries.find_song_live_choice import FindSongLiveChoice
+from video_mashup.queries.find_song_saved_choice import FindSongSavedChoice
 from video_mashup.queries.group_stored_frames import GroupStoredFrames
 from video_mashup.queries.refine_shot_sequence import RefineShotSequence
 from video_mashup.queries.snap_song_shots import SnapSongShots
@@ -18,7 +19,7 @@ class BuildSongShots:
         self, *, videos: tuple[CachedVideo, ...], frames: tuple[StoredFrame, ...], durations: tuple[float, ...],
         max_distance: int, max_videos: int = 8, used_combos: tuple[str, ...] = (), refine: bool = True,
         min_similarity: float = 0.65, embeddings=None, different_dates: bool = False, same_name: bool = False,
-        cache=None, refined_cuts=None,
+        cache=None, refined_cuts=None, pairs,
     ) -> tuple[MashupShot, ...]:
         grouper = GroupStoredFrames()
         grouped = grouper.call(frames=frames)
@@ -35,7 +36,7 @@ class BuildSongShots:
         openings = self._openings(videos=videos, first=durations[0])
         failed = 0
         for opening in openings:
-            shots = self._walk(opening=opening, settings=settings)
+            shots = self._walk(opening=opening, settings=settings, pairs=pairs)
             if shots is None:
                 failed = failed + 1
                 if failed >= 25:
@@ -62,7 +63,7 @@ class BuildSongShots:
                 chosen.append(video)
         return tuple(chosen)
 
-    def _walk(self, *, opening, settings):
+    def _walk(self, *, opening, settings, pairs):
         shots, current, current_in, used = [], opening, 0.0, {opening.path}
         for step, duration in enumerate(settings.durations):
             if current.duration - current_in + 0.0005 < duration:
@@ -73,7 +74,7 @@ class BuildSongShots:
             planned = tuple(shots)
             choice = self._choice(
                 current=current, out_time=current_in + duration, settings=settings, used=used,
-                needed=settings.durations[step + 1], shots=planned,
+                needed=settings.durations[step + 1], shots=planned, pairs=pairs,
             )
             if choice is None:
                 return None
@@ -91,7 +92,14 @@ class BuildSongShots:
             current, current_in = video_b, to_seconds
         return tuple(shots)
 
-    def _choice(self, *, current, out_time, settings, used, needed, shots):
+    def _choice(self, *, current, out_time, settings, used, needed, shots, pairs):
+        saved = FindSongSavedChoice()
+        choice = saved.call(
+            current=current, out_time=out_time, settings=settings, used=used, needed=needed,
+            shots=shots, pairs=pairs,
+        )
+        if choice is not None:
+            return choice
         live = FindSongLiveChoice()
         choice = live.call(
             current=current, out_time=out_time, settings=settings, used=used, needed=needed, shots=shots,

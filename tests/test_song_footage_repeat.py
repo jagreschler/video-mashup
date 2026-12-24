@@ -38,7 +38,7 @@ def test_song_plan_reuses_footage_after_forward_footage_runs_out() -> None:
     builder = BuildSongShots()
     shots = builder.call(
         videos=(beach, sunset), frames=frames, durations=(2.0, 2.0, 2.0, 2.0, 2.0, 2.0),
-        max_distance=10, max_videos=2, refine=False, embeddings=embeddings,
+        max_distance=10, max_videos=2, refine=False, embeddings=embeddings, pairs=(),
     )
     assert len(shots) == 6
     reused = False
@@ -74,7 +74,7 @@ def test_song_plan_does_not_bounce_between_the_same_two_videos() -> None:
     shots = builder.call(
         videos=(beach, sunset, hike), frames=tuple(frames),
         durations=(2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0),
-        max_distance=10, max_videos=3, refine=False, embeddings=embeddings,
+        max_distance=10, max_videos=3, refine=False, embeddings=embeddings, pairs=(),
     )
     used = set()
     for shot in shots:
@@ -108,7 +108,7 @@ def test_song_plan_pulls_in_a_fresh_video_when_the_set_has_no_cut() -> None:
     builder = BuildSongShots()
     shots = builder.call(
         videos=(beach, sunset, hike), frames=frames, durations=(2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0),
-        max_distance=10, max_videos=2, refine=False, embeddings=embeddings,
+        max_distance=10, max_videos=2, refine=False, embeddings=embeddings, pairs=(),
     )
     used = set()
     for shot in shots:

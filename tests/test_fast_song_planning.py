@@ -55,13 +55,13 @@ def test_song_cut_uses_a_better_match_after_20_seconds() -> None:
     builder = BuildSongShots()
     shots = builder.call(
         videos=(beach, sunset), frames=frames, durations=(2.0, 2.0, 2.0),
-        max_distance=10, max_videos=2, refine=False, embeddings=embeddings,
+        max_distance=10, max_videos=2, refine=False, embeddings=embeddings, pairs=(),
     )
     assert shots[1].video_path == sunset.path
     assert shots[1].in_seconds == 40.0
     hash_shots = builder.call(
         videos=(beach, sunset), frames=frames, durations=(2.0, 2.0, 2.0),
-        max_distance=10, max_videos=2, refine=False, embeddings={},
+        max_distance=10, max_videos=2, refine=False, embeddings={}, pairs=(),
     )
     assert hash_shots[1].video_path == sunset.path
     assert hash_shots[1].in_seconds == 40.0
@@ -87,7 +87,7 @@ def test_song_uses_different_moments_before_showing_one_again() -> None:
     durations = (2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0)
     shots = builder.call(
         videos=(beach, sunset), frames=frames, durations=durations,
-        max_distance=0, max_videos=2, refine=False, embeddings=embeddings,
+        max_distance=0, max_videos=2, refine=False, embeddings=embeddings, pairs=(),
     )
     moments = []
     for shot in shots:
@@ -97,7 +97,7 @@ def test_song_uses_different_moments_before_showing_one_again() -> None:
     assert moments[:4] == [0.0, 8.0, 16.0, 24.0]
     hash_shots = builder.call(
         videos=(beach, sunset), frames=frames, durations=durations,
-        max_distance=0, max_videos=2, refine=False, embeddings={},
+        max_distance=0, max_videos=2, refine=False, embeddings={}, pairs=(),
     )
     hash_moments = []
     for shot in hash_shots:
@@ -112,7 +112,7 @@ def test_song_uses_different_moments_before_showing_one_again() -> None:
     )
     finished = builder.call(
         videos=(beach, sunset), frames=only_frames, durations=durations,
-        max_distance=0, max_videos=2, refine=False, embeddings=only,
+        max_distance=0, max_videos=2, refine=False, embeddings=only, pairs=(),
     )
     assert len(finished) == 8
 

@@ -8,6 +8,7 @@ from video_mashup.commands.write_project_file import WriteProjectFile
 from video_mashup.queries.build_song_recap_shots import BuildSongRecapShots
 from video_mashup.queries.find_plan_videos import FindPlanVideos
 from video_mashup.queries.find_saved_match_cuts import FindSavedMatchCuts
+from video_mashup.queries.find_song_saved_matches import FindSongSavedMatches
 from video_mashup.repositories.fingerprint_store import FingerprintStore
 from video_mashup.repositories.frame_embeddings import FrameEmbeddings
 from video_mashup.repositories.mashup_history import MashupHistory
@@ -47,17 +48,21 @@ class PlanMashup:
         cache = RefinedCutCache(path=db_path)
         refined_cuts = cache.load_all()
         if pairs is None:
-            if fill_matches is True and strategy != "variety" and shot_durations is None:
+            if fill_matches is True and strategy != "variety":
                 ensure = EnsureMatchCuts()
                 ensure.call(
                     db_path=db_path, min_similarity=min_similarity, max_distance=max_distance,
                     group=group, name=name, video_names=video_names,
                 )
-            saved = FindSavedMatchCuts()
-            pairs = saved.call(
-                db_path=db_path, videos=chosen, embeddings=embeddings, min_similarity=min_similarity,
-                different_dates=different_dates, same_name=same_name, refined_cuts=refined_cuts,
-            )
+            if shot_durations is not None:
+                song_matches = FindSongSavedMatches()
+                pairs = song_matches.call(db_path=db_path, videos=chosen)
+            else:
+                saved = FindSavedMatchCuts()
+                pairs = saved.call(
+                    db_path=db_path, videos=chosen, embeddings=embeddings, min_similarity=min_similarity,
+                    different_dates=different_dates, same_name=same_name, refined_cuts=refined_cuts,
+                )
         planner = PlanOrientationShots()
         shots = planner.call(
             chosen=chosen, frames=frames, embeddings=embeddings, pairs=pairs, used_combos=used_combos,

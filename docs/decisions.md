@@ -298,7 +298,7 @@ This snapshot is version `0.33.0`.
 
 ## 2026-12-19 — Skip song pair scans and print batch progress
 
-A batch `plan --song` does not build embedding pairs, because song planning uses `BuildSongShots` and never reads those pairs. Other batch plans still scan pairs once and reuse them.
+A batch `plan --song` fills and reads the saved match table, because song planning chooses videos from those saved matches. Other batch plans still scan pairs once and reuse them.
 
 After each mash-up file is written, `PlanMashupBatch` calls an optional progress callback with the mash-up number, the requested count, and the plan. The `plan` command prints that summary and saved path immediately. It does not print the same lines again at the end of the batch.
 
@@ -355,6 +355,14 @@ This snapshot is version `0.42.0`.
 ## 2026-12-24 — Song footage may repeat
 
 A `--song` plan may land on footage a video already used. Repeating is allowed on every cut. The planner still keeps `--max-videos`, the minimum match quality, a clip long enough for the shot, and a video not followed by itself. Each cut searches the whole video. It prefers the neighboring pair used least in this song, then the landing whose footage overlaps the fewest earlier shots of that video, then the best match. These counts come from the shots planned so far and are not saved.
+
+This snapshot is version `0.43.0`.
+
+## 2026-12-24 — Song plans choose videos from saved matches
+
+A `--song` plan uses the saved matches to choose the next video. The landing time still comes from the frame at the song cut, and it must meet the minimum match quality and leave room for the next shot. A saved pair works in either direction, including a hash match with no similarity score. If no saved pair gives a usable landing, only that cut uses the live search. The next cut uses saved pairs again. Pair counts and footage already shown still decide among usable landings.
+
+This snapshot is version `0.44.0`.
 
 ## 2026-12-18 — Release tag matches pyproject.toml
 
