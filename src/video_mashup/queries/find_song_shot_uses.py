@@ -28,10 +28,13 @@ class FindSongShotUses:
         if current_times is not None and len(current_times) > 0:
             finder = FindNearestFrameTime()
             source_time = finder.call(times=current_times, moment=out_time)
+        starts = self._starts(shots=shots)
+        if settings.clear_starts is True:
+            starts = {}
         return SongShotUses(
             source_time=source_time, partners=partners, uses=uses, video_cuts=video_cuts,
             earlier_by_path=self._earlier(shots=shots), times_by_path=times_by_path,
-            pair_uses=settings.pair_uses,
+            pair_uses=settings.pair_uses, earliest_starts=starts,
         )
 
     def _times(self, *, settings):
@@ -44,6 +47,17 @@ class FindSongShotUses:
             ordered = sorted(times)
             times_by_path[video.path] = tuple(ordered)
         return times_by_path
+
+    def _starts(self, *, shots):
+        starts = {}
+        for shot in shots:
+            earliest = starts.get(shot.video_path)
+            if earliest is None:
+                earliest = 0.0
+            if shot.in_seconds + 0.0005 < earliest:
+                starts = {}
+            starts[shot.video_path] = shot.out_seconds
+        return starts
 
     def _earlier(self, *, shots):
         earlier_by_path = {}

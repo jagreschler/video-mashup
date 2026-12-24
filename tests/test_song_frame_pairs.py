@@ -37,12 +37,12 @@ def _embeddings(*video_ids: int, stamp: float = 2.0) -> dict:
     return embeddings
 
 
-def _embed(*, current, out_time, videos, library, shots, needed=2.0):
+def _embed(*, current, out_time, videos, library, shots, needed=2.0, clear_starts=False):
     finder = FindSongEmbeddingCut()
     ids = []
     for video in library:
         ids.append(video.id)
-    settings = song_settings(videos=library, grouped=_frames(*ids), embeddings=_embeddings(*ids))
+    settings = song_settings(videos=library, grouped=_frames(*ids), embeddings=_embeddings(*ids), clear_starts=clear_starts)
     return finder.call(
         current=current, out_time=out_time, videos=videos, settings=settings, needed=needed, shots=shots,
     )
@@ -52,7 +52,7 @@ def test_a_source_frame_returns_to_its_partner_so_frame_number_pairs_stay_unique
     beach = _video(video_id=1, name="beach.mp4", duration=4.0)
     sunset = _video(video_id=2, name="sunset.mp4", duration=4.0)
     shots = (_shot(index=1, path=beach.path, start=0.0, stop=2.0, to_seconds=0.0), _shot(index=2, path=sunset.path, start=0.0, stop=2.0, to_seconds=0.0))
-    found = _embed(current=beach, out_time=2.0, videos=(sunset,), library=(beach, sunset), shots=shots)
+    found = _embed(current=beach, out_time=2.0, videos=(sunset,), library=(beach, sunset), shots=shots, clear_starts=True)
     assert found[1] == 0.0
 
 
@@ -99,7 +99,7 @@ def test_hash_search_keeps_unique_frame_number_pairs() -> None:
     hike = _video(video_id=3, name="hike.mp4", duration=4.0)
     finder = FindSongHashCut()
     shots = (_shot(index=1, path=beach.path, start=0.0, stop=2.0, to_seconds=0.0), _shot(index=2, path=sunset.path, start=0.0, stop=2.0, to_seconds=0.0))
-    settings = song_settings(videos=(beach, sunset, hike), grouped=_frames(1, 2, 3), max_distance=0)
+    settings = song_settings(videos=(beach, sunset, hike), grouped=_frames(1, 2, 3), max_distance=0, clear_starts=True)
     found = finder.call(
         current=beach, out_time=2.0, videos=(sunset,), settings=settings, needed=2.0, shots=shots,
     )
@@ -121,13 +121,13 @@ def test_an_unused_frame_pair_goes_to_the_video_paired_less_often() -> None:
     assert found[1] == 2.0
 
 
-def _odd_found(*, shots):
+def _odd_found(*, shots, clear_starts=False):
     beach = _video(video_id=1, name="beach.mp4", duration=6.0)
     sunset = _video(video_id=2, name="sunset.mp4", duration=6.0)
     finder = FindSongEmbeddingCut()
     settings = song_settings(
         videos=(beach, sunset), grouped=_frames(1, 2, stamp=2.002),
-        embeddings=_embeddings(1, 2, stamp=2.002),
+        embeddings=_embeddings(1, 2, stamp=2.002), clear_starts=clear_starts,
     )
     return finder.call(
         current=beach, out_time=2.002, videos=(sunset,), settings=settings, needed=2.0, shots=shots,
@@ -141,9 +141,7 @@ def test_embedding_search_matches_a_frame_time_that_float32_would_change() -> No
 
 
 def test_a_source_frame_at_2_002_returns_to_its_partner() -> None:
-    beach = _video(video_id=1, name="beach.mp4", duration=6.0)
-    sunset = _video(video_id=2, name="sunset.mp4", duration=6.0)
-    shots = (_shot(index=1, path=beach.path, start=0.0, stop=2.002, to_seconds=0.0), _shot(index=2, path=sunset.path, start=0.0, stop=2.002, to_seconds=0.0))
-    found = _odd_found(shots=shots)
+    shots = (_shot(index=1, path="/videos/beach.mp4", start=0.0, stop=2.002, to_seconds=0.0), _shot(index=2, path="/videos/sunset.mp4", start=0.0, stop=2.002, to_seconds=0.0))
+    found = _odd_found(shots=shots, clear_starts=True)
     assert found is not None
     assert found[1] == 0.0

@@ -40,6 +40,9 @@ class FindSongEmbeddingCut:
             kept = kept[passed]
             for offset, score in enumerate(scores):
                 landing = float(kept[offset])
+                earliest = uses.earliest_start(path=video.path)
+                if landing + 0.0005 < earliest:
+                    continue
                 if held is not None and landing != held:
                     continue
                 if held is None and uses.taken(
