@@ -3,7 +3,7 @@ from video_mashup.queries.find_song_live_choice import FindSongLiveChoice
 
 
 class FindSongFreshChoice:
-    def call(self, *, current, out_time: float, settings, used, needed: float, pair_counts=None):
+    def call(self, *, current, out_time: float, settings, used, needed: float, shots):
         if len(used) < settings.max_videos:
             return None
         finder = FindSongAllowedVideos()
@@ -14,5 +14,5 @@ class FindSongFreshChoice:
         live = FindSongLiveChoice()
         return live.call(
             current=current, out_time=out_time, settings=settings, used=used,
-            needed=needed, videos=wider, pair_counts=pair_counts,
+            needed=needed, videos=wider, shots=shots,
         )

@@ -290,7 +290,7 @@ This snapshot is version `0.32.0`.
 
 ## 2026-12-19 — Speed up song planning and keep videos in use
 
-`--song` planning decodes each video's embeddings once into normalized float32 matrices before it walks openings. Each cut searches frames in the first 20 seconds first. Only when no allowed video has a qualifying match in that window does the search widen to later frames.
+`--song` planning decodes each video's embeddings once into normalized float32 matrices before it walks openings. Each cut searches every frame that leaves enough footage for the next shot.
 
 The planner stops after at most 25 failed openings. If the current `--max-videos` set has no cut left, the same step retries with the full video list and may pull in a fresh unused video so the song can finish.
 
@@ -354,7 +354,7 @@ This snapshot is version `0.42.0`.
 
 ## 2026-12-24 — Song footage may repeat
 
-A `--song` plan may land on footage a video already used. Repeating is allowed on every cut. The planner still keeps `--max-videos`, the minimum match quality, a clip long enough for the shot, and a video not followed by itself. While one song is planned, it counts each neighboring video pair in memory and prefers the pair used least, then the best match. Those counts are not saved. A later slice will store pair counts in their own SQLite table. Old project files will not be read for scoring.
+A `--song` plan may land on footage a video already used. Repeating is allowed on every cut. The planner still keeps `--max-videos`, the minimum match quality, a clip long enough for the shot, and a video not followed by itself. Each cut searches the whole video. It prefers the neighboring pair used least in this song, then the landing whose footage overlaps the fewest earlier shots of that video, then the best match. These counts come from the shots planned so far and are not saved.
 
 ## 2026-12-18 — Release tag matches pyproject.toml
 

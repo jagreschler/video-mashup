@@ -5,7 +5,7 @@ from video_mashup.value_objects.song_cut_choice import SongCutChoice
 
 
 class FindSongLiveChoice:
-    def call(self, *, current, out_time: float, settings, used, needed: float, videos=None, pair_counts=None):
+    def call(self, *, current, out_time: float, settings, used, needed: float, shots, videos=None):
         allowed = videos
         if allowed is None:
             finder = FindSongAllowedVideos()
@@ -14,49 +14,37 @@ class FindSongLiveChoice:
                 same_name=settings.same_name, used=used, max_videos=settings.max_videos,
             )
         return self._choice(
-            current=current, out_time=out_time, settings=settings, videos=allowed, needed=needed,
-            pair_counts=pair_counts,
+            current=current, out_time=out_time, settings=settings, videos=allowed, needed=needed, shots=shots,
         )
 
-    def _choice(self, *, current, out_time, settings, videos, needed, pair_counts):
+    def _choice(self, *, current, out_time, settings, videos, needed, shots):
         embedder = FindSongEmbeddingCut()
         if embedder.embedded(video=current, index=settings.embedding_index) is True:
             found = self._embedding_choice(
                 embedder=embedder, current=current, out_time=out_time, settings=settings,
-                videos=videos, needed=needed, pair_counts=pair_counts,
+                videos=videos, needed=needed, shots=shots,
             )
             if found is not None:
                 return found
         return self._hash_choice(
-            current=current, out_time=out_time, settings=settings, videos=videos, needed=needed,
-            pair_counts=pair_counts,
+            current=current, out_time=out_time, settings=settings, videos=videos, needed=needed, shots=shots,
         )
 
-    def _embedding_choice(self, *, embedder, current, out_time, settings, videos, needed, pair_counts):
+    def _embedding_choice(self, *, embedder, current, out_time, settings, videos, needed, shots):
         found = embedder.call(
             current=current, out_time=out_time, videos=videos, index=settings.embedding_index,
-            min_similarity=settings.min_similarity, needed=needed, near=True, pair_counts=pair_counts,
+            min_similarity=settings.min_similarity, needed=needed, shots=shots,
         )
-        if found is None:
-            found = embedder.call(
-                current=current, out_time=out_time, videos=videos, index=settings.embedding_index,
-                min_similarity=settings.min_similarity, needed=needed, near=False, pair_counts=pair_counts,
-            )
         if found is None:
             return None
         return SongCutChoice(video=found[0], to_seconds=found[1], distance=found[2])
 
-    def _hash_choice(self, *, current, out_time, settings, videos, needed, pair_counts):
+    def _hash_choice(self, *, current, out_time, settings, videos, needed, shots):
         hasher = FindSongHashCut()
         found = hasher.call(
             current=current, out_time=out_time, videos=videos, grouped=settings.grouped,
-            max_distance=settings.max_distance, needed=needed, near=True, pair_counts=pair_counts,
+            max_distance=settings.max_distance, needed=needed, shots=shots,
         )
-        if found is None:
-            found = hasher.call(
-                current=current, out_time=out_time, videos=videos, grouped=settings.grouped,
-                max_distance=settings.max_distance, needed=needed, near=False, pair_counts=pair_counts,
-            )
         if found is None:
             return None
         return SongCutChoice(video=found[0], to_seconds=found[1], distance=found[2])

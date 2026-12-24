@@ -63,16 +63,17 @@ class BuildSongShots:
         return tuple(chosen)
 
     def _walk(self, *, opening, settings):
-        shots, current, current_in, used, pair_counts = [], opening, 0.0, {opening.path}, {}
+        shots, current, current_in, used = [], opening, 0.0, {opening.path}
         for step, duration in enumerate(settings.durations):
             if current.duration - current_in + 0.0005 < duration:
                 return None
             if step == len(settings.durations) - 1:
                 shots.append(self._shot(index=step + 1, video=current, in_seconds=current_in, duration=duration, transition=None))
                 break
+            planned = tuple(shots)
             choice = self._choice(
                 current=current, out_time=current_in + duration, settings=settings, used=used,
-                needed=settings.durations[step + 1], pair_counts=pair_counts,
+                needed=settings.durations[step + 1], shots=planned,
             )
             if choice is None:
                 return None
@@ -86,32 +87,21 @@ class BuildSongShots:
                 to_seconds = cached
             transition = ShotTransition(type="match", distance=choice.distance, from_seconds=current_in + duration, to_seconds=to_seconds)
             shots.append(self._shot(index=step + 1, video=current, in_seconds=current_in, duration=duration, transition=transition))
-            self._remember(pair_counts=pair_counts, path_a=current.path, path_b=video_b.path)
             used.add(video_b.path)
             current, current_in = video_b, to_seconds
         return tuple(shots)
 
-    def _choice(self, *, current, out_time, settings, used, needed, pair_counts):
+    def _choice(self, *, current, out_time, settings, used, needed, shots):
         live = FindSongLiveChoice()
         choice = live.call(
-            current=current, out_time=out_time, settings=settings, used=used, needed=needed,
-            pair_counts=pair_counts,
+            current=current, out_time=out_time, settings=settings, used=used, needed=needed, shots=shots,
         )
         if choice is not None:
             return choice
         fresh = FindSongFreshChoice()
         return fresh.call(
-            current=current, out_time=out_time, settings=settings, used=used, needed=needed,
-            pair_counts=pair_counts,
+            current=current, out_time=out_time, settings=settings, used=used, needed=needed, shots=shots,
         )
-
-    def _remember(self, *, pair_counts, path_a: str, path_b: str) -> None:
-        if path_a < path_b:
-            key = (path_a, path_b)
-        else:
-            key = (path_b, path_a)
-        previous = pair_counts.get(key, 0)
-        pair_counts[key] = previous + 1
 
     def _refine(self, *, shots, videos, durations, cache):
         shortest = min(durations)
