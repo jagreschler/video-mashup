@@ -284,15 +284,15 @@ This snapshot is version `0.31.0`.
 
 ## 2026-12-19 — Keep each source video moving forward
 
-Hash planning, embedding planning, and `--song` planning keep one cursor per source video, starting at `0.0`. After a shot ends, that video's cursor moves to the shot out time and never moves backward. The next landing in a video uses only frames at or after its cursor, so footage is not reused and the video does not jump backward. A video with no remaining forward footage is left unused. Cut refinement and song snapping keep the same floor: a refined or snapped in time stays at or after the previous out time of that video.
+Hash planning and embedding planning keep one cursor per source video, starting at `0.0`. After a shot ends, that video's cursor moves to the shot out time and never moves backward. The next landing in a video uses only frames at or after its cursor, so footage is not reused and the video does not jump backward. A video with no remaining forward footage is left unused. Cut refinement keeps the same floor: a refined in time stays at or after the previous out time of that video. `--song` planning no longer uses this cursor.
 
 This snapshot is version `0.32.0`.
 
 ## 2026-12-19 — Speed up song planning and keep videos in use
 
-`--song` planning decodes each video's embeddings once into normalized float32 matrices before it walks openings. Each cut searches forward frames within 20 seconds of that video's cursor first. Only when no allowed video has a qualifying match in that window does the search widen to later forward frames. That keeps a small set of videos in use instead of jumping to the end of a long clip.
+`--song` planning decodes each video's embeddings once into normalized float32 matrices before it walks openings. Each cut searches frames in the first 20 seconds first. Only when no allowed video has a qualifying match in that window does the search widen to later frames.
 
-The planner stops after at most 25 failed openings. If the current `--max-videos` set has no forward cut left, the same step retries with the full video list and may pull in a fresh unused video so the song can finish.
+The planner stops after at most 25 failed openings. If the current `--max-videos` set has no cut left, the same step retries with the full video list and may pull in a fresh unused video so the song can finish.
 
 This snapshot is version `0.33.0`.
 
@@ -351,6 +351,10 @@ This snapshot is version `0.41.0`.
 The song cut search that lived in one class is split into small classes for allowed videos, the hash cut, the live choice, the fresh choice, the cut choice, and the search settings. The split makes each step easier to read and change. Song plans are unchanged: the same inputs still give the same plan.
 
 This snapshot is version `0.42.0`.
+
+## 2026-12-24 — Song footage may repeat
+
+A `--song` plan may land on footage a video already used. Repeating is allowed on every cut. The planner still keeps `--max-videos`, the minimum match quality, a clip long enough for the shot, and a video not followed by itself. While one song is planned, it counts each neighboring video pair in memory and prefers the pair used least, then the best match. Those counts are not saved. A later slice will store pair counts in their own SQLite table. Old project files will not be read for scoring.
 
 ## 2026-12-18 — Release tag matches pyproject.toml
 
