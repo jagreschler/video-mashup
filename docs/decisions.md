@@ -458,6 +458,14 @@ The song picker keeps each video's clips in chronological order until the videos
 
 This snapshot is version `0.58.0`.
 
+## 2026-12-24 — Song cuts bring in a new video for a high score
+
+In a song mash-up, when none of the videos already in the mash-up has a high seamless score for the next cut, and a new video does, the planner brings in the new video. It does not settle for a medium score from a current video. A current video with a high score still wins over a new video with a high score. When no high score exists, the usual search stays the same: videos already in the mash-up first, then a fresh video, including the hash fallback.
+
+`WalkSongOpenings` asks `FindSongHighChoice` before that usual search. The high search uses embeddings only. Its minimum score is the larger of the plan's minimum and the high seamless score limit. It keeps unique frame pairs, clip order, enough footage, `--different-dates`, and `--same-name`. A start-over is still tried only when nothing works without one. A song mash-up can use more videos than `--max-videos` when a new video has a high score. Plans without a song are unchanged.
+
+This snapshot is version `0.59.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.
