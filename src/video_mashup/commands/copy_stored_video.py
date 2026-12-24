@@ -10,11 +10,10 @@ class CopyStoredVideo:
         file_size: int, mtime_ns: int, group: str | None,
     ) -> None:
         frames = []
-        stored_frames = store.list_frames()
+        stored_frames = store.list_frames_for(video_id=source.id)
         for frame in stored_frames:
-            if frame.video_id == source.id:
-                copied = FrameFingerprint(time=frame.time, fingerprint=frame.fingerprint)
-                frames.append(copied)
+            copied = FrameFingerprint(time=frame.time, fingerprint=frame.fingerprint)
+            frames.append(copied)
         saver = SaveVideoFrames()
         saver.call(
             store=store, path=path, file_size=file_size, mtime_ns=mtime_ns,

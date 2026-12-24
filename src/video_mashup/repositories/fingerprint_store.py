@@ -116,6 +116,17 @@ class FingerprintStore:
             frames.append(StoredFrame(video_id=row[0], time=row[1], fingerprint=row[2]))
         return tuple(frames)
 
+    def list_frames_for(self, *, video_id: int) -> tuple[StoredFrame, ...]:
+        connection = self.connection()
+        rows = connection.execute(
+            "SELECT video_id, time, fingerprint FROM frames WHERE video_id = ? ORDER BY time, id",
+            (video_id,),
+        ).fetchall()
+        frames: list[StoredFrame] = []
+        for row in rows:
+            frames.append(StoredFrame(video_id=row[0], time=row[1], fingerprint=row[2]))
+        return tuple(frames)
+
     def frame_count_for(self, *, paths: tuple[str, ...]) -> int:
         if len(paths) == 0:
             return 0
