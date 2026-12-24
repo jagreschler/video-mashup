@@ -10,7 +10,7 @@ from video_mashup.value_objects.shot_transition import ShotTransition
 
 
 class WalkSongOpenings:
-    def call(self, *, videos, settings, used_combos, lowest_allowed_score: float, allow_start_over: bool = False):
+    def call(self, *, videos, settings, used_combos, lowest_allowed_score: float, allow_start_over: bool):
         best, fallback = None, None
         openings = self._openings(videos=videos, first=settings.durations[0])
         failed = 0
