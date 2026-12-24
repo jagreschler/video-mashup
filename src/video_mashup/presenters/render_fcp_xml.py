@@ -15,6 +15,7 @@ class RenderFcpXml:
         fps: int,
         name: str,
         audio_path: str | None = None,
+        audio_frames: int,
     ) -> str:
         first = metadata[shots[0].video_path]
         root = ET.Element("xmeml", version="4")
@@ -38,7 +39,7 @@ class RenderFcpXml:
         self._audio(media=media, shots=shots, metadata=metadata, clips=clips, fps=fps)
         if audio_path is not None:
             song_audio = AppendFcpAudioClip()
-            song_audio.call(media=media, audio_path=audio_path, fps=fps, total_frames=total)
+            song_audio.call(media=media, audio_path=audio_path, fps=fps, total_frames=audio_frames)
         ET.indent(root, space="  ")
         body = ET.tostring(root, encoding="unicode")
         compact = body.replace(" />", "/>")

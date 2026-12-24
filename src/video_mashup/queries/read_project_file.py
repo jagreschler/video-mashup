@@ -49,9 +49,11 @@ class ReadProjectFile:
             raise RuntimeError(f"Shot {index} in_seconds must be >= 0")
         if end <= start:
             raise RuntimeError(f"Shot {index} out_seconds must be greater than in_seconds")
+        recap = shot.get("recap") is True
         return ProjectShot(
             video_path=video_path,
             in_seconds=start,
             out_seconds=end,
             duration_seconds=end - start,
+            recap=recap,
         )

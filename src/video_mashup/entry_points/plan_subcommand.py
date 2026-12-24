@@ -8,6 +8,7 @@ from video_mashup.queries.build_song_durations import BuildSongDurations
 from video_mashup.queries.default_db_path import DefaultDbPath
 from video_mashup.entry_points.plan_summary import batch_summary
 from video_mashup.entry_points.plan_summary import plan_summary
+from video_mashup.entry_points.refuse_recap_options import RefuseRecapOptions
 from video_mashup.queries.find_song_by_query import FindSongByQuery
 from video_mashup.repositories.song_library import SongLibrary
 from video_mashup.value_objects.mashup_plan import MashupPlan
@@ -19,8 +20,10 @@ def plan_subcommand(
     refine: bool, group: str | None, name: str | None = None, same_name: bool = False,
     pairs_dir: str | None = None, top_pairs: int = 20, max_videos: int = 8, count: int = 1,
     output_dir: str | None = None, song: str | None = None, strategy: str = "smooth",
-    orientation: str | None = None, min_visual_score: float = 0.55,
+    orientation: str | None = None, min_visual_score: float = 0.55, recap_length: float | None = None,
 ) -> None:
+    recap_options = RefuseRecapOptions()
+    recap_options.call(recap_length=recap_length, song=song, pairs_dir=pairs_dir)
     if count < 1:
         print("--count must be at least 1", file=sys.stderr)
         raise SystemExit(1)
@@ -91,7 +94,7 @@ def plan_subcommand(
                 different_dates=different_dates, refine=refine, min_similarity=min_similarity,
                 group=chosen_group, name=chosen_name, same_name=same_name, max_videos=max_videos, song=song,
                 on_progress=on_progress, strategy=strategy, orientation=orientation,
-                min_visual_score=min_visual_score,
+                min_visual_score=min_visual_score, recap_length=recap_length,
             )
         except (RuntimeError, OSError, ValueError) as error:
             print(str(error), file=sys.stderr)
@@ -112,6 +115,7 @@ def plan_subcommand(
             refine=refine, min_similarity=min_similarity, group=chosen_group, name=chosen_name,
             same_name=same_name, max_videos=max_videos, song_name=song_name, shot_durations=shot_durations,
             strategy=strategy, orientation=orientation, min_visual_score=min_visual_score,
+            recap_length=recap_length,
         )
     except (RuntimeError, OSError, ValueError) as error:
         print(str(error), file=sys.stderr)

@@ -11,3 +11,4 @@ class MashupShot:
     out_seconds: float
     duration_seconds: float
     transition_out: ShotTransition | None
+    recap: bool = False
