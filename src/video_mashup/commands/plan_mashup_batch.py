@@ -41,7 +41,6 @@ class PlanMashupBatch:
         planner = PlanMashup()
         writer = WriteProjectFile()
         written: list[MashupPlan] = []
-        batch_edits = {}
         slot = 0
         song_name, shot_durations = None, None
         random_song = False
@@ -54,16 +53,13 @@ class PlanMashupBatch:
             used_combos = history.used_combos()
             if random_song is True:
                 song_name, shot_durations = self._song_plan(db_path=db_path, song=song)
-            song_edits = ()
-            if song_name is not None:
-                song_edits = batch_edits.get(song_name, ())
             plan = planner.call(
                 db_path=db_path, output_path=output_path, video_names=video_names, target_length=target_length,
                 min_shot=min_shot, max_shot=max_shot, max_distance=max_distance, different_dates=different_dates,
                 refine=refine, min_similarity=min_similarity, group=group, name=name, same_name=same_name,
                 max_videos=max_videos, pairs=pairs, save=False, song_name=song_name, shot_durations=shot_durations,
                 strategy=strategy, orientation=orientation, min_visual_score=min_visual_score,
-                fill_matches=False, recap_length=recap_length, used_edits=song_edits,
+                fill_matches=False, recap_length=recap_length,
             )
             paths = []
             for shot in plan.shots:
@@ -72,10 +68,6 @@ class PlanMashupBatch:
             song_batch = song is not None and strategy != "variety"
             if song_batch is False and combo_key in used_combos:
                 break
-            if song_batch is True:
-                kept = list(song_edits)
-                kept.append(self._edit_key(plan=plan))
-                batch_edits[song_name] = tuple(kept)
             writer.call(plan=plan)
             project_path = str(Path(output_path).expanduser().resolve())
             history.record(
@@ -87,12 +79,6 @@ class PlanMashupBatch:
                 on_progress(slot + 1, count, plan)
             slot = slot + 1
         return tuple(written)
-
-    def _edit_key(self, *, plan) -> tuple:
-        edit = []
-        for shot in plan.shots:
-            edit.append((shot.video_path, shot.in_seconds))
-        return tuple(edit)
 
     def _song_plan(self, *, db_path: str, song: str):
         library = SongLibrary(path=db_path)

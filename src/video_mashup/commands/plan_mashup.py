@@ -6,6 +6,7 @@ from video_mashup.commands.ensure_match_cuts import EnsureMatchCuts
 from video_mashup.commands.plan_orientation_shots import PlanOrientationShots
 from video_mashup.commands.write_project_file import WriteProjectFile
 from video_mashup.queries.build_song_recap_shots import BuildSongRecapShots
+from video_mashup.queries.count_saved_song_pairs import CountSavedSongPairs
 from video_mashup.queries.find_plan_videos import FindPlanVideos
 from video_mashup.queries.find_saved_match_cuts import FindSavedMatchCuts
 from video_mashup.repositories.fingerprint_store import FingerprintStore
@@ -23,7 +24,7 @@ class PlanMashup:
         name: str | None = None, same_name: bool = False, max_videos: int = 8, pairs=None, save: bool = True,
         song_name: str | None = None, shot_durations: tuple[float, ...] | None = None, strategy: str = "smooth",
         orientation: str | None = None, min_visual_score: float = 0.55, fill_matches: bool = True,
-        recap_length: float | None = None, used_edits=(),
+        recap_length: float | None = None,
     ) -> MashupPlan:
         backfill = BackfillVideoDimensions()
         backfill.call(db_path=db_path)
@@ -44,6 +45,13 @@ class PlanMashup:
             embeddings = loader.load_by_video(video_ids=tuple(ids))
         history = MashupHistory(path=db_path)
         used_combos = history.used_combos()
+        pair_counts = None
+        opening_counts = None
+        if shot_durations is not None:
+            counter = CountSavedSongPairs()
+            counts = counter.call(db_path=db_path)
+            pair_counts = dict(counts.pair_counts)
+            opening_counts = dict(counts.opening_counts)
         cache = RefinedCutCache(path=db_path)
         refined_cuts = cache.load_all()
         if pairs is None:
@@ -65,7 +73,7 @@ class PlanMashup:
             max_distance=max_distance, different_dates=different_dates, refine=refine,
             min_similarity=min_similarity, same_name=same_name, max_videos=max_videos,
             shot_durations=shot_durations, strategy=strategy, orientation=orientation,
-            min_visual_score=min_visual_score, used_edits=used_edits,
+            min_visual_score=min_visual_score, pair_counts=pair_counts, opening_counts=opening_counts,
         )
         if shot_durations is not None:
             target_length = 0.0

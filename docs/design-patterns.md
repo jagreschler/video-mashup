@@ -22,7 +22,7 @@ A command does one job. The class name is a verb, and the method is `call`. Call
 - `WriteCandidatesReport` writes the HTML file, creating parent folders when needed. File: `src/video_mashup/commands/write_candidates_report.py`.
 - `PlanMashup` reads stored fingerprints, builds a shot sequence, and writes the JSON project. After a song plan, it can append a recap. File: `src/video_mashup/commands/plan_mashup.py`.
 - `PlanPairMashups` ranks matching pairs and writes one two-video JSON project for each pair. File: `src/video_mashup/commands/plan_pair_mashups.py`.
-- `PlanMashupBatch` writes sequential mash-up JSON files into a folder. A batch without a song, and a variety batch, stops when no unused video combination remains. A smooth song batch writes the requested count and remembers the edits already written for each song in that batch. A smooth batch, including `--song`, fills a missing match table once and reuses the saved matches. An optional progress callback reports each saved mash-up. File: `src/video_mashup/commands/plan_mashup_batch.py`.
+- `PlanMashupBatch` writes sequential mash-up JSON files into a folder. A batch without a song, and a variety batch, stops when no unused video combination remains. A smooth song batch writes the requested count. Each saved plan counts for the next one. A smooth batch, including `--song`, fills a missing match table once and reuses the saved matches. An optional progress callback reports each saved mash-up. File: `src/video_mashup/commands/plan_mashup_batch.py`.
 - `WriteProjectFile` writes the pretty-printed mash-up JSON, creating parent folders when needed. File: `src/video_mashup/commands/write_project_file.py`.
 - `ProbeVideoMetadata` reads width, height, fps, and duration for each source video. File: `src/video_mashup/commands/probe_video_metadata.py`.
 - `PreviewMashups` reads planned mash-up JSON files and writes the HTML gallery. File: `src/video_mashup/commands/preview_mashups.py`.
@@ -88,11 +88,16 @@ A query answers a question and leaves the files alone.
 - `BuildSongDurations` turns a song's cuts and duration into shot lengths, merging a short trailing sliver. File: `src/video_mashup/queries/build_song_durations.py`.
 - `BuildEmbeddingIndex` decodes stored embedding blobs once into per-video float32 times and normalized matrices. File: `src/video_mashup/queries/build_embedding_index.py`.
 - `FindSongEmbeddingCut` scores pre-decoded embeddings and can limit the search to the 20-second window after a video's cursor. File: `src/video_mashup/queries/find_song_embedding_cut.py`.
-- `FindSongSavedVideos` ranks the next song-plan videos from saved matches that still have forward footage for the next shot, and prefers a video other than the one shown just before the current video. File: `src/video_mashup/queries/find_song_saved_videos.py`.
-- `FindSongNextCut` picks the next song-plan cut. It tries saved-match videos first, then searches the near-cursor window, then widens to later forward frames. File: `src/video_mashup/queries/find_song_next_cut.py`.
-- `FindSongCutChoices` lists the next videos for one song cut: saved matches first, then the other allowed videos by live frame comparison, then a fresh video when `--max-videos` is already full. File: `src/video_mashup/queries/find_song_cut_choices.py`.
-- `WalkSongOpening` walks one song opening, choosing each next cut and keeping every video moving forward. When a cut has no remaining choice, it backs up to the previous cut. File: `src/video_mashup/queries/walk_song_opening.py`.
-- `BuildSongShots` chooses openings, keeps the best finished walk, then refines and snaps the song shots. It first walks each opening without backing up. It backs up on an opening that finishes with a saved combination, and backs up on stuck openings only when no opening finishes an unused combination. It prefers an unused combination, then an edit that differs from the edits already written for the same song in the current batch. Planning stops after at most 25 failed openings, and a dry `--max-videos` set can pull in a fresh video. File: `src/video_mashup/queries/build_song_shots.py`.
+- `CountSavedSongPairs` reads each distinct saved project file and counts matched pairs and opening videos. A missing or unreadable file is skipped, and recap shots are left out. File: `src/video_mashup/queries/count_saved_song_pairs.py`.
+- `FindSongAllowedVideos` returns the videos a song cut may use, applying `--max-videos`, `--different-dates`, and `--same-name`. File: `src/video_mashup/queries/find_song_allowed_videos.py`.
+- `FindSongHashCut` finds the best forward hash match for one song cut, optionally inside the 20-second window after a video's cursor. File: `src/video_mashup/queries/find_song_hash_cut.py`.
+- `FindSongVideoCut` picks the start time inside one candidate video, trying embeddings first and then hash frames. File: `src/video_mashup/queries/find_song_video_cut.py`.
+- `FindSongSavedVideos` ranks the next song-plan videos from saved matches that still have forward footage for the next shot. Lowest pair count comes first, then the best saved match, then path. File: `src/video_mashup/queries/find_song_saved_videos.py`.
+- `FindSongSavedChoices` lists saved-match choices for one song cut, in that pair-count order. File: `src/video_mashup/queries/find_song_saved_choices.py`.
+- `FindSongLiveChoices` lists live frame-comparison choices for one song cut. Lowest pair count comes first, then the best match. It searches the near-cursor window before later forward frames. File: `src/video_mashup/queries/find_song_live_choices.py`.
+- `FindSongFreshChoices` lists a fresh video when `--max-videos` is already full and the current set has no remaining choice. File: `src/video_mashup/queries/find_song_fresh_choices.py`.
+- `WalkSongOpening` walks one song opening, choosing each next cut and keeping every video moving forward. When a cut has no remaining choice, it backs up to the previous cut and undoes that cut's pair count. File: `src/video_mashup/queries/walk_song_opening.py`.
+- `BuildSongShots` tries openings from the fewest past openings, then path, and keeps the first complete walk. It then refines and snaps the song shots. Planning stops after at most 25 failed openings, and a dry `--max-videos` set can pull in a fresh video. File: `src/video_mashup/queries/build_song_shots.py`.
 - `BuildSongRecapPieces` splits each song shot into pieces of about one second, or one piece when the shot is shorter. File: `src/video_mashup/queries/build_song_recap_pieces.py`.
 - `PickSongRecapPieces` picks evenly spaced recap pieces, raises the count until they cover the recap length, and prefers a different video from the previous piece. File: `src/video_mashup/queries/pick_song_recap_pieces.py`.
 - `TrimSongRecapPieces` caps long pieces at one second and takes any small excess evenly off the picked pieces. File: `src/video_mashup/queries/trim_song_recap_pieces.py`.
@@ -126,7 +131,10 @@ A value object is a small frozen record passed from one command to another. It h
 - `SavedMashup` holds one recorded mash-up combination, project path, and optional XML path. File: `src/video_mashup/value_objects/saved_mashup.py`.
 - `RefinedCut` holds one coarse sample cut and the refined timestamps and frame score stored for it. File: `src/video_mashup/value_objects/refined_cut.py`.
 - `SongCuts` holds one scanned song's name, paths, duration, and kept cut timestamps. File: `src/video_mashup/value_objects/song_cuts.py`.
-- `SongWalkState` holds the shots, used videos, cursors, current video, start time, and previous video for one step of a song walk. File: `src/video_mashup/value_objects/song_walk_state.py`.
+- `SongWalkState` holds the shots, used videos, cursors, current video, and start time for one step of a song walk. File: `src/video_mashup/value_objects/song_walk_state.py`.
+- `SongWalkFrame` holds one cut's saved walk state, remaining choices, and pair counts. File: `src/video_mashup/value_objects/song_walk_frame.py`.
+- `SongSearchSettings` holds the videos, frames, song lengths, and match settings for one song search. File: `src/video_mashup/value_objects/song_search_settings.py`.
+- `SongHistoryCounts` holds pair counts and opening counts read from saved project files. File: `src/video_mashup/value_objects/song_history_counts.py`.
 - `SongCutChoice` holds the next video, start time, and distance chosen for one song cut. File: `src/video_mashup/value_objects/song_cut_choice.py`.
 - `PreviewClip` holds one preview thumbnail, clip index, source filename, and duration. File: `src/video_mashup/value_objects/preview_clip.py`.
 - `PreviewMashup` holds one mash-up card: names, optional song, clip count, duration, source videos, and shown clips. File: `src/video_mashup/value_objects/preview_mashup.py`.
@@ -181,7 +189,7 @@ A factory chooses one strategy and returns it ready to call.
 
 A strategy builds one mash-up shot sequence. Each strategy stores only the inputs it needs and exposes `call() -> tuple[MashupShot, ...]`.
 
-- `SongMatchStrategy` builds song-timed shots with `BuildSongShots`, passing the saved matches used to rank the next video. File: `src/video_mashup/strategies/song_match_strategy.py`.
+- `SongMatchStrategy` builds song-timed shots with `BuildSongShots`, passing the saved matches and the pair counts read from earlier project files. File: `src/video_mashup/strategies/song_match_strategy.py`.
 - `EmbeddingMatchStrategy` builds embedding match shots with `BuildEmbeddingShots`. File: `src/video_mashup/strategies/embedding_match_strategy.py`.
 - `HashMatchStrategy` builds dHash match shots with `BuildMashupShots`. File: `src/video_mashup/strategies/hash_match_strategy.py`.
 - `VarietyStrategy` builds forward-only shots that switch videos on every cut, with song durations or a target length. File: `src/video_mashup/strategies/variety_strategy.py`.

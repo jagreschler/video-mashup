@@ -9,7 +9,7 @@ class ShotStrategyFactory:
         self, *, videos, frames, embeddings, shot_durations, target_length: float, min_shot: float, max_shot: float,
         max_distance: int, different_dates: bool, refine: bool, min_similarity: float, same_name: bool,
         max_videos: int, used_combos, cache, refined_cuts, pairs, strategy: str = "smooth",
-        min_visual_score: float = 0.55, used_edits=(),
+        min_visual_score: float = 0.55, pair_counts=None, opening_counts=None,
     ):
         if strategy == "variety":
             return VarietyStrategy(
@@ -21,9 +21,9 @@ class ShotStrategyFactory:
         if shot_durations is not None:
             return SongMatchStrategy(
                 videos=videos, frames=frames, durations=shot_durations, max_distance=max_distance,
-                max_videos=max_videos, used_combos=used_combos, refine=refine, min_similarity=min_similarity,
+                max_videos=max_videos, refine=refine, min_similarity=min_similarity,
                 embeddings=embeddings, different_dates=different_dates, same_name=same_name, cache=cache,
-                refined_cuts=refined_cuts, pairs=pairs, used_edits=used_edits,
+                refined_cuts=refined_cuts, pairs=pairs, pair_counts=pair_counts, opening_counts=opening_counts,
             )
         embedded = []
         embedded_map = {}

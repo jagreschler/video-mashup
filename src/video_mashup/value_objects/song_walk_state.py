@@ -11,4 +11,3 @@ class SongWalkState:
     cursors: tuple[tuple[str, float], ...]
     current: CachedVideo
     current_in: float
-    previous_path: str | None
