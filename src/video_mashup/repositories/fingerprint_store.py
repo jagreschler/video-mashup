@@ -1,6 +1,8 @@
 import sqlite3
 from pathlib import Path
 
+from video_mashup.repositories.cached_video_row import VIDEO_COLUMNS
+from video_mashup.repositories.cached_video_row import cached_video
 from video_mashup.value_objects.cached_video import CachedVideo
 from video_mashup.value_objects.stored_frame import StoredFrame
 
@@ -18,7 +20,6 @@ CREATE TABLE IF NOT EXISTS frames (
     FOREIGN KEY(video_id) REFERENCES videos(id) ON DELETE CASCADE
 )
 """
-_VIDEO_COLUMNS = "id, path, file_size, mtime_ns, fps, duration, sample_fps, video_group, width, height"
 
 
 class FingerprintStore:
@@ -69,21 +70,21 @@ class FingerprintStore:
     def find_video(self, *, path: str) -> CachedVideo | None:
         connection = self.connection()
         row = connection.execute(
-            f"SELECT {_VIDEO_COLUMNS} FROM videos WHERE path = ?",
+            f"SELECT {VIDEO_COLUMNS} FROM videos WHERE path = ?",
             (path,),
         ).fetchone()
         if row is None:
             return None
-        return self._video(row=row)
+        return cached_video(row=row)
 
     def list_videos(self) -> tuple[CachedVideo, ...]:
         connection = self.connection()
         rows = connection.execute(
-            f"SELECT {_VIDEO_COLUMNS} FROM videos ORDER BY id",
+            f"SELECT {VIDEO_COLUMNS} FROM videos ORDER BY id",
         ).fetchall()
         videos: list[CachedVideo] = []
         for row in rows:
-            videos.append(self._video(row=row))
+            videos.append(cached_video(row=row))
         return tuple(videos)
 
     def update_group(self, *, path: str, group: str | None) -> None:
@@ -98,13 +99,6 @@ class FingerprintStore:
         connection.execute(
             "UPDATE videos SET width = ?, height = ? WHERE path = ?",
             (width, height, path),
-        )
-
-    def _video(self, *, row) -> CachedVideo:
-        return CachedVideo(
-            id=row[0], path=row[1], file_size=row[2], mtime_ns=row[3],
-            fps=row[4], duration=row[5], sample_fps=row[6], group=row[7],
-            width=row[8], height=row[9],
         )
 
     def list_frames(self) -> tuple[StoredFrame, ...]:

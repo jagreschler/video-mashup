@@ -82,7 +82,6 @@ class EmbedVideos:
         finder = FindIdenticalStoredVideo()
         source = finder.call(
             path=video.path,
-            file_size=video.file_size,
             sample_fps=video.sample_fps,
             videos=sources,
         )

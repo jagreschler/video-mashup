@@ -6,13 +6,9 @@ from video_mashup.value_objects.cached_video import CachedVideo
 
 class FindIdenticalStoredVideo:
     def call(
-        self, *, path: str, file_size: int, sample_fps: float, videos: tuple[CachedVideo, ...],
+        self, *, path: str, sample_fps: float, videos: tuple[CachedVideo, ...],
     ) -> CachedVideo | None:
         for video in videos:
-            if video.path == path:
-                continue
-            if video.file_size != file_size:
-                continue
             if video.sample_fps != sample_fps:
                 continue
             stored = Path(video.path)

@@ -432,6 +432,12 @@ The `frames` table now has an index named `frames_by_video` on `video_id`. SQLit
 
 This snapshot is version `0.54.0`.
 
+## 2026-12-24 — Scan asks SQLite for same-size videos
+
+When `scan` meets a new file, it no longer loads every stored video and compares sizes in Python. SQLite returns only the stored videos with the same file size and a different path, ordered by id. Those videos are then checked the same way as before: same sample rate, stored file unchanged on disk, and bytes equal. An unchanged path is still skipped. An exact copy at another path still gets its own entry with the saved frames copied. A same-size file with different contents is still decoded. `embed` already asked SQLite for same-size videos that have embeddings. The videos column list and the mapping from a row to a stored video now live in one place.
+
+This snapshot is version `0.55.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.
