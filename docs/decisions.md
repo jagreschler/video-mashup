@@ -370,6 +370,14 @@ A `--song` cut now chooses by scanned frames. The source frame is the scanned fr
 
 This snapshot is version `0.45.0`.
 
+## 2026-12-24 — Song refining keeps unique frame number pairs
+
+Any matching frames between two videos must have unique frame number pairs. Within one song mash-up, once a frame in one video is matched with a frame in another video, neither of those two frames may be matched with a different frame of the other video. A frame may have one partner in each of several videos. A moment belongs to its nearest scanned frame, the earlier one on a tie.
+
+A saved refined landing is used only when it keeps that rule against the cuts already in the song. After refining and snapping, each shot after the first tries its refined start. The shot end moves with the start, so both the cut into the shot and the cut out of it can change. The refined start stays only when every frame number pair in the song is still unique and the shot still fits in the video. Otherwise that shot keeps its picked start. Song durations and the total length stay the same. Each cut's from time is the shot out time, and its to time is the next shot in time, including when a start is clamped near the end of a video. Plans without a song, the recap, `pair_uses`, `used_combos`, and openings are unchanged.
+
+This snapshot is version `0.46.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.
