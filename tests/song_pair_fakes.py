@@ -1,6 +1,7 @@
 import numpy as np
 
 from video_builders import write_video
+from video_mashup.low_seamless_score import LOW_SEAMLESS_SCORE_LIMIT
 from video_mashup.queries.build_embedding_index import BuildEmbeddingIndex
 from video_mashup.queries.build_song_shots import BuildSongShots
 from video_mashup.queries.group_stored_frames import GroupStoredFrames
@@ -107,7 +108,7 @@ def library():
 
 
 def song_settings(
-    *, videos, grouped, embeddings=None, max_distance: int = 10, min_similarity: float = 0.65,
+    *, videos, grouped, embeddings=None, max_distance: int = 10, min_similarity: float = LOW_SEAMLESS_SCORE_LIMIT,
     refined_cuts=None, max_videos: int = 8,
 ) -> SongSearchSettings:
     chosen = embeddings
