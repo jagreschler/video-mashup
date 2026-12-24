@@ -28,6 +28,9 @@ class FindSongHashCut:
                 landing = frame.time
                 if video.duration - landing + 0.0005 < needed:
                     continue
+                earliest = uses.earliest_start(path=video.path)
+                if landing + 0.0005 < earliest:
+                    continue
                 if held is not None and landing != held:
                     continue
                 if held is None and uses.taken(

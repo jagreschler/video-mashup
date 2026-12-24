@@ -37,12 +37,17 @@ class BuildSongShots:
         walker = WalkSongOpenings()
         chosen = walker.call(
             videos=videos, settings=settings, used_combos=used_combos,
-            lowest_allowed_score=settings.min_similarity,
+            lowest_allowed_score=settings.min_similarity, allow_start_over=False,
         )
         if chosen is None:
             chosen = walker.call(
                 videos=videos, settings=settings, used_combos=used_combos,
-                lowest_allowed_score=LOWEST_SEAMLESS_SCORE,
+                lowest_allowed_score=LOWEST_SEAMLESS_SCORE, allow_start_over=False,
+            )
+        if chosen is None:
+            chosen = walker.call(
+                videos=videos, settings=settings, used_combos=used_combos,
+                lowest_allowed_score=LOWEST_SEAMLESS_SCORE, allow_start_over=True,
             )
         if chosen is None:
             raise RuntimeError("Could not build a mash-up plan from the scanned videos")

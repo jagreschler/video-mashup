@@ -10,13 +10,14 @@ from video_mashup.value_objects.shot_transition import ShotTransition
 
 
 class WalkSongOpenings:
-    def call(self, *, videos, settings, used_combos, lowest_allowed_score: float):
+    def call(self, *, videos, settings, used_combos, lowest_allowed_score: float, allow_start_over: bool = False):
         best, fallback = None, None
         openings = self._openings(videos=videos, first=settings.durations[0])
         failed = 0
         for opening in openings:
             shots = self._walk(
                 opening=opening, settings=settings, lowest_allowed_score=lowest_allowed_score,
+                allow_start_over=allow_start_over,
             )
             if shots is None:
                 failed = failed + 1
@@ -40,7 +41,7 @@ class WalkSongOpenings:
                 chosen.append(video)
         return tuple(chosen)
 
-    def _walk(self, *, opening, settings, lowest_allowed_score: float):
+    def _walk(self, *, opening, settings, lowest_allowed_score: float, allow_start_over: bool):
         shots, current, current_in, used = [], opening, 0.0, {opening.path}
         for step, duration in enumerate(settings.durations):
             if current.duration - current_in + 0.0005 < duration:
@@ -54,7 +55,7 @@ class WalkSongOpenings:
             choice = self._choice(
                 current=current, out_time=current_in + duration, settings=settings, used=used,
                 needed=settings.durations[step + 1], shots=planned,
-                lowest_allowed_score=lowest_allowed_score,
+                lowest_allowed_score=lowest_allowed_score, allow_start_over=allow_start_over,
             )
             if choice is None:
                 return None
@@ -74,17 +75,35 @@ class WalkSongOpenings:
             current, current_in = video_b, to_seconds
         return tuple(shots)
 
-    def _choice(self, *, current, out_time, settings, used, needed, shots, lowest_allowed_score: float):
+    def _choice(
+        self, *, current, out_time, settings, used, needed, shots, lowest_allowed_score: float,
+        allow_start_over: bool,
+    ):
         choice = self._search(
             current=current, out_time=out_time, settings=settings, used=used, needed=needed, shots=shots,
         )
         if choice is not None:
             return choice
+        if lowest_allowed_score < settings.min_similarity:
+            low_settings = replace(settings, min_similarity=lowest_allowed_score)
+            choice = self._search(
+                current=current, out_time=out_time, settings=low_settings, used=used, needed=needed, shots=shots,
+            )
+            if choice is not None:
+                return choice
+        if allow_start_over is False:
+            return None
+        cleared = replace(settings, clear_starts=True)
+        choice = self._search(
+            current=current, out_time=out_time, settings=cleared, used=used, needed=needed, shots=shots,
+        )
+        if choice is not None:
+            return choice
         if lowest_allowed_score >= settings.min_similarity:
             return None
-        low_settings = replace(settings, min_similarity=lowest_allowed_score)
+        low_cleared = replace(settings, min_similarity=lowest_allowed_score, clear_starts=True)
         return self._search(
-            current=current, out_time=out_time, settings=low_settings, used=used, needed=needed, shots=shots,
+            current=current, out_time=out_time, settings=low_cleared, used=used, needed=needed, shots=shots,
         )
 
     def _search(self, *, current, out_time, settings, used, needed, shots):

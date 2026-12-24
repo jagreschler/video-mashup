@@ -53,7 +53,7 @@ def test_a_source_frame_returns_to_its_partner_so_frame_number_pairs_stay_unique
     sunset = _video(video_id=2, name="sunset.mp4", duration=4.0)
     shots = (_shot(index=1, path=beach.path, start=0.0, stop=2.0, to_seconds=0.0), _shot(index=2, path=sunset.path, start=0.0, stop=2.0, to_seconds=0.0))
     found = _embed(current=beach, out_time=2.0, videos=(sunset,), library=(beach, sunset), shots=shots)
-    assert found[1] == 0.0
+    assert found is None
 
 
 def test_a_taken_frame_is_not_given_a_second_partner_in_the_same_video() -> None:
@@ -107,7 +107,7 @@ def test_hash_search_keeps_unique_frame_number_pairs() -> None:
     other = finder.call(
         current=beach, out_time=0.0, videos=(sunset,), settings=settings, needed=2.0, shots=taken,
     )
-    assert found[1] == 0.0
+    assert found is None
     assert other[1] == 2.0
 
 
@@ -145,5 +145,4 @@ def test_a_source_frame_at_2_002_returns_to_its_partner() -> None:
     sunset = _video(video_id=2, name="sunset.mp4", duration=6.0)
     shots = (_shot(index=1, path=beach.path, start=0.0, stop=2.002, to_seconds=0.0), _shot(index=2, path=sunset.path, start=0.0, stop=2.002, to_seconds=0.0))
     found = _odd_found(shots=shots)
-    assert found is not None
-    assert found[1] == 0.0
+    assert found is None

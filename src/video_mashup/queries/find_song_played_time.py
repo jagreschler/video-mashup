@@ -16,6 +16,9 @@ class FindSongPlayedTime:
         played = saved.refined_in
         if video_b.duration - played + 0.0005 < needed:
             return picked_time
+        earliest = uses.earliest_start(path=video_b.path)
+        if played + 0.0005 < earliest:
+            return picked_time
         kept = self._keeps(uses=uses, current=current, video_b=video_b, played=played)
         if kept is True:
             return played

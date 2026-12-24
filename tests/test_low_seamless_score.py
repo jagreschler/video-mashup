@@ -90,7 +90,7 @@ def test_the_second_walk_still_takes_a_pair_at_the_limit() -> None:
     }
     shots = _plan(videos=videos, embeddings=embeddings, pair_uses=saved, durations=(2.0, 2.0, 2.0))
     assert shots[0].transition_out.to_seconds == 2.0
-    assert shots[1].transition_out.to_seconds == 0.0
+    assert shots[1].transition_out.to_seconds == 4.0
 
 
 def test_the_less_used_low_pair_wins() -> None:

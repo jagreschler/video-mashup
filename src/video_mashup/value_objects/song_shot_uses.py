@@ -13,6 +13,7 @@ class SongShotUses:
     earlier_by_path: dict
     times_by_path: dict
     pair_uses: dict = field(default_factory=dict)
+    earliest_starts: dict = field(default_factory=dict)
 
     def partner(self, *, path: str, frame_time: float, other_path: str):
         return self.partners.get((path, frame_time, other_path))
@@ -45,6 +46,12 @@ class SongShotUses:
 
     def cuts_between(self, *, path_a: str, path_b: str) -> int:
         return self.video_cuts.get((path_a, path_b), 0)
+
+    def earliest_start(self, *, path: str) -> float:
+        found = self.earliest_starts.get(path)
+        if found is None:
+            return 0.0
+        return found
 
     def earlier(self, *, video_path: str):
         found = self.earlier_by_path.get(video_path)

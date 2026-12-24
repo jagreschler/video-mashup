@@ -438,6 +438,12 @@ When `scan` meets a new file, it no longer loads every stored video and compares
 
 This snapshot is version `0.55.0`.
 
+## 2026-12-24 — Song search keeps each video in order
+
+Inside one song mash-up, a later shot of a video starts at or after the end of that video's previous shot. `FindSongShotUses` reads the planned shots in order and remembers the earliest start each video may use. A shot that starts before that video's earliest start means the videos started over, so every earliest start is cleared and that shot's end becomes the new start. Both cut finders skip a landing before the earliest start. A saved refined time before that start is not played. The search still tries the current set, then a fresh video, then the same searches with a low seamless score, and all of those cuts stay forward. A low forward cut is used before any video starts over. Only when no forward cut exists do the videos start over together. After that, each video moves forward again. A song that could finish before this change still finishes. Cut refinement and the later unique-pair pass are unchanged in this snapshot.
+
+This snapshot is version `0.56.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

@@ -15,3 +15,4 @@ class SongSearchSettings:
     min_similarity: float
     refined_cuts: dict | None
     pair_uses: dict = field(default_factory=dict)
+    clear_starts: bool = False
