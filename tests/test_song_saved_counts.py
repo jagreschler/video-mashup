@@ -72,7 +72,7 @@ def test_a_saved_count_applies_when_the_current_video_is_on_either_side() -> Non
 def test_a_less_used_pair_wins_over_a_better_match_that_still_passes() -> None:
     beach, sunset, videos, grouped, _embeddings = _library()
     high = np.array([1.0, 0.0, 0.0, 0.0], dtype=np.float16).tobytes()
-    near = np.array([0.8, 0.6, 0.0, 0.0], dtype=np.float16).tobytes()
+    near = np.array([0.9, 0.435889894, 0.0, 0.0], dtype=np.float16).tobytes()
     embeddings = {
         1: ((0.0, high), (2.0, high), (4.0, high), (6.0, high)),
         2: ((0.0, high), (2.0, near), (4.0, near), (6.0, near)),
