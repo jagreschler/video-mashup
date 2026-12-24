@@ -41,7 +41,8 @@ def test_a_more_used_high_pair_wins_over_a_less_used_medium_pair() -> None:
 
 
 def test_the_least_used_high_pair_wins_between_two_high_pairs() -> None:
-    beach, sunset, _videos_pair = _videos()
+    beach = video(video_id=1, name="beach.mp4", duration=8.0)
+    sunset = video(video_id=2, name="sunset.mp4", duration=8.0)
     hike = video(video_id=3, name="hike.mp4", duration=8.0)
     videos = (beach, sunset, hike)
     embeddings = {1: _rows(blob=HIGH), 2: _rows(blob=HIGH), 3: _rows(blob=HIGH)}
@@ -52,7 +53,8 @@ def test_the_least_used_high_pair_wins_between_two_high_pairs() -> None:
 
 
 def test_the_least_used_medium_pair_is_used_when_no_high_pair_exists() -> None:
-    beach, sunset, _videos_pair = _videos()
+    beach = video(video_id=1, name="beach.mp4", duration=8.0)
+    sunset = video(video_id=2, name="sunset.mp4", duration=8.0)
     hike = video(video_id=3, name="hike.mp4", duration=8.0)
     videos = (beach, sunset, hike)
     embeddings = {1: _rows(blob=HIGH), 2: _rows(blob=MEDIUM), 3: _rows(blob=MEDIUM)}
