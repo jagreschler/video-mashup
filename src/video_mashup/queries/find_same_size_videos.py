@@ -4,7 +4,7 @@ from video_mashup.repositories.fingerprint_store import FingerprintStore
 from video_mashup.value_objects.cached_video import CachedVideo
 
 
-class SameSizeVideos:
+class FindSameSizeVideos:
     def __init__(self, *, store: FingerprintStore) -> None:
         self._store = store
 

@@ -103,6 +103,7 @@ A query answers a question and leaves the files alone.
 - `KeepUniqueFramePairs` starts from the snapped picked song shots and keeps each later refined start only when every frame number pair in the song stays unique. File: `src/video_mashup/queries/keep_unique_frame_pairs.py`.
 - `FindMatchedPairs` returns the matched frame pairs in a shot list, one entry per matched cut. Each side is the scanned frame nearest the shot's final time, and either order is stored as the same pair. Variety cuts and recap shots are left out. File: `src/video_mashup/queries/find_matched_pairs.py`.
 - `FindIdenticalStoredVideo` returns a stored video whose file is still unchanged on disk and whose bytes match a new path, when the sample rate also matches. File: `src/video_mashup/queries/find_identical_stored_video.py`.
+- `FindSameSizeVideos` returns stored videos with one file size and a different path, ordered by id. File: `src/video_mashup/queries/find_same_size_videos.py`.
 - `FindNearestScannedFrame` reads each requested video's frame times once for one saved mash-up and returns the nearest scanned time for each moment through `FindNearestFrameTime`. File: `src/video_mashup/queries/find_nearest_scanned_frame.py`.
 - `FindSongLiveChoice` picks the next song-plan cut by live frame comparison across each video's whole length. File: `src/video_mashup/queries/find_song_live_choice.py`.
 - `FindSongFreshChoice` searches again with the full video list when `--max-videos` is already full and the current set has no remaining choice. File: `src/video_mashup/queries/find_song_fresh_choice.py`.
@@ -156,7 +157,6 @@ A value object is a small frozen record passed from one command to another. It h
 A repository reads and writes the SQLite fingerprint database. Other code asks the repository instead of opening the database itself.
 
 - `FingerprintStore` opens one connection, creates or upgrades the `videos` and `frames` tables, creates the `frames_by_video` index, looks up a stored video, lists videos and frames, updates a video group, and stores width and height. File: `src/video_mashup/repositories/fingerprint_store.py`.
-- `SameSizeVideos` returns stored videos with one file size and a different path, ordered by id. File: `src/video_mashup/repositories/same_size_videos.py`.
 - `cached_video_row` holds the videos column list and turns one videos row into a `CachedVideo`. File: `src/video_mashup/repositories/cached_video_row.py`.
 - `FrameEmbeddings` lists frames that still need embeddings, lists same-size stored videos that already have embeddings, loads one video's stored embeddings, and saves embeddings in a transaction. File: `src/video_mashup/repositories/frame_embeddings.py`.
 - `SaveVideoFrames` upserts one video and replaces that video's frames in a transaction. File: `src/video_mashup/repositories/save_video_frames.py`.
