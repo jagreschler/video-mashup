@@ -88,8 +88,11 @@ A query answers a question and leaves the files alone.
 - `BuildSongDurations` turns a song's cuts and duration into shot lengths, merging a short trailing sliver. File: `src/video_mashup/queries/build_song_durations.py`.
 - `BuildEmbeddingIndex` decodes stored embedding blobs once into per-video float32 times and normalized matrices. File: `src/video_mashup/queries/build_embedding_index.py`.
 - `FindSongEmbeddingCut` scores pre-decoded embeddings and can limit the search to the 20-second window after a video's cursor. File: `src/video_mashup/queries/find_song_embedding_cut.py`.
-- `FindSongNextCut` picks the next song-plan cut. It searches the near-cursor window first, then widens to later forward frames. File: `src/video_mashup/queries/find_song_next_cut.py`.
-- `BuildSongShots` builds one match-cut shot for each song duration. Each source video advances forward, planning stops after at most 25 failed openings, and a dry `--max-videos` set can pull in a fresh video. File: `src/video_mashup/queries/build_song_shots.py`.
+- `FindSongAllowedVideos` returns the videos a song cut may use, applying `--max-videos`, `--different-dates`, and `--same-name`. File: `src/video_mashup/queries/find_song_allowed_videos.py`.
+- `FindSongHashCut` finds the best forward hash match for one song cut, optionally inside the 20-second window after a video's cursor. File: `src/video_mashup/queries/find_song_hash_cut.py`.
+- `FindSongLiveChoice` picks the next song-plan cut by live frame comparison. It searches the near-cursor window first, then widens to later forward frames. File: `src/video_mashup/queries/find_song_live_choice.py`.
+- `FindSongFreshChoice` searches again with the full video list when `--max-videos` is already full and the current set has no remaining choice. File: `src/video_mashup/queries/find_song_fresh_choice.py`.
+- `BuildSongShots` builds one match-cut shot for each song duration. At each cut it takes the live choice, or the fresh choice when the current set is dry. Each source video advances forward, planning stops after at most 25 failed openings, and a used video combination is skipped when another finished plan exists. File: `src/video_mashup/queries/build_song_shots.py`.
 - `BuildSongRecapPieces` splits each song shot into pieces of about one second, or one piece when the shot is shorter. File: `src/video_mashup/queries/build_song_recap_pieces.py`.
 - `PickSongRecapPieces` picks evenly spaced recap pieces, raises the count until they cover the recap length, and prefers a different video from the previous piece. File: `src/video_mashup/queries/pick_song_recap_pieces.py`.
 - `TrimSongRecapPieces` caps long pieces at one second and takes any small excess evenly off the picked pieces. File: `src/video_mashup/queries/trim_song_recap_pieces.py`.
@@ -123,6 +126,8 @@ A value object is a small frozen record passed from one command to another. It h
 - `SavedMashup` holds one recorded mash-up combination, project path, and optional XML path. File: `src/video_mashup/value_objects/saved_mashup.py`.
 - `RefinedCut` holds one coarse sample cut and the refined timestamps and frame score stored for it. File: `src/video_mashup/value_objects/refined_cut.py`.
 - `SongCuts` holds one scanned song's name, paths, duration, and kept cut timestamps. File: `src/video_mashup/value_objects/song_cuts.py`.
+- `SongCutChoice` holds the video, start time, and distance chosen for one song cut. File: `src/video_mashup/value_objects/song_cut_choice.py`.
+- `SongSearchSettings` holds the videos, frames, durations, and search limits used while planning a song. File: `src/video_mashup/value_objects/song_search_settings.py`.
 - `PreviewClip` holds one preview thumbnail, clip index, source filename, and duration. File: `src/video_mashup/value_objects/preview_clip.py`.
 - `PreviewMashup` holds one mash-up card: names, optional song, clip count, duration, source videos, and shown clips. File: `src/video_mashup/value_objects/preview_mashup.py`.
 - `AudioFile` holds one indexed audio path, stem name, and created time. File: `src/video_mashup/value_objects/audio_file.py`.

@@ -346,6 +346,12 @@ This snapshot is version `0.40.0`.
 
 This snapshot is version `0.41.0`.
 
+## 2026-12-24 — Song planning uses small search classes
+
+The song cut search that lived in one class is split into small classes for allowed videos, the hash cut, the live choice, the fresh choice, the cut choice, and the search settings. The split makes each step easier to read and change. Song plans are unchanged: the same inputs still give the same plan.
+
+This snapshot is version `0.42.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.
