@@ -68,4 +68,3 @@ def test_a_returning_video_measures_skipped_footage_from_its_last_shot() -> None
     )
     found = _found(sunset_rows=sunset_rows, shots=shots, stamps=(0.0, 2.0, 4.0, 5.0, 6.0))
     assert found[1] == 5.0
-    assert found[1] + 0.0005 >= 4.0
