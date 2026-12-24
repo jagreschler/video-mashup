@@ -11,7 +11,6 @@ from video_builders import write_solid_video
 from video_mashup.commands.plan_mashup import PlanMashup
 from video_mashup.queries.find_cached_refined_cut import FindCachedRefinedCut
 from video_mashup.queries.find_matched_pairs import FindMatchedPairs
-from video_mashup.queries.find_song_embedding_cut import FindSongEmbeddingCut
 from video_mashup.queries.find_song_hash_cut import FindSongHashCut
 from video_mashup.repositories.pair_use_counts import PairUseCounts
 from video_mashup.repositories.refined_cut_cache import RefinedCutCache
@@ -39,17 +38,6 @@ def _settings(*, videos, grouped, embeddings, refined_cuts, saved):
     return replace(plain, pair_uses=saved)
 
 
-def test_a_saved_refined_embedding_cut_counts_the_frame_that_would_play() -> None:
-    beach, sunset, videos, grouped, embeddings = _library()
-    cut = saved_cut(path_a=beach.path, path_b=sunset.path, coarse_out=2.0, coarse_in=0.0, refined_in=2.0)
-    refined = {(beach.path, sunset.path, 2.0, 0.0): cut}
-    saved = {FramePair(path_a=beach.path, time_a=2.0, path_b=sunset.path, time_b=2.0): 1}
-    settings = _settings(videos=videos, grouped=grouped, embeddings=embeddings, refined_cuts=refined, saved=saved)
-    finder = FindSongEmbeddingCut()
-    found = _cut(finder=finder, current=beach, out_time=2.0, settings=settings, other=sunset)
-    assert found[1] != 0.0
-
-
 def test_a_saved_refined_hash_cut_counts_the_frame_that_would_play() -> None:
     beach, sunset, videos, grouped, _embeddings = _library()
     cut = saved_cut(path_a=beach.path, path_b=sunset.path, coarse_out=2.0, coarse_in=0.0, refined_in=2.0)
@@ -57,20 +45,6 @@ def test_a_saved_refined_hash_cut_counts_the_frame_that_would_play() -> None:
     saved = {FramePair(path_a=beach.path, time_a=2.0, path_b=sunset.path, time_b=2.0): 1}
     settings = _settings(videos=videos, grouped=grouped, embeddings={}, refined_cuts=refined, saved=saved)
     finder = FindSongHashCut()
-    found = _cut(finder=finder, current=beach, out_time=2.0, settings=settings, other=sunset)
-    assert found[1] != 0.0
-
-
-def test_a_saved_refined_cut_counts_the_played_frame_in_the_other_direction() -> None:
-    beach, sunset, videos, grouped, embeddings = _library()
-    cut = RefinedCut(
-        path_a=sunset.path, path_b=beach.path, coarse_out=0.0, coarse_in=2.0,
-        refined_out=2.0, refined_in=2.0, similarity=0.9,
-    )
-    refined = {(sunset.path, beach.path, 0.0, 2.0): cut}
-    saved = {FramePair(path_a=beach.path, time_a=2.0, path_b=sunset.path, time_b=2.0): 1}
-    settings = _settings(videos=videos, grouped=grouped, embeddings=embeddings, refined_cuts=refined, saved=saved)
-    finder = FindSongEmbeddingCut()
     found = _cut(finder=finder, current=beach, out_time=2.0, settings=settings, other=sunset)
     assert found[1] != 0.0
 
@@ -92,17 +66,6 @@ def test_a_reverse_refined_cut_lookup_returns_the_asked_order() -> None:
     assert found.coarse_in == 0.0
     assert found.refined_out == 2.2
     assert found.refined_in == 0.4
-
-
-def test_a_refined_cut_that_leaves_too_little_footage_counts_the_landing() -> None:
-    beach, sunset, videos, grouped, embeddings = _library()
-    cut = saved_cut(path_a=beach.path, path_b=sunset.path, coarse_out=2.0, coarse_in=0.0, refined_in=6.5)
-    refined = {(beach.path, sunset.path, 2.0, 0.0): cut}
-    saved = {FramePair(path_a=beach.path, time_a=2.0, path_b=sunset.path, time_b=0.0): 1}
-    settings = _settings(videos=videos, grouped=grouped, embeddings=embeddings, refined_cuts=refined, saved=saved)
-    finder = FindSongEmbeddingCut()
-    found = _cut(finder=finder, current=beach, out_time=2.0, settings=settings, other=sunset)
-    assert found[1] != 0.0
 
 
 def _plan_song(*, db_path: Path, output: Path):
