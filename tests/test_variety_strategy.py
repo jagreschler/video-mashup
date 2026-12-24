@@ -3,6 +3,7 @@ from pathlib import Path
 
 from scan_helpers import run_cli
 from scan_helpers import scan_folder
+from variety_video import video as _video
 from video_builders import write_solid_video
 from video_mashup.factories.shot_strategy_factory import ShotStrategyFactory
 from video_mashup.strategies.embedding_match_strategy import EmbeddingMatchStrategy
@@ -11,10 +12,6 @@ from video_mashup.strategies.song_match_strategy import SongMatchStrategy
 from video_mashup.strategies.variety_strategy import VarietyStrategy
 from video_mashup.value_objects.cached_video import CachedVideo
 from video_mashup.value_objects.stored_frame import StoredFrame
-
-
-def _video(*, video_id: int, name: str, mtime_ns: int = 1) -> CachedVideo:
-    return CachedVideo(id=video_id, path=f"/videos/{name}", file_size=10, mtime_ns=mtime_ns, fps=10.0, duration=8.0, sample_fps=2.0)
 
 
 def _frames(*, videos: tuple[CachedVideo, ...]) -> tuple[StoredFrame, ...]:

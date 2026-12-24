@@ -466,6 +466,12 @@ In a song mash-up, when none of the videos already in the mash-up has a high sea
 
 This snapshot is version `0.59.0`.
 
+## 2026-12-24 — Variety plans swap two videos
+
+`plan --strategy variety` swaps between two videos. A shot plays the video that played just before the current one when that video still has enough footage for the next cut, and that video continues from where it left off. When that video has run out, the next video is chosen as before: a new video while the plan is under `--max-videos`, then the least recently used video with footage left, then a new video. `--different-dates`, `used_combos`, the starting video, `--max-videos`, and `--strategy smooth` stay the same. The choice lives in `FindVarietyVideo`.
+
+This snapshot is version `0.60.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.
