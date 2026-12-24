@@ -356,6 +356,14 @@ This snapshot is version `0.42.0`.
 
 A `--song` plan may land on footage a video already used. Repeating is allowed on every cut. The planner still keeps `--max-videos`, the minimum match quality, a clip long enough for the shot, and a video not followed by itself. Each cut searches the whole video. It prefers the neighboring pair used least in this song, then the landing whose footage overlaps the fewest earlier shots of that video, then the best match. These counts come from the shots planned so far and are not saved.
 
+This snapshot is version `0.43.0`.
+
+## 2026-12-24 — Saved mash-ups record pair use counts
+
+When a mash-up is saved, SQLite adds one for every matched cut, keyed by the scanned frame each shot ends on and the scanned frame the next shot starts on. A pair is those two frames, one from each video, and either order is the same pair. The mash-up row and those counts are written in one transaction. Variety cuts and recap shots add nothing. The counts stay when matches are rebuilt and when a video is forgotten or pruned. Planning still chooses shots the same way, and a later change will read these counts.
+
+This snapshot is version `0.44.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

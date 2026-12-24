@@ -20,9 +20,10 @@ A command does one job. The class name is a verb, and the method is `call`. Call
 - `ScoreCandidateCuts` seeks candidate frames and scores each cut with visual similarity. File: `src/video_mashup/commands/score_candidate_cuts.py`.
 - `ReadFrameThumbnail` extracts one frame, resizes it, and returns a JPEG data URI. File: `src/video_mashup/commands/read_frame_thumbnail.py`.
 - `WriteCandidatesReport` writes the HTML file, creating parent folders when needed. File: `src/video_mashup/commands/write_candidates_report.py`.
-- `PlanMashup` reads stored fingerprints, builds a shot sequence, and writes the JSON project. After a song plan, it can append a recap. File: `src/video_mashup/commands/plan_mashup.py`.
+- `PlanMashup` reads stored fingerprints, builds a shot sequence, and writes the JSON project. After a song plan, it can append a recap. A saved plan is recorded by `RecordMashup`. File: `src/video_mashup/commands/plan_mashup.py`.
 - `PlanPairMashups` ranks matching pairs and writes one two-video JSON project for each pair. File: `src/video_mashup/commands/plan_pair_mashups.py`.
-- `PlanMashupBatch` writes sequential mash-up JSON files into a folder and stops when no unused video combination remains. A `--song` batch skips the embedding pair scan. An optional progress callback reports each saved mash-up. File: `src/video_mashup/commands/plan_mashup_batch.py`.
+- `PlanMashupBatch` writes sequential mash-up JSON files into a folder and stops when no unused video combination remains. A `--song` batch skips the embedding pair scan. Each saved mash-up is recorded by `RecordMashup`. An optional progress callback reports each saved mash-up. File: `src/video_mashup/commands/plan_mashup_batch.py`.
+- `RecordMashup` records one saved mash-up and the matched frame pairs from its shots. File: `src/video_mashup/commands/record_mashup.py`.
 - `WriteProjectFile` writes the pretty-printed mash-up JSON, creating parent folders when needed. File: `src/video_mashup/commands/write_project_file.py`.
 - `ProbeVideoMetadata` reads width, height, fps, and duration for each source video. File: `src/video_mashup/commands/probe_video_metadata.py`.
 - `PreviewMashups` reads planned mash-up JSON files and writes the HTML gallery. File: `src/video_mashup/commands/preview_mashups.py`.
@@ -91,6 +92,8 @@ A query answers a question and leaves the files alone.
 - `FindSongAllowedVideos` returns the videos a song cut may use, applying `--max-videos`, `--different-dates`, and `--same-name`. File: `src/video_mashup/queries/find_song_allowed_videos.py`.
 - `FindSongHashCut` finds the hash match for one song cut across a video's whole length. It prefers the neighboring pair used least, then the landing that overlaps the fewest earlier shots, then the best match. File: `src/video_mashup/queries/find_song_hash_cut.py`.
 - `FindSongShotUses` reads the shots planned so far and returns how often a neighboring pair was used, plus that video's earlier shot times. File: `src/video_mashup/queries/find_song_shot_uses.py`.
+- `FindMatchedPairs` returns the matched frame pairs in a shot list, one entry per matched cut. Each side is the scanned frame nearest the shot's final time, and either order is stored as the same pair. Variety cuts and recap shots are left out. File: `src/video_mashup/queries/find_matched_pairs.py`.
+- `FindNearestScannedFrame` reads each requested video's frame times once for one saved mash-up and returns the nearest scanned time for each moment, using the earlier frame on a tie. File: `src/video_mashup/queries/find_nearest_scanned_frame.py`.
 - `FindSongLiveChoice` picks the next song-plan cut by live frame comparison across each video's whole length. File: `src/video_mashup/queries/find_song_live_choice.py`.
 - `FindSongFreshChoice` searches again with the full video list when `--max-videos` is already full and the current set has no remaining choice. File: `src/video_mashup/queries/find_song_fresh_choice.py`.
 - `BuildSongShots` builds one match-cut shot for each song duration. At each cut it takes the live choice, or the fresh choice when the current set is dry. Footage may repeat, planning stops after at most 25 failed openings, and a used video combination is skipped when another finished plan exists. File: `src/video_mashup/queries/build_song_shots.py`.
@@ -111,6 +114,7 @@ A value object is a small frozen record passed from one command to another. It h
 - `ScanResult` holds how many videos were scanned or cached, the frame count, and the database path. File: `src/video_mashup/value_objects/scan_result.py`.
 - `StoredFrame` holds one stored video id, sample time, and fingerprint. File: `src/video_mashup/value_objects/stored_frame.py`.
 - `MatchCut` holds one matching frame pair, its Hamming distance, and an optional visual similarity score. File: `src/video_mashup/value_objects/match_cut.py`.
+- `FramePair` holds two scanned frames, one from each of two videos, with each time kept on its own path. File: `src/video_mashup/value_objects/frame_pair.py`.
 - `CandidatePair` holds two video paths, the distinct cuts, and the distance stats. File: `src/video_mashup/value_objects/candidate_pair.py`.
 - `CandidatesResult` holds the video count, max distance, ranked pairs, and report path. File: `src/video_mashup/value_objects/candidates_result.py`.
 - `ShotTransition` holds one cut type, distance, and the two timestamps. File: `src/video_mashup/value_objects/shot_transition.py`.
@@ -142,7 +146,8 @@ A repository reads and writes the SQLite fingerprint database. Other code asks t
 - `FrameEmbeddings` lists frames that still need embeddings, loads stored embeddings, and saves one video's embeddings in a transaction. File: `src/video_mashup/repositories/frame_embeddings.py`.
 - `SaveVideoFrames` upserts one video and replaces that video's frames in a transaction. File: `src/video_mashup/repositories/save_video_frames.py`.
 - `DeleteVideos` deletes video ids in a transaction and returns how many frames were removed. File: `src/video_mashup/repositories/delete_videos.py`.
-- `MashupHistory` creates the `mashups` table, records planned combinations, updates exported XML paths, and finds mash-ups that already used a video pair. File: `src/video_mashup/repositories/mashup_history.py`.
+- `MashupHistory` creates the `mashups` table, records planned combinations and their pair counts in one transaction, updates exported XML paths, and finds mash-ups that already used a video pair. File: `src/video_mashup/repositories/mashup_history.py`.
+- `PairUseCounts` creates the `pair_uses` table, adds matched frame pairs on a given connection, and reads every saved count. File: `src/video_mashup/repositories/pair_use_counts.py`.
 - `RefinedCutCache` creates the `refined_cuts` table, saves one refined cut, finds it by rounded coarse times, loads every cached cut, and deletes cuts that mention given video paths. File: `src/video_mashup/repositories/refined_cut_cache.py`.
 - `MatchCutStore` creates the saved match-cut tables, replaces saved cuts and video stamps for the requested videos, and reads those rows back. File: `src/video_mashup/repositories/match_cut_store.py`.
 - `RenameGroupRows` updates every SQLite column that stores a group name. File: `src/video_mashup/repositories/rename_group_rows.py`.

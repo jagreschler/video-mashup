@@ -1,9 +1,9 @@
-from datetime import datetime, timezone
 from pathlib import Path
 
 from video_mashup.commands.backfill_video_dimensions import BackfillVideoDimensions
 from video_mashup.commands.ensure_match_cuts import EnsureMatchCuts
 from video_mashup.commands.plan_mashup import PlanMashup
+from video_mashup.commands.record_mashup import RecordMashup
 from video_mashup.commands.write_project_file import WriteProjectFile
 from video_mashup.queries.build_song_durations import BuildSongDurations
 from video_mashup.queries.find_plan_pairs import FindPlanPairs
@@ -68,11 +68,8 @@ class PlanMashupBatch:
             if combo_key in used_combos:
                 break
             writer.call(plan=plan)
-            project_path = str(Path(output_path).expanduser().resolve())
-            history.record(
-                combo_key=combo_key, video_paths=combo_key, project_path=project_path,
-                created_at=datetime.now(timezone.utc).isoformat(),
-            )
+            recorder = RecordMashup()
+            recorder.call(db_path=db_path, plan=plan)
             written.append(plan)
             if on_progress is not None:
                 on_progress(slot + 1, count, plan)

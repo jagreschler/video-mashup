@@ -2,6 +2,7 @@ import json
 import sqlite3
 from pathlib import Path
 
+from video_mashup.repositories.pair_use_counts import PairUseCounts
 from video_mashup.value_objects.saved_mashup import SavedMashup
 
 _MASHUPS = """
@@ -20,7 +21,7 @@ class MashupHistory:
         unique = sorted(set(paths))
         return json.dumps(unique)
 
-    def record(self, *, combo_key: str, video_paths: str, project_path: str, created_at: str) -> None:
+    def record(self, *, combo_key: str, video_paths: str, project_path: str, created_at: str, pairs) -> None:
         connection = self._connect()
         try:
             connection.execute(
@@ -28,7 +29,12 @@ class MashupHistory:
                 "VALUES (?, ?, ?, NULL, ?)",
                 (combo_key, video_paths, project_path, created_at),
             )
+            counts = PairUseCounts(path=str(self._path))
+            counts.add(connection=connection, pairs=pairs)
             connection.commit()
+        except Exception:
+            connection.rollback()
+            raise
         finally:
             connection.close()
 
