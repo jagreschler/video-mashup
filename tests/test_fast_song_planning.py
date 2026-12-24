@@ -29,12 +29,14 @@ def _frame(*, video_id: int, time: float, fingerprint: str) -> StoredFrame:
 
 
 def _settings(*, videos, frames, embeddings, max_distance: int, min_similarity: float) -> SongSearchSettings:
-    grouped = GroupStoredFrames().call(frames=frames)
-    index = BuildEmbeddingIndex().call(embeddings=embeddings)
+    grouper = GroupStoredFrames()
+    grouped = grouper.call(frames=frames)
+    indexer = BuildEmbeddingIndex()
+    index = indexer.call(embeddings=embeddings)
     return SongSearchSettings(
         videos=videos, grouped=grouped, durations=(2.0, 2.0), max_distance=max_distance, max_videos=8,
         embeddings=embeddings, embedding_index=index, different_dates=False, same_name=False,
-        min_similarity=min_similarity, pairs=None, refined_cuts=None, pair_counts={},
+        min_similarity=min_similarity, refined_cuts=None,
     )
 
 
@@ -52,16 +54,14 @@ def test_near_cursor_match_beats_a_later_higher_score() -> None:
     settings = _settings(videos=(beach, sunset), frames=frames, embeddings=embeddings, max_distance=10, min_similarity=0.65)
     finder = FindSongLiveChoices()
     found = finder.call(
-        current=beach, out_time=2.0, settings=settings, used={beach.path}, cursors={sunset.path: 0.0},
-        needed=2.0, pair_counts={},
+        current=beach, out_time=2.0, settings=settings, used={beach.path}, cursors={sunset.path: 0.0}, needed=2.0,
     )
     assert len(found) == 1
     assert found[0].video.path == sunset.path
     assert found[0].to_seconds == 4.0
     hash_settings = _settings(videos=(beach, sunset), frames=frames, embeddings={}, max_distance=10, min_similarity=0.65)
     hash_found = finder.call(
-        current=beach, out_time=2.0, settings=hash_settings, used={beach.path}, cursors={sunset.path: 0.0},
-        needed=2.0, pair_counts={},
+        current=beach, out_time=2.0, settings=hash_settings, used={beach.path}, cursors={sunset.path: 0.0}, needed=2.0,
     )
     assert len(hash_found) == 1
     assert hash_found[0].to_seconds == 4.0
@@ -81,15 +81,13 @@ def test_later_forward_match_is_used_when_the_near_window_is_empty() -> None:
     settings = _settings(videos=(beach, sunset), frames=frames, embeddings=embeddings, max_distance=4, min_similarity=0.65)
     finder = FindSongLiveChoices()
     found = finder.call(
-        current=beach, out_time=2.0, settings=settings, used={beach.path}, cursors={sunset.path: 0.0},
-        needed=2.0, pair_counts={},
+        current=beach, out_time=2.0, settings=settings, used={beach.path}, cursors={sunset.path: 0.0}, needed=2.0,
     )
     assert len(found) == 1
     assert found[0].to_seconds == 40.0
     hash_settings = _settings(videos=(beach, sunset), frames=frames, embeddings={}, max_distance=4, min_similarity=0.65)
     hash_found = finder.call(
-        current=beach, out_time=2.0, settings=hash_settings, used={beach.path}, cursors={sunset.path: 0.0},
-        needed=2.0, pair_counts={},
+        current=beach, out_time=2.0, settings=hash_settings, used={beach.path}, cursors={sunset.path: 0.0}, needed=2.0,
     )
     assert len(hash_found) == 1
     assert hash_found[0].to_seconds == 40.0
@@ -141,8 +139,7 @@ def test_embedding_index_matches_cosine_and_stays_fast() -> None:
     found = ()
     for _step in range(40):
         found = finder.call(
-            current=beach, out_time=0.0, settings=settings, used={beach.path}, cursors={sunset.path: 0.0},
-            needed=2.0, pair_counts={},
+            current=beach, out_time=0.0, settings=settings, used={beach.path}, cursors={sunset.path: 0.0}, needed=2.0,
         )
     elapsed = time.perf_counter() - started
     assert len(found) == 1

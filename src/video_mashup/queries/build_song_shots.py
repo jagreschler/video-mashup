@@ -1,10 +1,14 @@
+import json
+
 from video_mashup.queries.build_embedding_index import BuildEmbeddingIndex
+from video_mashup.queries.find_song_fresh_choices import FindSongFreshChoices
+from video_mashup.queries.find_song_live_choices import FindSongLiveChoices
 from video_mashup.queries.group_stored_frames import GroupStoredFrames
 from video_mashup.queries.refine_shot_sequence import RefineShotSequence
 from video_mashup.queries.snap_song_shots import SnapSongShots
-from video_mashup.queries.walk_song_opening import WalkSongOpening
 from video_mashup.value_objects.cached_video import CachedVideo
 from video_mashup.value_objects.mashup_shot import MashupShot
+from video_mashup.value_objects.shot_transition import ShotTransition
 from video_mashup.value_objects.song_search_settings import SongSearchSettings
 from video_mashup.value_objects.stored_frame import StoredFrame
 
@@ -12,60 +16,97 @@ from video_mashup.value_objects.stored_frame import StoredFrame
 class BuildSongShots:
     def call(
         self, *, videos: tuple[CachedVideo, ...], frames: tuple[StoredFrame, ...], durations: tuple[float, ...],
-        max_distance: int, max_videos: int = 8, refine: bool = True, min_similarity: float = 0.65, embeddings=None,
-        different_dates: bool = False, same_name: bool = False, cache=None, refined_cuts=None, pairs=None,
-        pair_counts=None, opening_counts=None,
+        max_distance: int, max_videos: int = 8, used_combos: tuple[str, ...] = (), refine: bool = True,
+        min_similarity: float = 0.65, embeddings=None, different_dates: bool = False, same_name: bool = False,
+        cache=None, refined_cuts=None,
     ) -> tuple[MashupShot, ...]:
         grouper = GroupStoredFrames()
         grouped = grouper.call(frames=frames)
         if embeddings is None:
             embeddings = {}
-        if pair_counts is None:
-            pair_counts = {}
-        if opening_counts is None:
-            opening_counts = {}
         indexer = BuildEmbeddingIndex()
         index = indexer.call(embeddings=embeddings)
         settings = SongSearchSettings(
             videos=videos, grouped=grouped, durations=durations, max_distance=max_distance, max_videos=max_videos,
             embeddings=embeddings, embedding_index=index, different_dates=different_dates, same_name=same_name,
-            min_similarity=min_similarity, pairs=pairs, refined_cuts=refined_cuts, pair_counts=pair_counts,
+            min_similarity=min_similarity, refined_cuts=refined_cuts,
         )
-        openings = self._openings(videos=videos, first=durations[0], opening_counts=opening_counts)
-        chosen = self._choose(openings=openings, settings=settings)
+        best, fallback = None, None
+        openings = self._openings(videos=videos, first=durations[0])
+        failed = 0
+        for opening in openings:
+            shots = self._walk(opening=opening, settings=settings)
+            if shots is None:
+                failed = failed + 1
+                if failed >= 25:
+                    break
+                continue
+            if fallback is None:
+                fallback = shots
+            if self._combo_key(shots=shots) in used_combos:
+                continue
+            best = shots
+            break
+        chosen = best if best is not None else fallback
         if chosen is None:
             raise RuntimeError("Could not build a mash-up plan from the scanned videos")
-        return self._finish(shots=chosen, videos=videos, durations=durations, refine=refine, cache=cache)
-
-    def _choose(self, *, openings, settings):
-        failed = 0
-        walker = WalkSongOpening()
-        for opening in openings:
-            shots = walker.call(opening=opening, settings=settings)
-            if shots is not None:
-                return shots
-            failed = failed + 1
-            if failed >= 25:
-                break
-        return None
-
-    def _finish(self, *, shots, videos, durations, refine, cache):
         if refine is True:
-            shots = self._refine(shots=shots, videos=videos, durations=durations, cache=cache)
+            chosen = self._refine(shots=chosen, videos=videos, durations=durations, cache=cache)
         snapper = SnapSongShots()
-        return snapper.call(shots=shots, durations=durations, videos=videos)
+        return snapper.call(shots=chosen, durations=durations, videos=videos)
 
-    def _openings(self, *, videos, first: float, opening_counts):
-        ranked = []
-        for video in videos:
-            if video.duration + 0.0005 >= first:
-                count = opening_counts.get(video.path, 0)
-                ranked.append((count, video.path, video))
-        ranked.sort()
+    def _openings(self, *, videos, first: float):
         chosen = []
-        for _count, _path, video in ranked:
-            chosen.append(video)
+        for video in sorted(videos, key=self._path_key):
+            if video.duration + 0.0005 >= first:
+                chosen.append(video)
         return tuple(chosen)
+
+    def _walk(self, *, opening, settings):
+        shots, current, current_in, used, cursors = [], opening, 0.0, {opening.path}, {}
+        for step, duration in enumerate(settings.durations):
+            if current.duration - current_in + 0.0005 < duration:
+                return None
+            if step == len(settings.durations) - 1:
+                shots.append(self._shot(index=step + 1, video=current, in_seconds=current_in, duration=duration, transition=None))
+                break
+            choice = self._choice(
+                current=current, out_time=current_in + duration, settings=settings, used=used,
+                needed=settings.durations[step + 1], cursors=cursors,
+            )
+            if choice is None:
+                return None
+            video_b = choice.video
+            to_seconds = choice.to_seconds
+            cached = self._cached(
+                refined_cuts=settings.refined_cuts, path_a=current.path, path_b=video_b.path,
+                time_a=current_in + duration, time_b=to_seconds,
+            )
+            floor = cursors.get(video_b.path, 0.0)
+            if cached is not None and cached + 0.0005 >= floor and video_b.duration - cached + 0.0005 >= settings.durations[step + 1]:
+                to_seconds = cached
+            if to_seconds + 0.0005 < floor:
+                return None
+            transition = ShotTransition(type="match", distance=choice.distance, from_seconds=current_in + duration, to_seconds=to_seconds)
+            shots.append(self._shot(index=step + 1, video=current, in_seconds=current_in, duration=duration, transition=transition))
+            cursors[current.path] = shots[-1].out_seconds
+            used.add(video_b.path)
+            current, current_in = video_b, to_seconds
+        return tuple(shots)
+
+    def _choice(self, *, current, out_time, settings, used, needed, cursors):
+        live = FindSongLiveChoices()
+        choices = live.call(
+            current=current, out_time=out_time, settings=settings, used=used, cursors=cursors, needed=needed,
+        )
+        if len(choices) == 0 and len(used) >= settings.max_videos:
+            fresh = FindSongFreshChoices()
+            choices = fresh.call(
+                current=current, out_time=out_time, settings=settings, used=used, cursors=cursors, needed=needed,
+            )
+        if len(choices) == 0:
+            return None
+        return choices[0]
 
     def _refine(self, *, shots, videos, durations, cache):
         shortest = durations[0]
@@ -81,3 +122,24 @@ class BuildSongShots:
         return refiner.call(
             shots=shots, videos=videos, min_shot=shortest, max_shot=longest, target_length=total, cache=cache,
         )
+
+    def _cached(self, *, refined_cuts, path_a: str, path_b: str, time_a: float, time_b: float):
+        if refined_cuts is None:
+            return None
+        found = refined_cuts.get((path_a, path_b, round(time_a, 3), round(time_b, 3)))
+        if found is not None:
+            return found.refined_in
+        reverse = refined_cuts.get((path_b, path_a, round(time_b, 3), round(time_a, 3)))
+        if reverse is None:
+            return None
+        return reverse.refined_out
+
+    def _combo_key(self, *, shots) -> str:
+        return json.dumps(sorted({shot.video_path for shot in shots}))
+
+    def _path_key(self, video: CachedVideo) -> str:
+        return video.path
+
+    def _shot(self, *, index: int, video: CachedVideo, in_seconds: float, duration: float, transition):
+        rounded_in, rounded_duration = round(in_seconds, 3), round(duration, 3)
+        return MashupShot(index=index, video_path=video.path, in_seconds=rounded_in, out_seconds=round(rounded_in + rounded_duration, 3), duration_seconds=rounded_duration, transition_out=transition)

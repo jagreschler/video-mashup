@@ -35,13 +35,6 @@ class FindSongEmbeddingCut:
             return None
         return best[3], best[2], 0
 
-    def score(self, *, index, current, out_time: float, video, time: float) -> float:
-        source = self._source_vector(index=index, video_id=current.id, time=out_time)
-        target = self._source_vector(index=index, video_id=video.id, time=time)
-        if source is None or target is None:
-            return 0.0
-        return float(source @ target)
-
     def embedded(self, *, video, index) -> bool:
         entry = index.get(video.id)
         if entry is None:

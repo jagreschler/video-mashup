@@ -13,6 +13,4 @@ class SongSearchSettings:
     different_dates: bool
     same_name: bool
     min_similarity: float
-    pairs: tuple | None
     refined_cuts: dict | None
-    pair_counts: dict
