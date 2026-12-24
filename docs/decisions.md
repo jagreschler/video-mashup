@@ -400,6 +400,14 @@ When a song cut ranks a landing, it now reads the count of the frame pair that w
 
 This snapshot is version `0.49.0`.
 
+## 2026-12-24 — Song plans may use a low seamless score
+
+Any frame pair can be used. Each embedding pair has a seamless score, and the low seamless score limit is `0.65` unless `--min-similarity` sets another limit for that plan. A song cut still searches pairs at or above the limit, then the hash match, then a fresh video. Openings are tried as before. A song that finishes that way keeps the same plan.
+
+Only when no opening finishes, the song is walked again. Each cut still takes a pair at or above the limit when one exists. A pair under the limit is used only at a cut where the usual search finds none. Low pairs keep the same order: least-used frame pair, then the two videos cut together least, then least overlap, then best score. Unique frame number pairs inside one mash-up, the room check, `--different-dates`, `--same-name`, and `--max-videos` still hold. Hash-only videos have no 0 to 1 score, and their behavior is unchanged. Plans without a song are unchanged.
+
+This snapshot is version `0.50.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.
