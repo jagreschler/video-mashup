@@ -9,6 +9,7 @@ from song_pair_fakes import song_settings
 from song_pair_fakes import video
 from video_builders import write_solid_video
 from video_mashup.commands.plan_mashup import PlanMashup
+from video_mashup.queries.find_cached_refined_cut import FindCachedRefinedCut
 from video_mashup.queries.find_matched_pairs import FindMatchedPairs
 from video_mashup.queries.find_song_embedding_cut import FindSongEmbeddingCut
 from video_mashup.queries.find_song_hash_cut import FindSongHashCut
@@ -72,6 +73,25 @@ def test_a_saved_refined_cut_counts_the_played_frame_in_the_other_direction() ->
     finder = FindSongEmbeddingCut()
     found = _cut(finder=finder, current=beach, out_time=2.0, settings=settings, other=sunset)
     assert found[1] != 0.0
+
+
+def test_a_reverse_refined_cut_lookup_returns_the_asked_order() -> None:
+    beach, sunset, _videos, _grouped, _embeddings = _library()
+    cut = RefinedCut(
+        path_a=sunset.path, path_b=beach.path, coarse_out=0.0, coarse_in=2.0,
+        refined_out=0.4, refined_in=2.2, similarity=0.9,
+    )
+    refined = {(sunset.path, beach.path, 0.0, 2.0): cut}
+    finder = FindCachedRefinedCut()
+    found = finder.call(
+        refined_cuts=refined, path_a=beach.path, path_b=sunset.path, time_a=2.0, time_b=0.0,
+    )
+    assert found.path_a == beach.path
+    assert found.path_b == sunset.path
+    assert found.coarse_out == 2.0
+    assert found.coarse_in == 0.0
+    assert found.refined_out == 2.2
+    assert found.refined_in == 0.4
 
 
 def test_a_refined_cut_that_leaves_too_little_footage_counts_the_landing() -> None:

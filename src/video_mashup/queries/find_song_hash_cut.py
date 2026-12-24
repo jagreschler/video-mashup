@@ -37,10 +37,11 @@ class FindSongHashCut:
                 distance = hasher.call(left=source.fingerprint, right=frame.fingerprint)
                 if distance > max_distance:
                     continue
-                counted = player.call(
+                played = player.call(
                     settings=settings, uses=uses, current=current, out_time=out_time,
-                    video_b=video, picked_time=landing, needed=needed, count=True,
+                    video_b=video, picked_time=landing, needed=needed,
                 )
+                counted = player.scanned_time(uses=uses, path=video.path, moment=played)
                 pair_count = uses.uses_of(
                     path_a=current.path, time_a=source_time, path_b=video.path, time_b=counted,
                 )

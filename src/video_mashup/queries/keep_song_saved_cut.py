@@ -9,8 +9,7 @@ class KeepSongSavedCut:
     ) -> float:
         reader = FindSongShotUses()
         uses = reader.call(
-            shots=shots, settings=settings, current_path=current.path,
-            out_time=out_time, extra_path=video_b.path,
+            shots=shots, settings=settings, current_path=current.path, out_time=out_time,
         )
         player = FindSongPlayedTime()
         played = player.call(

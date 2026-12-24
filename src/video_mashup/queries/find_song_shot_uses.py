@@ -3,13 +3,8 @@ from video_mashup.value_objects.song_shot_uses import SongShotUses
 
 
 class FindSongShotUses:
-    def call(
-        self, *, shots, settings, current_path: str, out_time: float,
-        extra_path: str | None = None,
-    ) -> SongShotUses:
-        times_by_path = self._times(
-            shots=shots, settings=settings, current_path=current_path, extra_path=extra_path,
-        )
+    def call(self, *, shots, settings, current_path: str, out_time: float) -> SongShotUses:
+        times_by_path = self._times(settings=settings)
         partners = {}
         uses = {}
         video_cuts = {}
@@ -39,28 +34,15 @@ class FindSongShotUses:
             pair_uses=settings.pair_uses,
         )
 
-    def _times(self, *, shots, settings, current_path: str, extra_path: str | None):
-        wanted = {current_path}
-        if extra_path is not None:
-            wanted.add(extra_path)
-        for shot in shots:
-            wanted.add(shot.video_path)
-        for video in settings.videos:
-            wanted.add(video.path)
-        by_path = {}
-        for video in settings.videos:
-            by_path[video.path] = video
+    def _times(self, *, settings):
         grouped = settings.grouped
         times_by_path = {}
-        for path in wanted:
-            video = by_path.get(path)
-            if video is None:
-                continue
+        for video in settings.videos:
             times = []
             for frame in grouped.get(video.id, []):
                 times.append(frame.time)
             ordered = sorted(times)
-            times_by_path[path] = tuple(ordered)
+            times_by_path[video.path] = tuple(ordered)
         return times_by_path
 
     def _earlier(self, *, shots):

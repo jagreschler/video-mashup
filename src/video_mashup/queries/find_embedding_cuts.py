@@ -107,11 +107,15 @@ class FindEmbeddingCuts:
             kept_a.append(time_a)
             kept_b.append(time_b)
             cosine = float(best_scores[index])
-            cached = self._cached(refined_cuts=refined_cuts, path_a=video_a.path, path_b=video_b.path, time_a=time_a, time_b=time_b)
+            finder = FindCachedRefinedCut()
+            cached = finder.call(
+                refined_cuts=refined_cuts, path_a=video_a.path, path_b=video_b.path, time_a=time_a, time_b=time_b,
+            )
             similarity = cosine
             if cached is not None:
-                time_a, time_b, cached_score = cached
-                similarity = 0.5 * cosine + 0.5 * cached_score
+                time_a = cached.refined_out
+                time_b = cached.refined_in
+                similarity = 0.5 * cosine + 0.5 * cached.similarity
             kept.append(
                 MatchCut(
                     path_a=video_a.path, path_b=video_b.path, time_a=time_a, time_b=time_b, distance=0, similarity=similarity,
@@ -124,17 +128,6 @@ class FindEmbeddingCuts:
         if cut.similarity is None:
             return 1.0
         return -cut.similarity
-
-    def _cached(self, *, refined_cuts, path_a: str, path_b: str, time_a: float, time_b: float):
-        finder = FindCachedRefinedCut()
-        found = finder.call(
-            refined_cuts=refined_cuts, path_a=path_a, path_b=path_b, time_a=time_a, time_b=time_b,
-        )
-        if found is None:
-            return None
-        if found.path_a == path_a and found.path_b == path_b:
-            return found.refined_out, found.refined_in, found.similarity
-        return found.refined_in, found.refined_out, found.similarity
 
     def _near(self, *, time_a: float, time_b: float, kept_a: list[float], kept_b: list[float]) -> bool:
         for index, existing_a in enumerate(kept_a):
