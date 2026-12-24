@@ -450,6 +450,14 @@ When two embedding matches are in the same seamless score group, the song picker
 
 This snapshot is version `0.57.0`.
 
+## 2026-12-24 — Song refining keeps each video's clips in order
+
+The song picker keeps each video's clips in chronological order until the videos start over. Fine-tuning runs after that pick. A refined start used to stay whenever the shot still fit in the video and the frame number pairs stayed unique. That move could start a clip before the previous clip of the same video ended, or end it after the next clip of that video began. A viewer then saw a moment twice or a small step backward.
+
+`KeepUniqueFramePairs` now asks `SongClipsStayInOrder` before it keeps a refined start. The neighbors are that video's own clips, not the neighboring shots in the mash-up. When those two clips were in order before the move, a start that makes them overlap or go out of order is rejected and the clip keeps its picked start. The comparison uses the 0.0005 tolerance and the clips as they stand at that step, including refined starts already kept. Clips that were not in order because the videos started over do not limit each other. A refined start that stays between those neighbors is still kept.
+
+This snapshot is version `0.58.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.
