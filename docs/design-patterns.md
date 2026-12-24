@@ -156,7 +156,7 @@ A value object is a small frozen record passed from one command to another. It h
 A repository reads and writes the SQLite fingerprint database. Other code asks the repository instead of opening the database itself.
 
 - `FingerprintStore` opens one connection, creates or upgrades the `videos` and `frames` tables, looks up a stored video, lists videos and frames, updates a video group, and stores width and height. File: `src/video_mashup/repositories/fingerprint_store.py`.
-- `FrameEmbeddings` lists frames that still need embeddings, lists videos that already have embeddings, loads one video's stored embeddings, and saves embeddings in a transaction. File: `src/video_mashup/repositories/frame_embeddings.py`.
+- `FrameEmbeddings` lists frames that still need embeddings, lists same-size stored videos that already have embeddings, loads one video's stored embeddings, and saves embeddings in a transaction. File: `src/video_mashup/repositories/frame_embeddings.py`.
 - `SaveVideoFrames` upserts one video and replaces that video's frames in a transaction. File: `src/video_mashup/repositories/save_video_frames.py`.
 - `DeleteVideos` deletes video ids in a transaction and returns how many frames were removed. File: `src/video_mashup/repositories/delete_videos.py`.
 - `MashupHistory` creates the `mashups` table, records planned combinations and their pair counts in one transaction, updates exported XML paths, and finds mash-ups that already used a video pair. File: `src/video_mashup/repositories/mashup_history.py`.

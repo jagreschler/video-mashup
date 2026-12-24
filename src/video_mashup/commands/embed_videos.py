@@ -75,7 +75,10 @@ class EmbedVideos:
             return False, False, 0
         remaining = frames
         copied_count = 0
-        sources = repository.videos_with_embeddings()
+        sources = repository.same_size_embedded_videos(
+            video_id=video.id,
+            file_size=video.file_size,
+        )
         finder = FindIdenticalStoredVideo()
         source = finder.call(
             path=video.path,

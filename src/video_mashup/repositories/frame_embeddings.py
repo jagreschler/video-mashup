@@ -22,23 +22,43 @@ class FrameEmbeddings:
             pending.append((video, frames))
         return tuple(pending)
 
-    def videos_with_embeddings(self) -> tuple[CachedVideo, ...]:
+    def same_size_embedded_videos(
+        self, *, video_id: int, file_size: int,
+    ) -> tuple[CachedVideo, ...]:
         connection = self._store.connection()
         rows = connection.execute(
-            "SELECT DISTINCT video_id FROM frames WHERE embedding IS NOT NULL",
+            "SELECT id, path, file_size, mtime_ns, fps, duration, sample_fps, "
+            "video_group, width, height FROM videos "
+            "WHERE file_size = ? AND id != ? AND EXISTS ("
+            "SELECT 1 FROM frames WHERE frames.video_id = videos.id "
+            "AND frames.embedding IS NOT NULL LIMIT 1"
+            ") ORDER BY id",
+            (file_size, video_id),
         ).fetchall()
-        embedded_ids = set()
-        for row in rows:
-            embedded_ids.add(int(row[0]))
         videos: list[CachedVideo] = []
-        stored = self._store.list_videos()
-        for video in stored:
-            if video.id in embedded_ids:
-                videos.append(video)
+        for row in rows:
+            videos.append(
+                CachedVideo(
+                    id=row[0], path=row[1], file_size=row[2], mtime_ns=row[3],
+                    fps=row[4], duration=row[5], sample_fps=row[6], group=row[7],
+                    width=row[8], height=row[9],
+                )
+            )
         return tuple(videos)
 
     def embeddings_for(self, *, video_id: int) -> tuple[tuple[float, bytes], ...]:
-        return self._embedded_frames(video_id=video_id)
+        connection = self._store.connection()
+        cursor = connection.execute(
+            "SELECT time, embedding FROM frames "
+            "WHERE video_id = ? AND embedding IS NOT NULL "
+            "ORDER BY time, id",
+            (video_id,),
+        )
+        rows = cursor.fetchall()
+        frames: list[tuple[float, bytes]] = []
+        for row in rows:
+            frames.append((float(row[0]), bytes(row[1])))
+        return tuple(frames)
 
     def already_embedded_count(self, *, group: str | None) -> int:
         connection = self._store.connection()
@@ -79,22 +99,8 @@ class FrameEmbeddings:
     ) -> dict[int, tuple[tuple[float, bytes], ...]]:
         loaded: dict[int, tuple[tuple[float, bytes], ...]] = {}
         for video_id in video_ids:
-            loaded[video_id] = self._embedded_frames(video_id=video_id)
+            loaded[video_id] = self.embeddings_for(video_id=video_id)
         return loaded
-
-    def _embedded_frames(self, *, video_id: int) -> tuple[tuple[float, bytes], ...]:
-        connection = self._store.connection()
-        cursor = connection.execute(
-            "SELECT time, embedding FROM frames "
-            "WHERE video_id = ? AND embedding IS NOT NULL "
-            "ORDER BY time, id",
-            (video_id,),
-        )
-        rows = cursor.fetchall()
-        frames: list[tuple[float, bytes]] = []
-        for row in rows:
-            frames.append((float(row[0]), bytes(row[1])))
-        return tuple(frames)
 
     def _missing_frames(self, *, video_id: int) -> tuple[tuple[int, float], ...]:
         connection = self._store.connection()
