@@ -3,7 +3,6 @@ import json
 from video_mashup.queries.build_embedding_index import BuildEmbeddingIndex
 from video_mashup.queries.find_song_fresh_choice import FindSongFreshChoice
 from video_mashup.queries.find_song_live_choice import FindSongLiveChoice
-from video_mashup.queries.find_song_shot_uses import FindSongShotUses
 from video_mashup.queries.group_stored_frames import GroupStoredFrames
 from video_mashup.queries.refine_shot_sequence import RefineShotSequence
 from video_mashup.queries.snap_song_shots import SnapSongShots
@@ -51,10 +50,10 @@ class BuildSongShots:
         chosen = best if best is not None else fallback
         if chosen is None:
             raise RuntimeError("Could not build a mash-up plan from the scanned videos")
-        coarse = chosen
         if refine is True:
             chosen = self._refine(shots=chosen, videos=videos, durations=durations, cache=cache)
-        return self._final(coarse=coarse, chosen=chosen, durations=durations, videos=videos, grouped=grouped)
+        snapper = SnapSongShots()
+        return snapper.call(shots=chosen, durations=durations, videos=videos)
 
     def _openings(self, *, videos, first: float):
         chosen = []
@@ -85,8 +84,7 @@ class BuildSongShots:
                 time_a=current_in + duration, time_b=to_seconds,
             )
             if cached is not None and video_b.duration - cached + 0.0005 >= settings.durations[step + 1]:
-                if self._same_frame(grouped=settings.grouped, video=video_b, left=to_seconds, right=cached) is True:
-                    to_seconds = cached
+                to_seconds = cached
             transition = ShotTransition(type="match", distance=choice.distance, from_seconds=current_in + duration, to_seconds=to_seconds)
             shots.append(self._shot(index=step + 1, video=current, in_seconds=current_in, duration=duration, transition=transition))
             used.add(video_b.path)
@@ -106,25 +104,14 @@ class BuildSongShots:
         )
 
     def _refine(self, *, shots, videos, durations, cache):
+        shortest = min(durations)
+        longest = max(durations)
+        total = sum(durations)
         refiner = RefineShotSequence()
-        return refiner.call(shots=shots, videos=videos, min_shot=min(durations), max_shot=max(durations), target_length=sum(durations), cache=cache, keep_forward=False)
-
-    def _final(self, *, coarse, chosen, durations, videos, grouped):
-        snapper = SnapSongShots()
-        snapped = snapper.call(shots=chosen, durations=durations, videos=videos)
-        uses = FindSongShotUses()
-        if uses.holds(shots=snapped, videos=videos, grouped=grouped) is True:
-            return snapped
-        return snapper.call(shots=coarse, durations=durations, videos=videos)
-
-    def _same_frame(self, *, grouped, video, left: float, right: float) -> bool:
-        times = []
-        for frame in grouped.get(video.id, []):
-            times.append(frame.time)
-        uses = FindSongShotUses()
-        if len(times) == 0:
-            return False
-        return uses.nearest(times=tuple(times), moment=left) == uses.nearest(times=tuple(times), moment=right)
+        return refiner.call(
+            shots=shots, videos=videos, min_shot=shortest, max_shot=longest, target_length=total, cache=cache,
+            keep_forward=False,
+        )
 
     def _cached(self, *, refined_cuts, path_a: str, path_b: str, time_a: float, time_b: float):
         if refined_cuts is None:

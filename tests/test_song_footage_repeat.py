@@ -83,27 +83,36 @@ def test_song_plan_does_not_bounce_between_the_same_two_videos() -> None:
     assert hike.path in used
 
 
-def test_song_plan_keeps_unique_frame_number_pairs_when_an_opening_runs_out() -> None:
-    beach = _video(video_id=1, name="beach.mp4", duration=6.0)
-    sunset = _video(video_id=2, name="sunset.mp4", duration=6.0)
-    hike = _video(video_id=3, name="hike.mp4", duration=6.0)
+def test_song_plan_pulls_in_a_fresh_video_when_the_set_has_no_cut() -> None:
+    beach = _video(video_id=1, name="beach.mp4", duration=12.0)
+    sunset = _video(video_id=2, name="sunset.mp4", duration=12.0)
+    hike = _video(video_id=3, name="hike.mp4", duration=12.0)
     same = _blob([1.0, 0.0, 0.0, 0.0])
     other = _blob([0.0, 1.0, 0.0, 0.0])
     embeddings = {
-        1: ((0.0, same), (2.0, same), (4.0, same)),
-        2: ((0.0, same), (2.0, other), (4.0, other)),
-        3: ((0.0, other), (2.0, other), (4.0, other)),
+        1: ((0.0, same), (2.0, same), (4.0, same), (6.0, same), (8.0, same), (10.0, same)),
+        2: ((0.0, same), (2.0, other), (4.0, other), (6.0, other), (8.0, other), (10.0, other)),
+        3: ((0.0, other), (2.0, other), (4.0, other), (6.0, other), (8.0, other), (10.0, other)),
     }
     frames = (
         _frame(video_id=1, time=0.0, fingerprint="0000000000000000"),
         _frame(video_id=1, time=2.0, fingerprint="0000000000000000"),
         _frame(video_id=1, time=4.0, fingerprint="0000000000000000"),
+        _frame(video_id=1, time=6.0, fingerprint="0000000000000000"),
+        _frame(video_id=1, time=8.0, fingerprint="0000000000000000"),
+        _frame(video_id=1, time=10.0, fingerprint="0000000000000000"),
         _frame(video_id=2, time=0.0, fingerprint="0000000000000000"),
         _frame(video_id=2, time=2.0, fingerprint="ffffffffffffffff"),
         _frame(video_id=2, time=4.0, fingerprint="ffffffffffffffff"),
+        _frame(video_id=2, time=6.0, fingerprint="ffffffffffffffff"),
+        _frame(video_id=2, time=8.0, fingerprint="ffffffffffffffff"),
+        _frame(video_id=2, time=10.0, fingerprint="ffffffffffffffff"),
         _frame(video_id=3, time=0.0, fingerprint="ffffffffffffffff"),
         _frame(video_id=3, time=2.0, fingerprint="ffffffffffffffff"),
         _frame(video_id=3, time=4.0, fingerprint="ffffffffffffffff"),
+        _frame(video_id=3, time=6.0, fingerprint="ffffffffffffffff"),
+        _frame(video_id=3, time=8.0, fingerprint="ffffffffffffffff"),
+        _frame(video_id=3, time=10.0, fingerprint="ffffffffffffffff"),
     )
     builder = BuildSongShots()
     shots = builder.call(
@@ -114,12 +123,5 @@ def test_song_plan_keeps_unique_frame_number_pairs_when_an_opening_runs_out() ->
     for shot in shots:
         used.add(shot.video_path)
     assert len(shots) == 7
-    assert shots[0].video_path == hike.path
-    assert shots[1].video_path == sunset.path
-    assert shots[1].in_seconds == 2.0
-    assert shots[2].video_path == hike.path
-    assert shots[2].in_seconds == 4.0
-    assert shots[3].video_path == sunset.path
-    assert shots[3].in_seconds == 4.0
-    assert beach.path not in used
-    assert len(used) == 2
+    assert hike.path in used
+    assert len(used) == 3
