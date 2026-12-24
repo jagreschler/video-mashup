@@ -8,7 +8,7 @@ from video_mashup.repositories.mashup_history import MashupHistory
 class RecordMashup:
     def call(self, *, db_path: str, plan) -> None:
         finder = FindMatchedPairs()
-        pairs = finder.call(shots=plan.shots)
+        pairs = finder.call(shots=plan.shots, db_path=db_path)
         paths = []
         for shot in plan.shots:
             paths.append(shot.video_path)

@@ -360,7 +360,7 @@ This snapshot is version `0.43.0`.
 
 ## 2026-12-24 — Saved mash-ups record pair use counts
 
-When a mash-up is saved, SQLite adds one for every matched cut where two videos meet, in either order. The mash-up row and those counts are written in one transaction. Variety cuts and recap shots add nothing. The counts stay when matches are rebuilt and when a video is forgotten or pruned. Planning still chooses videos the same way, and a later change will read these counts.
+When a mash-up is saved, SQLite adds one for every matched cut, keyed by the scanned frame each shot ends on and the scanned frame the next shot starts on. A pair is those two frames, one from each video, and either order is the same pair. The mash-up row and those counts are written in one transaction. Variety cuts and recap shots add nothing. The counts stay when matches are rebuilt and when a video is forgotten or pruned. Planning still chooses shots the same way, and a later change will read these counts.
 
 This snapshot is version `0.44.0`.
 
