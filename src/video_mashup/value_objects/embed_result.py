@@ -7,3 +7,4 @@ class EmbedResult:
     videos_skipped: int
     frames_embedded: int
     already_embedded: int
+    videos_copied: int
