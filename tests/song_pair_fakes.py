@@ -108,7 +108,7 @@ def library():
 
 def song_settings(
     *, videos, grouped, embeddings=None, max_distance: int = 10, min_similarity: float = 0.65,
-    refined_cuts=None, max_videos: int = 8,
+    refined_cuts=None, max_videos: int = 8, pair_uses=None,
 ) -> SongSearchSettings:
     chosen = embeddings
     if chosen is None:
@@ -118,7 +118,7 @@ def song_settings(
     return SongSearchSettings(
         videos=videos, grouped=grouped, durations=(2.0, 2.0), max_distance=max_distance,
         max_videos=max_videos, embedding_index=index, different_dates=False, same_name=False,
-        min_similarity=min_similarity, refined_cuts=refined_cuts,
+        min_similarity=min_similarity, refined_cuts=refined_cuts, pair_uses=pair_uses,
     )
 
 

@@ -13,3 +13,4 @@ class SongSearchSettings:
     same_name: bool
     min_similarity: float
     refined_cuts: dict | None
+    pair_uses: dict | None = None

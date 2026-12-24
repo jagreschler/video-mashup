@@ -11,6 +11,7 @@ from video_mashup.queries.find_saved_match_cuts import FindSavedMatchCuts
 from video_mashup.repositories.fingerprint_store import FingerprintStore
 from video_mashup.repositories.frame_embeddings import FrameEmbeddings
 from video_mashup.repositories.mashup_history import MashupHistory
+from video_mashup.repositories.pair_use_counts import PairUseCounts
 from video_mashup.repositories.refined_cut_cache import RefinedCutCache
 from video_mashup.value_objects.mashup_plan import MashupPlan
 
@@ -46,6 +47,10 @@ class PlanMashup:
         used_combos = history.used_combos()
         cache = RefinedCutCache(path=db_path)
         refined_cuts = cache.load_all()
+        pair_uses = None
+        if shot_durations is not None:
+            counter = PairUseCounts(path=db_path)
+            pair_uses = counter.load()
         if pairs is None:
             if fill_matches is True and strategy != "variety" and shot_durations is None:
                 ensure = EnsureMatchCuts()
@@ -65,7 +70,7 @@ class PlanMashup:
             max_distance=max_distance, different_dates=different_dates, refine=refine,
             min_similarity=min_similarity, same_name=same_name, max_videos=max_videos,
             shot_durations=shot_durations, strategy=strategy, orientation=orientation,
-            min_visual_score=min_visual_score,
+            min_visual_score=min_visual_score, pair_uses=pair_uses,
         )
         if shot_durations is not None:
             target_length = 0.0

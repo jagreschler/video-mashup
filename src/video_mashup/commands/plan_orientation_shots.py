@@ -9,7 +9,7 @@ class PlanOrientationShots:
         self, *, chosen, frames, embeddings, pairs, used_combos, cache, target_length: float, min_shot: float,
         max_shot: float, max_distance: int, different_dates: bool, refine: bool, min_similarity: float,
         same_name: bool, max_videos: int, shot_durations, strategy: str, orientation: str | None,
-        min_visual_score: float = 0.55,
+        min_visual_score: float = 0.55, pair_uses=None,
     ):
         finder = FindOrientationVideos()
         groups = finder.call(videos=chosen, orientation=orientation)
@@ -25,6 +25,7 @@ class PlanOrientationShots:
                     max_shot=max_shot, max_distance=max_distance, different_dates=different_dates,
                     refine=refine, min_similarity=min_similarity, same_name=same_name, max_videos=max_videos,
                     shot_durations=shot_durations, strategy=strategy, min_visual_score=min_visual_score,
+                    pair_uses=pair_uses,
                 )
             except (RuntimeError, ValueError) as error:
                 last_error = error
@@ -42,7 +43,7 @@ class PlanOrientationShots:
     def _group_shots(
         self, *, videos, frames, embeddings, pairs, used_combos, cache, target_length, min_shot, max_shot,
         max_distance, different_dates, refine, min_similarity, same_name, max_videos, shot_durations, strategy,
-        min_visual_score,
+        min_visual_score, pair_uses,
     ):
         ids = set()
         paths = set()
@@ -64,7 +65,7 @@ class PlanOrientationShots:
             target_length=target_length, min_shot=min_shot, max_shot=max_shot, max_distance=max_distance,
             different_dates=different_dates, refine=refine, min_similarity=min_similarity, same_name=same_name,
             max_videos=max_videos, used_combos=used_combos, cache=cache, refined_cuts=cache.load_all(),
-            pairs=group_pairs, strategy=strategy, min_visual_score=min_visual_score,
+            pairs=group_pairs, strategy=strategy, min_visual_score=min_visual_score, pair_uses=pair_uses,
         )
         return chosen_strategy.call()
 
