@@ -32,8 +32,15 @@ class FindMatchedPairs:
             left_time = nearest[nearest_index]
             right_time = nearest[nearest_index + 1]
             nearest_index = nearest_index + 2
-            pairs.append(FramePair.ordered(
+            pairs.append(self._pair(
                 path_a=shot.video_path, time_a=left_time,
                 path_b=following.video_path, time_b=right_time,
             ))
         return tuple(pairs)
+
+    def _pair(self, *, path_a: str, time_a: float, path_b: str, time_b: float) -> FramePair:
+        left = (path_a, time_a)
+        right = (path_b, time_b)
+        if left <= right:
+            return FramePair(path_a=path_a, time_a=time_a, path_b=path_b, time_b=time_b)
+        return FramePair(path_a=path_b, time_a=time_b, path_b=path_a, time_b=time_a)

@@ -16,5 +16,5 @@ class BuildEmbeddingIndex:
                 times.append(float(time))
                 blobs.append(blob)
             matrix = decoder.decode(blobs=tuple(blobs))
-            index[video_id] = (np.asarray(times, dtype=np.float32), matrix)
+            index[video_id] = (np.asarray(times, dtype=np.float64), matrix)
         return index

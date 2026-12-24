@@ -16,11 +16,11 @@ def _video(*, video_id: int, name: str, duration: float) -> CachedVideo:
     return CachedVideo(id=video_id, path=f"/videos/{name}", file_size=10, mtime_ns=1, fps=10.0, duration=duration, sample_fps=2.0)
 
 
-def _frames(*video_ids: int):
+def _frames(*video_ids: int, stamp: float = 2.0):
     frames = []
     for video_id in video_ids:
         frames.append(StoredFrame(video_id=video_id, time=0.0, fingerprint="0000000000000000"))
-        frames.append(StoredFrame(video_id=video_id, time=2.0, fingerprint="0000000000000000"))
+        frames.append(StoredFrame(video_id=video_id, time=stamp, fingerprint="0000000000000000"))
     grouper = GroupStoredFrames()
     return grouper.call(frames=tuple(frames))
 
@@ -30,10 +30,10 @@ def _shot(*, index: int, path: str, start: float, stop: float, to_seconds: float
     return MashupShot(index=index, video_path=path, in_seconds=start, out_seconds=stop, duration_seconds=stop - start, transition_out=transition)
 
 
-def _index(*video_ids: int) -> dict:
+def _index(*video_ids: int, stamp: float = 2.0) -> dict:
     embeddings = {}
     for video_id in video_ids:
-        embeddings[video_id] = ((0.0, BLOB), (2.0, BLOB))
+        embeddings[video_id] = ((0.0, BLOB), (stamp, BLOB))
     builder = BuildEmbeddingIndex()
     return builder.call(embeddings=embeddings)
 
@@ -88,13 +88,7 @@ def test_the_less_used_frame_pair_wins_when_both_partners_are_allowed() -> None:
     beach = _video(video_id=1, name="beach.mp4", duration=4.0)
     sunset = _video(video_id=2, name="sunset.mp4", duration=4.0)
     hike = _video(video_id=3, name="hike.mp4", duration=4.0)
-    shots = (
-        _shot(index=1, path=beach.path, start=0.0, stop=2.0, to_seconds=0.0),
-        _shot(index=2, path=sunset.path, start=0.0, stop=2.0, to_seconds=0.0),
-        _shot(index=3, path=hike.path, start=0.0, stop=2.0, to_seconds=2.0),
-        _shot(index=4, path=beach.path, start=2.0, stop=4.0, to_seconds=0.0),
-        _shot(index=5, path=sunset.path, start=0.0, stop=2.0, to_seconds=0.0),
-    )
+    shots = (_shot(index=1, path=beach.path, start=0.0, stop=2.0, to_seconds=0.0), _shot(index=2, path=sunset.path, start=0.0, stop=2.0, to_seconds=0.0), _shot(index=3, path=hike.path, start=0.0, stop=2.0, to_seconds=2.0), _shot(index=4, path=beach.path, start=2.0, stop=4.0, to_seconds=0.0), _shot(index=5, path=sunset.path, start=0.0, stop=2.0, to_seconds=0.0))
     found = _embed(current=beach, out_time=2.0, videos=(sunset, hike), library=(beach, sunset, hike), shots=shots)
     assert found[0].path == hike.path
     assert found[1] == 2.0
@@ -117,10 +111,33 @@ def test_an_unused_frame_pair_goes_to_the_video_paired_less_often() -> None:
     beach = _video(video_id=1, name="beach.mp4", duration=4.0)
     sunset = _video(video_id=2, name="sunset.mp4", duration=4.0)
     hike = _video(video_id=3, name="hike.mp4", duration=4.0)
-    shots = (
-        _shot(index=1, path=hike.path, start=0.0, stop=2.0, to_seconds=0.0),
-        _shot(index=2, path=sunset.path, start=0.0, stop=2.0, to_seconds=0.0),
-    )
+    shots = (_shot(index=1, path=hike.path, start=0.0, stop=2.0, to_seconds=0.0), _shot(index=2, path=sunset.path, start=0.0, stop=2.0, to_seconds=0.0))
     found = _embed(current=beach, out_time=2.0, videos=(sunset, hike), library=(beach, sunset, hike), shots=shots)
     assert found[0].path == hike.path
     assert found[1] == 2.0
+
+
+def _odd_found(*, shots):
+    beach = _video(video_id=1, name="beach.mp4", duration=6.0)
+    sunset = _video(video_id=2, name="sunset.mp4", duration=6.0)
+    finder = FindSongEmbeddingCut()
+    return finder.call(
+        current=beach, out_time=2.002, videos=(sunset,), library=(beach, sunset),
+        index=_index(1, 2, stamp=2.002), grouped=_frames(1, 2, stamp=2.002),
+        min_similarity=0.65, needed=2.0, shots=shots,
+    )
+
+
+def test_embedding_search_matches_a_frame_time_that_float32_would_change() -> None:
+    found = _odd_found(shots=())
+    assert found is not None
+    assert found[1] == 0.0
+
+
+def test_a_source_frame_at_2_002_returns_to_its_partner() -> None:
+    beach = _video(video_id=1, name="beach.mp4", duration=6.0)
+    sunset = _video(video_id=2, name="sunset.mp4", duration=6.0)
+    shots = (_shot(index=1, path=beach.path, start=0.0, stop=2.002, to_seconds=0.0), _shot(index=2, path=sunset.path, start=0.0, stop=2.002, to_seconds=0.0))
+    found = _odd_found(shots=shots)
+    assert found is not None
+    assert found[1] == 0.0
