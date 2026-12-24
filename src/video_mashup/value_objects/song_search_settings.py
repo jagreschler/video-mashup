@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from dataclasses import field
 
 
 @dataclass(frozen=True)
@@ -13,4 +14,4 @@ class SongSearchSettings:
     same_name: bool
     min_similarity: float
     refined_cuts: dict | None
-    pair_uses: dict | None = None
+    pair_uses: dict = field(default_factory=dict)

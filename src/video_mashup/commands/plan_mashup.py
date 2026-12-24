@@ -47,7 +47,7 @@ class PlanMashup:
         used_combos = history.used_combos()
         cache = RefinedCutCache(path=db_path)
         refined_cuts = cache.load_all()
-        pair_uses = None
+        pair_uses = {}
         if shot_durations is not None:
             counter = PairUseCounts(path=db_path)
             pair_uses = counter.load()

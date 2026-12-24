@@ -28,10 +28,13 @@ class BuildSongShots:
             embeddings = {}
         indexer = BuildEmbeddingIndex()
         index = indexer.call(embeddings=embeddings)
+        saved_counts = pair_uses
+        if saved_counts is None:
+            saved_counts = {}
         settings = SongSearchSettings(
             videos=videos, grouped=grouped, durations=durations, max_distance=max_distance, max_videos=max_videos,
             embedding_index=index, different_dates=different_dates, same_name=same_name,
-            min_similarity=min_similarity, refined_cuts=refined_cuts, pair_uses=pair_uses,
+            min_similarity=min_similarity, refined_cuts=refined_cuts, pair_uses=saved_counts,
         )
         best, fallback = None, None
         openings = self._openings(videos=videos, first=durations[0])

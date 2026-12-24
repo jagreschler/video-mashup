@@ -1,4 +1,7 @@
 from dataclasses import dataclass
+from dataclasses import field
+
+from video_mashup.value_objects.frame_pair import FramePair
 
 
 @dataclass(frozen=True)
@@ -9,6 +12,7 @@ class SongShotUses:
     video_cuts: dict
     earlier_by_path: dict
     times_by_path: dict
+    pair_uses: dict = field(default_factory=dict)
 
     def partner(self, *, path: str, frame_time: float, other_path: str):
         return self.partners.get((path, frame_time, other_path))
@@ -32,7 +36,12 @@ class SongShotUses:
         return True
 
     def uses_of(self, *, path_a: str, time_a: float, path_b: str, time_b: float) -> int:
-        return self.uses.get((path_a, time_a, path_b, time_b), 0)
+        song_uses = self.uses.get((path_a, time_a, path_b, time_b), 0)
+        forward = FramePair(path_a=path_a, time_a=time_a, path_b=path_b, time_b=time_b)
+        backward = FramePair(path_a=path_b, time_a=time_b, path_b=path_a, time_b=time_a)
+        saved_forward = self.pair_uses.get(forward, 0)
+        saved_backward = self.pair_uses.get(backward, 0)
+        return song_uses + saved_forward + saved_backward
 
     def cuts_between(self, *, path_a: str, path_b: str) -> int:
         return self.video_cuts.get((path_a, path_b), 0)

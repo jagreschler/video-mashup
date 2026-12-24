@@ -1,4 +1,3 @@
-from video_mashup.queries.find_matched_pairs import FindMatchedPairs
 from video_mashup.queries.find_song_shot_uses import FindSongShotUses
 from video_mashup.queries.hamming_distance import HammingDistance
 
@@ -36,9 +35,8 @@ class FindSongHashCut:
                 distance = hasher.call(left=source.fingerprint, right=frame.fingerprint)
                 if distance > max_distance:
                     continue
-                pair_count = self._pair_count(
-                    uses=uses, settings=settings, path_a=current.path, time_a=source_time,
-                    path_b=video.path, time_b=landing,
+                pair_count = uses.uses_of(
+                    path_a=current.path, time_a=source_time, path_b=video.path, time_b=landing,
                 )
                 overlap = uses.overlaps(earlier=earlier, landing=landing, needed=needed)
                 candidate = (pair_count, video_count, overlap, distance, video.path, landing, video)
@@ -47,18 +45,6 @@ class FindSongHashCut:
         if best is None:
             return None
         return best[6], best[5], best[3]
-
-    def _pair_count(self, *, uses, settings, path_a, time_a, path_b, time_b) -> int:
-        song_uses = uses.uses_of(path_a=path_a, time_a=time_a, path_b=path_b, time_b=time_b)
-        pair_uses = settings.pair_uses
-        if pair_uses is None:
-            return song_uses
-        finder = FindMatchedPairs()
-        pair = finder._pair(path_a=path_a, time_a=time_a, path_b=path_b, time_b=time_b)
-        saved = pair_uses.get(pair)
-        if saved is None:
-            return song_uses
-        return saved + song_uses
 
     def _frame_at(self, *, frames, time: float):
         for frame in frames:
