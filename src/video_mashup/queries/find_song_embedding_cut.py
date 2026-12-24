@@ -1,39 +1,38 @@
 import numpy as np
 
+from video_mashup.queries.find_song_shot_uses import FindSongShotUses
+
 
 class FindSongEmbeddingCut:
     def call(
-        self, *, current, out_time: float, videos, index, min_similarity: float, needed: float, cursors, near: bool,
+        self, *, current, out_time: float, videos, index, min_similarity: float, needed: float, shots,
     ):
         source = self._source_vector(index=index, video_id=current.id, time=out_time)
         if source is None:
             return None
         best = None
+        uses = FindSongShotUses()
         for video in videos:
             entry = index.get(video.id)
             if entry is None:
                 continue
             times, matrix = entry
-            floor = 0.0
-            if cursors is not None:
-                floor = cursors.get(video.path, 0.0)
-            mask = times + 0.0005 >= floor
-            mask = mask & (video.duration - times + 0.0005 >= needed)
-            if near is True:
-                mask = mask & (times <= floor + 20.0 + 0.0005)
+            mask = video.duration - times + 0.0005 >= needed
             if bool(mask.any()) is False:
                 continue
             scores = matrix[mask] @ source
             kept = times[mask]
+            pair_count, earlier = uses.call(shots=shots, current_path=current.path, video_path=video.path)
             for offset, score in enumerate(scores):
                 if float(score) < min_similarity:
                     continue
-                candidate = (-float(score), video.path, float(kept[offset]), video)
-                if best is None or candidate[:3] < best[:3]:
+                overlap = uses.overlaps(earlier=earlier, landing=float(kept[offset]), needed=needed)
+                candidate = (pair_count, overlap, -float(score), video.path, float(kept[offset]), video)
+                if best is None or candidate[:5] < best[:5]:
                     best = candidate
         if best is None:
             return None
-        return best[3], best[2], 0
+        return best[5], best[4], 0
 
     def embedded(self, *, video, index) -> bool:
         entry = index.get(video.id)

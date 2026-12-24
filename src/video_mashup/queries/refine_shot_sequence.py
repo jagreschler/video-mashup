@@ -10,6 +10,7 @@ class RefineShotSequence:
     def call(
         self, *, shots: tuple[MashupShot, ...], videos: tuple[CachedVideo, ...], min_shot: float,
         max_shot: float, target_length: float, cache: RefinedCutCache | None = None,
+        keep_forward: bool = True,
     ) -> tuple[MashupShot, ...]:
         by_path = {video.path: video for video in videos}
         updated = list(shots)
@@ -24,7 +25,9 @@ class RefineShotSequence:
             if video_a is None or video_b is None:
                 continue
             remaining = self._remaining(shots=tuple(updated), index=index, target_length=target_length)
-            min_in = self._floor(shots=tuple(updated), index=index + 1, path=following.video_path)
+            min_in = 0.0
+            if keep_forward is True:
+                min_in = self._floor(shots=tuple(updated), index=index + 1, path=following.video_path)
             refined = self._refined(
                 shot=shot, following=following, transition_out=transition.from_seconds, transition_in=transition.to_seconds,
                 video_a=video_a, video_b=video_b, min_shot=min_shot, max_shot=max_shot, remaining=remaining, cache=cache,

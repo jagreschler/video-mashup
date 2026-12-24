@@ -63,16 +63,17 @@ class BuildSongShots:
         return tuple(chosen)
 
     def _walk(self, *, opening, settings):
-        shots, current, current_in, used, cursors = [], opening, 0.0, {opening.path}, {}
+        shots, current, current_in, used = [], opening, 0.0, {opening.path}
         for step, duration in enumerate(settings.durations):
             if current.duration - current_in + 0.0005 < duration:
                 return None
             if step == len(settings.durations) - 1:
                 shots.append(self._shot(index=step + 1, video=current, in_seconds=current_in, duration=duration, transition=None))
                 break
+            planned = tuple(shots)
             choice = self._choice(
                 current=current, out_time=current_in + duration, settings=settings, used=used,
-                needed=settings.durations[step + 1], cursors=cursors,
+                needed=settings.durations[step + 1], shots=planned,
             )
             if choice is None:
                 return None
@@ -82,43 +83,34 @@ class BuildSongShots:
                 refined_cuts=settings.refined_cuts, path_a=current.path, path_b=video_b.path,
                 time_a=current_in + duration, time_b=to_seconds,
             )
-            floor = cursors.get(video_b.path, 0.0)
-            if cached is not None and cached + 0.0005 >= floor and video_b.duration - cached + 0.0005 >= settings.durations[step + 1]:
+            if cached is not None and video_b.duration - cached + 0.0005 >= settings.durations[step + 1]:
                 to_seconds = cached
-            if to_seconds + 0.0005 < floor:
-                return None
             transition = ShotTransition(type="match", distance=choice.distance, from_seconds=current_in + duration, to_seconds=to_seconds)
             shots.append(self._shot(index=step + 1, video=current, in_seconds=current_in, duration=duration, transition=transition))
-            cursors[current.path] = shots[-1].out_seconds
             used.add(video_b.path)
             current, current_in = video_b, to_seconds
         return tuple(shots)
 
-    def _choice(self, *, current, out_time, settings, used, needed, cursors):
+    def _choice(self, *, current, out_time, settings, used, needed, shots):
         live = FindSongLiveChoice()
         choice = live.call(
-            current=current, out_time=out_time, settings=settings, used=used, cursors=cursors, needed=needed,
+            current=current, out_time=out_time, settings=settings, used=used, needed=needed, shots=shots,
         )
         if choice is not None:
             return choice
         fresh = FindSongFreshChoice()
         return fresh.call(
-            current=current, out_time=out_time, settings=settings, used=used, cursors=cursors, needed=needed,
+            current=current, out_time=out_time, settings=settings, used=used, needed=needed, shots=shots,
         )
 
     def _refine(self, *, shots, videos, durations, cache):
-        shortest = durations[0]
-        longest = durations[0]
-        total = 0.0
-        for duration in durations:
-            total = total + duration
-            if duration < shortest:
-                shortest = duration
-            if duration > longest:
-                longest = duration
+        shortest = min(durations)
+        longest = max(durations)
+        total = sum(durations)
         refiner = RefineShotSequence()
         return refiner.call(
             shots=shots, videos=videos, min_shot=shortest, max_shot=longest, target_length=total, cache=cache,
+            keep_forward=False,
         )
 
     def _cached(self, *, refined_cuts, path_a: str, path_b: str, time_a: float, time_b: float):
