@@ -17,8 +17,12 @@ class WriteProjectFile:
 
     def _payload(self, *, plan: MashupPlan) -> dict:
         shots = []
-        for shot in plan.shots:
-            shots.append(self._shot(shot=shot))
+        recap_start = len(plan.shots) - plan.recap_shot_count
+        for index, shot in enumerate(plan.shots):
+            written = self._shot(shot=shot)
+            if plan.recap_shot_count > 0 and index >= recap_start:
+                written["recap"] = True
+            shots.append(written)
         payload = {
             "version": 1,
             "settings": {

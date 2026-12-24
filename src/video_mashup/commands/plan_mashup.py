@@ -5,6 +5,7 @@ from video_mashup.commands.backfill_video_dimensions import BackfillVideoDimensi
 from video_mashup.commands.ensure_match_cuts import EnsureMatchCuts
 from video_mashup.commands.plan_orientation_shots import PlanOrientationShots
 from video_mashup.commands.write_project_file import WriteProjectFile
+from video_mashup.queries.build_song_recap_shots import BuildSongRecapShots
 from video_mashup.queries.find_plan_videos import FindPlanVideos
 from video_mashup.queries.find_saved_match_cuts import FindSavedMatchCuts
 from video_mashup.repositories.fingerprint_store import FingerprintStore
@@ -22,6 +23,7 @@ class PlanMashup:
         name: str | None = None, same_name: bool = False, max_videos: int = 8, pairs=None, save: bool = True,
         song_name: str | None = None, shot_durations: tuple[float, ...] | None = None, strategy: str = "smooth",
         orientation: str | None = None, min_visual_score: float = 0.55, fill_matches: bool = True,
+        recap_length: float | None = None,
     ) -> MashupPlan:
         backfill = BackfillVideoDimensions()
         backfill.call(db_path=db_path)
@@ -69,13 +71,19 @@ class PlanMashup:
             target_length = 0.0
             for duration in shot_durations:
                 target_length = target_length + duration
+        recap_shot_count = 0
+        if recap_length is not None and shot_durations is not None:
+            recap_builder = BuildSongRecapShots()
+            recap_shots = recap_builder.call(shots=shots, recap_length=recap_length)
+            recap_shot_count = len(recap_shots)
+            shots = shots + recap_shots
         total = 0.0
         for shot in shots:
             total = total + shot.duration_seconds
         plan = MashupPlan(
             target_length_seconds=target_length, min_shot_seconds=min_shot, max_shot_seconds=max_shot,
             max_distance=max_distance, total_duration_seconds=round(total, 3), shots=shots,
-            output_path=output_path, song_name=song_name,
+            output_path=output_path, song_name=song_name, recap_shot_count=recap_shot_count,
         )
         if save is False:
             return plan

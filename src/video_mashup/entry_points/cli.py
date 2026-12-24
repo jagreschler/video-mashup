@@ -52,7 +52,7 @@ def main(argv: list[str] | None = None) -> None:
             pairs_dir=arguments.pairs_dir, top_pairs=arguments.top_pairs,
             max_videos=arguments.max_videos, count=arguments.count, output_dir=arguments.output_dir,
             song=arguments.song, strategy=arguments.strategy, orientation=arguments.orientation,
-            min_visual_score=arguments.min_visual_score,
+            min_visual_score=arguments.min_visual_score, recap_length=arguments.recap_length,
         )
         return
     if arguments.command == "preview":

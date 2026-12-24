@@ -29,7 +29,10 @@ class ExportTimeline:
         probe = ProbeVideoMetadata()
         metadata = probe.call(shots=shots, sequence_fps=fps)
         renderer = RenderFcpXml()
-        xml = renderer.call(shots=shots, metadata=metadata, fps=fps, name=name, audio_path=chosen_audio)
+        audio_frames = self._audio_frames(shots=shots, fps=fps)
+        xml = renderer.call(
+            shots=shots, metadata=metadata, fps=fps, name=name, audio_path=chosen_audio, audio_frames=audio_frames,
+        )
         writer = WriteTimelineXml()
         writer.call(path=output_path, xml=xml)
         if db_path is not None:
@@ -84,3 +87,17 @@ class ExportTimeline:
                 out_frame = in_frame + 1
             cursor = cursor + (out_frame - in_frame)
         return cursor
+
+    def _audio_frames(self, *, shots: tuple[ProjectShot, ...], fps: int) -> int:
+        has_recap = False
+        for shot in shots:
+            if shot.recap is True:
+                has_recap = True
+        if has_recap is False:
+            return self._frames(shots=shots, fps=fps)
+        song_shots = []
+        for shot in shots:
+            if shot.recap is True:
+                break
+            song_shots.append(shot)
+        return self._frames(shots=tuple(song_shots), fps=fps)

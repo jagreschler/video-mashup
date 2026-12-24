@@ -19,8 +19,14 @@ def plan_subcommand(
     refine: bool, group: str | None, name: str | None = None, same_name: bool = False,
     pairs_dir: str | None = None, top_pairs: int = 20, max_videos: int = 8, count: int = 1,
     output_dir: str | None = None, song: str | None = None, strategy: str = "smooth",
-    orientation: str | None = None, min_visual_score: float = 0.55,
+    orientation: str | None = None, min_visual_score: float = 0.55, recap_length: float | None = None,
 ) -> None:
+    if recap_length is not None and song is None:
+        print("--recap-length needs --song", file=sys.stderr)
+        raise SystemExit(1)
+    if recap_length is not None and recap_length <= 0:
+        print("--recap-length must be greater than 0", file=sys.stderr)
+        raise SystemExit(1)
     if count < 1:
         print("--count must be at least 1", file=sys.stderr)
         raise SystemExit(1)
@@ -91,7 +97,7 @@ def plan_subcommand(
                 different_dates=different_dates, refine=refine, min_similarity=min_similarity,
                 group=chosen_group, name=chosen_name, same_name=same_name, max_videos=max_videos, song=song,
                 on_progress=on_progress, strategy=strategy, orientation=orientation,
-                min_visual_score=min_visual_score,
+                min_visual_score=min_visual_score, recap_length=recap_length,
             )
         except (RuntimeError, OSError, ValueError) as error:
             print(str(error), file=sys.stderr)
@@ -112,6 +118,7 @@ def plan_subcommand(
             refine=refine, min_similarity=min_similarity, group=chosen_group, name=chosen_name,
             same_name=same_name, max_videos=max_videos, song_name=song_name, shot_durations=shot_durations,
             strategy=strategy, orientation=orientation, min_visual_score=min_visual_score,
+            recap_length=recap_length,
         )
     except (RuntimeError, OSError, ValueError) as error:
         print(str(error), file=sys.stderr)

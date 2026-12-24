@@ -7,3 +7,4 @@ class ProjectShot:
     in_seconds: float
     out_seconds: float
     duration_seconds: float
+    recap: bool = False

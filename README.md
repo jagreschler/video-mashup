@@ -45,6 +45,7 @@ Export matches a song to a scanned file by shared title words, ignoring dates, t
 `--count` writes that many unique mash-ups and prints each saved mash-up as soon as it is written.
 `--output-dir` chooses the folder for those mash-ups. When `--count` is greater than 1 and `--output-dir` is omitted, the folder is `mashups`.
 `--song NAME` snaps shot durations to a saved song's cut timestamps. `--song random` picks one saved song. Song planning decodes embeddings once, prefers a match within 20 seconds of each video's cursor, and pulls in a fresh video when the current set runs out of forward footage. A `--song` batch skips the unused embedding pair scan.
+`--recap-length SECONDS` adds a short recap after a song mash-up, using footage already shown during the song.
 `--strategy smooth|variety` chooses how `plan` picks shots. The default is `smooth`.
 
 `video-mashup preview PATH` writes a self-contained HTML gallery of planned mash-ups so you can pick which `.xml` to open in Filmora.
@@ -54,7 +55,7 @@ Durations in the gallery are shown to one decimal place.
 `--no-open` writes the HTML gallery without opening it in the default browser.
 
 `video-mashup export [PROJECT]` reads a mash-up JSON project and writes a Final Cut Pro 7 XML timeline. The default project is `mashup.json`. `--db` chooses the SQLite file whose mash-up history receives the XML path.
-If the project JSON has `song_name`, export adds that song's audio track from SQLite.
+If the project JSON has `song_name`, export adds that song's audio track from SQLite. When the project has a recap, the song audio ends where the song ends.
 When the song has no saved audio path, export uses a matching file from `scan-audio`.
 `--audio PATH` uses that audio file for the song track, even when the project has no `song_name`.
 
