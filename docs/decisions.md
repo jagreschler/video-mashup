@@ -384,6 +384,14 @@ Song planning already builds one `SongSearchSettings` object. The cut search, sa
 
 This snapshot is version `0.47.0`.
 
+## 2026-12-24 — Song plans prefer the least used saved frame pairs
+
+A song plan reads the saved `pair_uses` counts once and passes them through planning. At each cut, the first rank is the saved uses of that frame pair plus the uses of that pair so far in this song. The rest of the order is unchanged: the two videos with the fewest cuts so far, then the landing that overlaps the fewest earlier shots, then the best match, then path and time. A frame pair is the same pair in either order, and the stored order stays the one `FindMatchedPairs` already uses when a mash-up is saved.
+
+Saved counts only rank a pair. They never block it, and they are never treated as saved partners. A frame may match a different frame than it did in an earlier mash-up. Any matching frames between two videos must have unique frame number pairs inside one mash-up only. With no saved counts, plans stay the same. Each plan in a batch sees the counts saved by the plans before it. Plans without a song, variety, the recap, `used_combos`, opening order, the `match_cuts` table, and the `matches` command are unchanged.
+
+This snapshot is version `0.48.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

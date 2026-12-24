@@ -20,7 +20,7 @@ class BuildSongShots:
         self, *, videos: tuple[CachedVideo, ...], frames: tuple[StoredFrame, ...], durations: tuple[float, ...],
         max_distance: int, max_videos: int = 8, used_combos: tuple[str, ...] = (), refine: bool = True,
         min_similarity: float = 0.65, embeddings=None, different_dates: bool = False, same_name: bool = False,
-        cache=None, refined_cuts=None,
+        cache=None, refined_cuts=None, pair_uses=None,
     ) -> tuple[MashupShot, ...]:
         grouper = GroupStoredFrames()
         grouped = grouper.call(frames=frames)
@@ -28,10 +28,13 @@ class BuildSongShots:
             embeddings = {}
         indexer = BuildEmbeddingIndex()
         index = indexer.call(embeddings=embeddings)
+        saved_counts = pair_uses
+        if saved_counts is None:
+            saved_counts = {}
         settings = SongSearchSettings(
             videos=videos, grouped=grouped, durations=durations, max_distance=max_distance, max_videos=max_videos,
             embedding_index=index, different_dates=different_dates, same_name=same_name,
-            min_similarity=min_similarity, refined_cuts=refined_cuts,
+            min_similarity=min_similarity, refined_cuts=refined_cuts, pair_uses=saved_counts,
         )
         best, fallback = None, None
         openings = self._openings(videos=videos, first=durations[0])

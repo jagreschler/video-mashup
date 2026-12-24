@@ -36,6 +36,7 @@ class FindSongShotUses:
         return SongShotUses(
             source_time=source_time, partners=partners, uses=uses, video_cuts=video_cuts,
             earlier_by_path=self._earlier(shots=shots), times_by_path=times_by_path,
+            pair_uses=settings.pair_uses,
         )
 
     def _times(self, *, shots, settings, current_path: str, extra_path: str | None):
