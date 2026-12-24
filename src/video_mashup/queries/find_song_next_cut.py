@@ -1,6 +1,7 @@
 from video_mashup.queries.build_embedding_index import BuildEmbeddingIndex
 from video_mashup.queries.find_filename_tokens import FindFilenameTokens
 from video_mashup.queries.find_song_embedding_cut import FindSongEmbeddingCut
+from video_mashup.queries.find_song_saved_videos import FindSongSavedVideos
 from video_mashup.queries.find_video_date import FindVideoDate
 from video_mashup.queries.hamming_distance import HammingDistance
 from video_mashup.value_objects.cached_video import CachedVideo
@@ -11,6 +12,7 @@ class FindSongNextCut:
         self, *, current: CachedVideo, out_time: float, videos: tuple[CachedVideo, ...], grouped, embeddings,
         max_distance: int, min_similarity: float, different_dates: bool, same_name: bool, used: set[str],
         max_videos: int, needed: float, cursors: dict[str, float] | None = None, index=None,
+        pairs=None, previous_path: str | None = None,
     ):
         if index is None:
             builder = BuildEmbeddingIndex()
@@ -21,6 +23,17 @@ class FindSongNextCut:
             used=used, max_videos=max_videos,
         )
         finder = FindSongEmbeddingCut()
+        saved = FindSongSavedVideos()
+        ranked = saved.call(
+            current=current, videos=allowed, pairs=pairs, cursors=cursors, needed=needed, previous_path=previous_path,
+        )
+        for video in ranked:
+            found = self._one_video(
+                finder=finder, current=current, out_time=out_time, video=video, index=index, grouped=grouped,
+                max_distance=max_distance, min_similarity=min_similarity, needed=needed, cursors=cursors,
+            )
+            if found is not None:
+                return found
         if finder.embedded(video=current, index=index) is True:
             found = self._embedding_choice(
                 finder=finder, current=current, out_time=out_time, videos=allowed, index=index,
@@ -30,6 +43,20 @@ class FindSongNextCut:
                 return found
         return self._hash_choice(
             current=current, out_time=out_time, videos=allowed, grouped=grouped, max_distance=max_distance,
+            needed=needed, cursors=cursors,
+        )
+
+    def _one_video(self, *, finder, current, out_time, video, index, grouped, max_distance, min_similarity, needed, cursors):
+        only = (video,)
+        if finder.embedded(video=current, index=index) is True:
+            found = self._embedding_choice(
+                finder=finder, current=current, out_time=out_time, videos=only, index=index,
+                min_similarity=min_similarity, needed=needed, cursors=cursors,
+            )
+            if found is not None:
+                return found
+        return self._hash_choice(
+            current=current, out_time=out_time, videos=only, grouped=grouped, max_distance=max_distance,
             needed=needed, cursors=cursors,
         )
 

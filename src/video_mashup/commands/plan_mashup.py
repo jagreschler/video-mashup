@@ -47,7 +47,7 @@ class PlanMashup:
         cache = RefinedCutCache(path=db_path)
         refined_cuts = cache.load_all()
         if pairs is None:
-            if fill_matches is True and strategy != "variety" and shot_durations is None:
+            if fill_matches is True and strategy != "variety":
                 ensure = EnsureMatchCuts()
                 ensure.call(
                     db_path=db_path, min_similarity=min_similarity, max_distance=max_distance,

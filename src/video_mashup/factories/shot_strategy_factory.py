@@ -23,7 +23,7 @@ class ShotStrategyFactory:
                 videos=videos, frames=frames, durations=shot_durations, max_distance=max_distance,
                 max_videos=max_videos, used_combos=used_combos, refine=refine, min_similarity=min_similarity,
                 embeddings=embeddings, different_dates=different_dates, same_name=same_name, cache=cache,
-                refined_cuts=refined_cuts,
+                refined_cuts=refined_cuts, pairs=pairs,
             )
         embedded = []
         embedded_map = {}

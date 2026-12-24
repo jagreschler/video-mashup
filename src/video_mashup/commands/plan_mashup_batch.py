@@ -24,7 +24,7 @@ class PlanMashupBatch:
         folder = Path(output_dir).expanduser()
         folder.mkdir(parents=True, exist_ok=True)
         pairs = None
-        if song is None and strategy != "variety":
+        if strategy != "variety":
             backfill = BackfillVideoDimensions()
             backfill.call(db_path=db_path)
             ensure = EnsureMatchCuts()
@@ -59,7 +59,7 @@ class PlanMashupBatch:
                 refine=refine, min_similarity=min_similarity, group=group, name=name, same_name=same_name,
                 max_videos=max_videos, pairs=pairs, save=False, song_name=song_name, shot_durations=shot_durations,
                 strategy=strategy, orientation=orientation, min_visual_score=min_visual_score,
-                recap_length=recap_length,
+                fill_matches=False, recap_length=recap_length,
             )
             paths = []
             for shot in plan.shots:

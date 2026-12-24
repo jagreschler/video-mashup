@@ -346,6 +346,12 @@ This snapshot is version `0.40.0`.
 
 This snapshot is version `0.41.0`.
 
+## 2026-12-23 — Song plans choose the next video from saved matches
+
+The song still decides where the cuts are. At each cut, `plan --song` now ranks the next video from the saved `match_cuts` table, best saved match first, after the video that is playing. A saved cut can store that playing video on either side. The match counts only while the candidate footage is still at or after that video's cursor and enough footage remains for the next song shot. Inside the chosen video, the existing frame comparison picks the start time from footage the rules allow. If that video has no start that passes the similarity limits, the planner tries the next ranked video. If no saved match works, it falls back to the previous search across every allowed video, so a plan that worked before still works. When another saved match is usable, the planner prefers a video other than the one shown just before the current video, so the mash-up does not bounce between the same two clips. If the match table is missing or out of date, `plan` fills it through `EnsureMatchCuts` and prints the same pair progress. A song batch fills the table once before the first mash-up and loads the saved matches once. Shot lengths still match the song cuts, each video still moves only forward, and song footage is still used once. Variety plans and plans without a song are unchanged. Videos without embeddings still use the hash comparison. The same inputs give the same plan.
+
+This snapshot is version `0.42.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

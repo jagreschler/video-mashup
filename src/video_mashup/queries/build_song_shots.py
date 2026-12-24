@@ -15,7 +15,7 @@ class BuildSongShots:
         self, *, videos: tuple[CachedVideo, ...], frames: tuple[StoredFrame, ...], durations: tuple[float, ...],
         max_distance: int, max_videos: int = 8, used_combos: tuple[str, ...] = (), refine: bool = True,
         min_similarity: float = 0.65, embeddings=None, different_dates: bool = False, same_name: bool = False,
-        cache=None, refined_cuts=None,
+        cache=None, refined_cuts=None, pairs=None,
     ) -> tuple[MashupShot, ...]:
         grouper = GroupStoredFrames()
         grouped = grouper.call(frames=frames)
@@ -30,7 +30,7 @@ class BuildSongShots:
             shots = self._walk(
                 opening=opening, videos=videos, grouped=grouped, durations=durations, max_distance=max_distance,
                 max_videos=max_videos, embeddings=embeddings, embedding_index=index, different_dates=different_dates, same_name=same_name,
-                min_similarity=min_similarity, refined_cuts=refined_cuts,
+                min_similarity=min_similarity, refined_cuts=refined_cuts, pairs=pairs,
             )
             if shots is None:
                 failed = failed + 1
@@ -60,9 +60,9 @@ class BuildSongShots:
 
     def _walk(
         self, *, opening, videos, grouped, durations, max_distance, max_videos, embeddings, embedding_index, different_dates,
-        same_name, min_similarity, refined_cuts,
+        same_name, min_similarity, refined_cuts, pairs,
     ):
-        shots, current, current_in, used, cursors = [], opening, 0.0, {opening.path}, {}
+        shots, current, current_in, used, cursors, previous_path = [], opening, 0.0, {opening.path}, {}, None
         finder = FindSongNextCut()
         for step, duration in enumerate(durations):
             if current.duration - current_in + 0.0005 < duration:
@@ -74,7 +74,7 @@ class BuildSongShots:
                 finder=finder, current=current, out_time=current_in + duration, videos=videos, grouped=grouped,
                 embeddings=embeddings, embedding_index=embedding_index, max_distance=max_distance, min_similarity=min_similarity,
                 different_dates=different_dates, same_name=same_name, used=used, max_videos=max_videos,
-                needed=durations[step + 1], cursors=cursors,
+                needed=durations[step + 1], cursors=cursors, pairs=pairs, previous_path=previous_path,
             )
             if nxt is None:
                 return None
@@ -92,29 +92,30 @@ class BuildSongShots:
             shots.append(self._shot(index=step + 1, video=current, in_seconds=current_in, duration=duration, transition=transition))
             cursors[current.path] = shots[-1].out_seconds
             used.add(video_b.path)
-            current, current_in = video_b, to_seconds
+            previous_path, current, current_in = current.path, video_b, to_seconds
         return tuple(shots)
 
     def _next(
         self, *, finder, current, out_time, videos, grouped, embeddings, embedding_index, max_distance, min_similarity,
-        different_dates, same_name, used, max_videos, needed, cursors,
+        different_dates, same_name, used, max_videos, needed, cursors, pairs, previous_path,
     ):
         nxt = finder.call(
             current=current, out_time=out_time, videos=videos, grouped=grouped, embeddings=embeddings,
             max_distance=max_distance, min_similarity=min_similarity, different_dates=different_dates,
             same_name=same_name, used=used, max_videos=max_videos, needed=needed, cursors=cursors, index=embedding_index,
+            pairs=pairs, previous_path=previous_path,
         )
         if nxt is None and len(used) >= max_videos:
             nxt = finder.call(
                 current=current, out_time=out_time, videos=videos, grouped=grouped, embeddings=embeddings,
                 max_distance=max_distance, min_similarity=min_similarity, different_dates=different_dates,
                 same_name=same_name, used=used, max_videos=len(videos), needed=needed, cursors=cursors, index=embedding_index,
+                pairs=pairs, previous_path=previous_path,
             )
         return nxt
 
     def _refine(self, *, shots, videos, durations, cache):
-        shortest = durations[0]
-        longest = durations[0]
+        shortest, longest = durations[0], durations[0]
         total = 0.0
         for duration in durations:
             total = total + duration
