@@ -2,6 +2,7 @@ import json
 from dataclasses import replace
 
 from video_mashup.queries.find_song_fresh_choice import FindSongFreshChoice
+from video_mashup.queries.find_song_high_choice import FindSongHighChoice
 from video_mashup.queries.find_song_live_choice import FindSongLiveChoice
 from video_mashup.queries.keep_song_saved_cut import KeepSongSavedCut
 from video_mashup.value_objects.cached_video import CachedVideo
@@ -107,6 +108,12 @@ class WalkSongOpenings:
         )
 
     def _search(self, *, current, out_time, settings, used, needed, shots):
+        high = FindSongHighChoice()
+        choice = high.call(
+            current=current, out_time=out_time, settings=settings, used=used, needed=needed, shots=shots,
+        )
+        if choice is not None:
+            return choice
         live = FindSongLiveChoice()
         choice = live.call(
             current=current, out_time=out_time, settings=settings, used=used, needed=needed, shots=shots,
