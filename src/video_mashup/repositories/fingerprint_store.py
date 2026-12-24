@@ -39,6 +39,7 @@ class FingerprintStore:
         self._ensure_column(table="videos", column="width", ddl="INTEGER")
         self._ensure_column(table="videos", column="height", ddl="INTEGER")
         self._ensure_column(table="frames", column="embedding", ddl="BLOB")
+        connection.execute("CREATE INDEX IF NOT EXISTS frames_by_video ON frames(video_id)")
         return self
 
     def __exit__(self, exc_type, exc, traceback) -> None:

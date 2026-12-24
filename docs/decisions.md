@@ -426,6 +426,12 @@ When `embed` meets a pending video whose file is an exact copy of a stored video
 
 This snapshot is version `0.53.0`.
 
+## 2026-12-24 — Frames are indexed by video
+
+The `frames` table now has an index named `frames_by_video` on `video_id`. SQLite used to read every frame row whenever the code asked for one video's frames. Opening the database creates the index when it is missing, including databases made before this change. A later open leaves the index and the stored videos, frames, fingerprints, and embeddings as they are. No stored values change.
+
+This snapshot is version `0.54.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.
