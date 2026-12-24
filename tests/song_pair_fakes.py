@@ -1,7 +1,7 @@
 import numpy as np
 
 from video_builders import write_video
-from video_mashup.low_seamless_score import LOW_SEAMLESS_SCORE_LIMIT
+from video_mashup.seamless_score_limits import LOW_SEAMLESS_SCORE_LIMIT
 from video_mashup.queries.build_embedding_index import BuildEmbeddingIndex
 from video_mashup.queries.build_song_shots import BuildSongShots
 from video_mashup.queries.group_stored_frames import GroupStoredFrames

@@ -408,6 +408,12 @@ Only when no opening finishes, the song is walked again. Each cut still takes a 
 
 This snapshot is version `0.50.0`.
 
+## 2026-12-24 — Song plans prefer a high seamless score
+
+A song cut now ranks embedding pairs by seamless score group before use counts. A high seamless score is `0.85` and up. A medium seamless score is `0.65` up to `0.85`. A low seamless score is under `0.65`. A high pair wins over a medium or low pair even when the high pair has more saved uses. A medium pair wins over a low pair. Inside one group the order stays the same: least-used frame pair, then the two videos cut together least, then least overlap, then best score. The limits are compared as float32, so a score at `0.85` or `0.65` stays in the higher group. Hash-only videos, plans without a song, unique frame number pairs, `--max-videos`, the second walk that allows a low seamless score, and fine-tuning are unchanged. `--min-similarity` still sets the lowest score the usual song search keeps.
+
+This snapshot is version `0.51.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

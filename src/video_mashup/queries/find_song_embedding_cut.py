@@ -1,5 +1,6 @@
 import numpy as np
 
+from video_mashup.queries.find_seamless_score_group import FindSeamlessScoreGroup
 from video_mashup.queries.find_song_played_time import FindSongPlayedTime
 from video_mashup.queries.find_song_shot_uses import FindSongShotUses
 
@@ -20,6 +21,7 @@ class FindSongEmbeddingCut:
         best = None
         min_similarity = settings.min_similarity
         player = FindSongPlayedTime()
+        grouper = FindSeamlessScoreGroup()
         for video in videos:
             entry = index.get(video.id)
             if entry is None:
@@ -53,12 +55,13 @@ class FindSongEmbeddingCut:
                     path_a=current.path, time_a=source_time, path_b=video.path, time_b=counted,
                 )
                 overlap = uses.overlaps(earlier=earlier, landing=landing, needed=needed)
-                candidate = (pair_count, video_count, overlap, -float(score), video.path, landing, video)
-                if best is None or candidate[:6] < best[:6]:
+                group = grouper.call(score=score)
+                candidate = (group, pair_count, video_count, overlap, -float(score), video.path, landing, video)
+                if best is None or candidate[:7] < best[:7]:
                     best = candidate
         if best is None:
             return None
-        return best[6], best[5], 0
+        return best[7], best[6], 0
 
     def embedded(self, *, video, settings) -> bool:
         index = settings.embedding_index

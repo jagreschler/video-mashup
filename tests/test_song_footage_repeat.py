@@ -60,7 +60,7 @@ def test_song_plan_does_not_bounce_between_the_same_two_videos() -> None:
     sunset = _video(video_id=2, name="sunset.mp4", duration=8.0)
     hike = _video(video_id=3, name="hike.mp4", duration=8.0)
     best = _blob([1.0, 0.0, 0.0, 0.0])
-    good = _blob([0.8, 0.6, 0.0, 0.0])
+    good = _blob([0.9, 0.435889894, 0.0, 0.0])
     embeddings = {
         1: ((0.0, best), (2.0, best), (4.0, best), (6.0, best)),
         2: ((0.0, best), (2.0, best), (4.0, best), (6.0, best)),

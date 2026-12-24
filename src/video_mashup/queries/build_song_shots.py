@@ -1,4 +1,4 @@
-from video_mashup.low_seamless_score import LOW_SEAMLESS_SCORE_LIMIT
+from video_mashup.seamless_score_limits import LOW_SEAMLESS_SCORE_LIMIT
 from video_mashup.queries.build_embedding_index import BuildEmbeddingIndex
 from video_mashup.queries.group_stored_frames import GroupStoredFrames
 from video_mashup.queries.keep_unique_frame_pairs import KeepUniqueFramePairs
