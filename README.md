@@ -46,7 +46,7 @@ Export matches a song to a scanned file by shared title words, ignoring dates, t
 `--output-dir` chooses the folder for those mash-ups. When `--count` is greater than 1 and `--output-dir` is omitted, the folder is `mashups`.
 `--song NAME` snaps shot durations to a saved song's cut timestamps. `--song random` picks one saved song. Song planning decodes embeddings once and keeps each video in order: a later shot starts at or after that video's previous out time. After refining, a moved start is kept only when clips of that video that were in order stay in order. When no video has a later cut, every video starts over and then moves forward again. Footage may repeat after that. The search prefers a high seamless score over a medium or low seamless score, then prefers the match that skips the least footage, then prefers the frame pair with the fewest saved uses plus uses so far in that song. When no video already in the mash-up has a high seamless score for the next cut, and a new video does, the song brings that new video in, even when `--max-videos` is already reached. A fresh video is also pulled in when the current set has no cut. A low seamless score that still moves forward is used before any video starts over. A `--song` batch skips the unused embedding pair scan.
 `--recap-length SECONDS` adds a recap of about one-second clips after a song mash-up, using footage already shown during the song.
-`--strategy smooth|variety` chooses how `plan` picks shots. The default is `smooth`.
+`--strategy smooth|variety` chooses how `plan` picks shots. The default is `smooth`. `variety` swaps between two videos, continuing each one where it left off, and brings in a new video when one runs out.
 
 `video-mashup preview PATH` writes a self-contained HTML gallery of planned mash-ups so you can pick which `.xml` to open in Filmora.
 `PATH` can be a folder of mash-up `.json` files or one mash-up `.json` file.
@@ -133,7 +133,7 @@ A rerun rebuilds the table and drops rows for videos that are gone or were scann
 
 `--orientation landscape|portrait` keeps `candidates` and `plan` to videos of that orientation.
 
-`--strategy smooth|variety` sets the `plan` shot strategy. `smooth` keeps match-cut planning. `variety` cycles forward through videos without comparing frames.
+`--strategy smooth|variety` sets the `plan` shot strategy. `smooth` keeps match-cut planning. `variety` swaps two videos at a time without comparing frames, and each video continues from where it left off.
 
 `--batch-size 32` sets how many frames `embed` sends to DINOv2 at once. The default is 32.
 
