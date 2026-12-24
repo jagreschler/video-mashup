@@ -10,7 +10,7 @@ from video_mashup.value_objects.mashup_shot import MashupShot
 from video_mashup.value_objects.song_search_settings import SongSearchSettings
 from video_mashup.value_objects.stored_frame import StoredFrame
 
-LOWEST_SEAMLESS_SCORE = -1.0
+LOWEST_SEAMLESS_SCORE = float("-inf")
 
 
 class BuildSongShots:
