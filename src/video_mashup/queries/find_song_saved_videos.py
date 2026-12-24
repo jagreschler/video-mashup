@@ -1,3 +1,4 @@
+from video_mashup.queries.build_song_pair_key import BuildSongPairKey
 from video_mashup.value_objects.cached_video import CachedVideo
 
 
@@ -34,10 +35,8 @@ class FindSongSavedVideos:
     def _count(self, *, pair_counts, path_a: str, path_b: str) -> int:
         if pair_counts is None:
             return 0
-        if path_a < path_b:
-            key = (path_a, path_b)
-        else:
-            key = (path_b, path_a)
+        builder = BuildSongPairKey()
+        key = builder.call(path_a=path_a, path_b=path_b)
         return pair_counts.get(key, 0)
 
     def _other(self, *, pair, current_path: str) -> str | None:

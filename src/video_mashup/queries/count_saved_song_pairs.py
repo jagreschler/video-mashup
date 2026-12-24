@@ -1,3 +1,4 @@
+from video_mashup.queries.build_song_pair_key import BuildSongPairKey
 from video_mashup.queries.read_project_file import ReadProjectFile
 from video_mashup.repositories.mashup_history import MashupHistory
 from video_mashup.value_objects.song_history_counts import SongHistoryCounts
@@ -26,7 +27,7 @@ class CountSavedSongPairs:
     def _shots(self, *, reader, path: str):
         try:
             return reader.call(path=path)
-        except RuntimeError:
+        except (RuntimeError, OSError, UnicodeDecodeError):
             return None
 
     def _count(self, *, shots, pair_counts, opening_counts) -> None:
@@ -41,11 +42,7 @@ class CountSavedSongPairs:
         opening_counts[opening] = opening_counts.get(opening, 0) + 1
         index = 0
         while index + 1 < len(song_shots):
-            key = self._pair_key(path_a=song_shots[index].video_path, path_b=song_shots[index + 1].video_path)
+            builder = BuildSongPairKey()
+            key = builder.call(path_a=song_shots[index].video_path, path_b=song_shots[index + 1].video_path)
             pair_counts[key] = pair_counts.get(key, 0) + 1
             index = index + 1
-
-    def _pair_key(self, *, path_a: str, path_b: str) -> tuple[str, str]:
-        if path_a < path_b:
-            return (path_a, path_b)
-        return (path_b, path_a)

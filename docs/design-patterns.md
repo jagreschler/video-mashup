@@ -88,6 +88,7 @@ A query answers a question and leaves the files alone.
 - `BuildSongDurations` turns a song's cuts and duration into shot lengths, merging a short trailing sliver. File: `src/video_mashup/queries/build_song_durations.py`.
 - `BuildEmbeddingIndex` decodes stored embedding blobs once into per-video float32 times and normalized matrices. File: `src/video_mashup/queries/build_embedding_index.py`.
 - `FindSongEmbeddingCut` scores pre-decoded embeddings and can limit the search to the 20-second window after a video's cursor. File: `src/video_mashup/queries/find_song_embedding_cut.py`.
+- `BuildSongPairKey` returns the two video paths of a matched pair in path order, so the pair counts the same in either direction. File: `src/video_mashup/queries/build_song_pair_key.py`.
 - `CountSavedSongPairs` reads each distinct saved project file and counts matched pairs and opening videos. A missing or unreadable file is skipped, and recap shots are left out. File: `src/video_mashup/queries/count_saved_song_pairs.py`.
 - `FindSongAllowedVideos` returns the videos a song cut may use, applying `--max-videos`, `--different-dates`, and `--same-name`. File: `src/video_mashup/queries/find_song_allowed_videos.py`.
 - `FindSongHashCut` finds the best forward hash match for one song cut, optionally inside the 20-second window after a video's cursor. File: `src/video_mashup/queries/find_song_hash_cut.py`.

@@ -131,13 +131,15 @@ def write_project(*, path: Path, shots: list[tuple[str, float, float]], recap_fr
     path.write_text(json.dumps(payload))
 
 
-def record_project(*, db_path: Path, project_path: Path) -> None:
+def record_project(*, db_path: Path, project_path: Path, paths: tuple[str, ...] | None = None) -> None:
     history = MashupHistory(path=str(db_path))
-    payload = json.loads(project_path.read_text())
-    paths = []
-    for shot in payload["shots"]:
-        paths.append(shot["video_path"])
-    key = history.combo_key(paths=tuple(paths))
+    if paths is None:
+        payload = json.loads(project_path.read_text())
+        found = []
+        for shot in payload["shots"]:
+            found.append(shot["video_path"])
+        paths = tuple(found)
+    key = history.combo_key(paths=paths)
     history.record(
         combo_key=key, video_paths=key, project_path=str(project_path.resolve()),
         created_at="2026-01-01T00:00:00+00:00",

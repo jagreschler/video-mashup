@@ -92,3 +92,12 @@ def test_a_missing_project_file_is_ignored(tmp_path: Path) -> None:
     missing.unlink()
     chosen = plan(db_path=db_path, output=tmp_path / "ignored.json")
     assert names(plan=chosen) == ["beach.mp4", "hike.mp4"]
+
+
+def test_a_project_file_with_bad_bytes_is_ignored(tmp_path: Path) -> None:
+    db_path = _scored_library(tmp_path, cuts=(2.0,), duration=4.0)
+    broken = tmp_path / "broken.json"
+    broken.write_bytes(b"\xff\xfe not a project")
+    record_project(db_path=db_path, project_path=broken, paths=("broken",))
+    chosen = plan(db_path=db_path, output=tmp_path / "bad-bytes.json")
+    assert names(plan=chosen) == ["beach.mp4", "hike.mp4"]

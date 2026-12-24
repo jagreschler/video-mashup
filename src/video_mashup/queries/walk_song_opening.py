@@ -1,3 +1,4 @@
+from video_mashup.queries.build_song_pair_key import BuildSongPairKey
 from video_mashup.queries.find_song_fresh_choices import FindSongFreshChoices
 from video_mashup.queries.find_song_live_choices import FindSongLiveChoices
 from video_mashup.queries.find_song_saved_choices import FindSongSavedChoices
@@ -105,17 +106,13 @@ class WalkSongOpening:
         used = list(state.used)
         if choice.video.path not in used:
             used.append(choice.video.path)
-        key = self._pair_key(path_a=state.current.path, path_b=choice.video.path)
+        builder = BuildSongPairKey()
+        key = builder.call(path_a=state.current.path, path_b=choice.video.path)
         pair_counts[key] = pair_counts.get(key, 0) + 1
         return SongWalkState(
             shots=state.shots + (shot,), used=tuple(used), cursors=tuple(cursors.items()), current=choice.video,
             current_in=to_seconds,
         )
-
-    def _pair_key(self, *, path_a: str, path_b: str) -> tuple[str, str]:
-        if path_a < path_b:
-            return (path_a, path_b)
-        return (path_b, path_a)
 
     def _cached(self, *, settings, path_a: str, path_b: str, time_a: float, time_b: float):
         refined_cuts = settings.refined_cuts

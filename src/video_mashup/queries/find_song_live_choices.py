@@ -1,3 +1,4 @@
+from video_mashup.queries.build_song_pair_key import BuildSongPairKey
 from video_mashup.queries.find_song_allowed_videos import FindSongAllowedVideos
 from video_mashup.queries.find_song_embedding_cut import FindSongEmbeddingCut
 from video_mashup.queries.find_song_hash_cut import FindSongHashCut
@@ -100,8 +101,6 @@ class FindSongLiveChoices:
     def _count(self, *, pair_counts, path_a: str, path_b: str) -> int:
         if pair_counts is None:
             return 0
-        if path_a < path_b:
-            key = (path_a, path_b)
-        else:
-            key = (path_b, path_a)
+        builder = BuildSongPairKey()
+        key = builder.call(path_a=path_a, path_b=path_b)
         return pair_counts.get(key, 0)
