@@ -71,11 +71,9 @@ class PlanMashup:
             target_length = 0.0
             for duration in shot_durations:
                 target_length = target_length + duration
-        recap_shot_count = 0
         if recap_length is not None and shot_durations is not None:
             recap_builder = BuildSongRecapShots()
             recap_shots = recap_builder.call(shots=shots, recap_length=recap_length)
-            recap_shot_count = len(recap_shots)
             shots = shots + recap_shots
         total = 0.0
         for shot in shots:
@@ -83,7 +81,7 @@ class PlanMashup:
         plan = MashupPlan(
             target_length_seconds=target_length, min_shot_seconds=min_shot, max_shot_seconds=max_shot,
             max_distance=max_distance, total_duration_seconds=round(total, 3), shots=shots,
-            output_path=output_path, song_name=song_name, recap_shot_count=recap_shot_count,
+            output_path=output_path, song_name=song_name,
         )
         if save is False:
             return plan

@@ -13,4 +13,3 @@ class MashupPlan:
     shots: tuple[MashupShot, ...]
     output_path: str
     song_name: str | None = None
-    recap_shot_count: int = 0

@@ -3,115 +3,134 @@ from video_mashup.value_objects.mashup_shot import MashupShot
 
 class BuildSongRecapShots:
     def call(self, *, shots: tuple[MashupShot, ...], recap_length: float) -> tuple[MashupShot, ...]:
-        if len(shots) == 0 or recap_length <= 0:
-            return ()
-        piece = 1.0
-        if recap_length < piece:
-            piece = recap_length
-        candidates = self._candidates(shots=shots, piece=piece)
-        chosen = self._spread(candidates=candidates, recap_length=recap_length, piece=piece)
-        return self._recap_shots(chosen=chosen, start_index=len(shots) + 1)
-
-    def _candidates(self, *, shots, piece: float):
-        candidates = []
-        for shot in shots:
-            cursor = shot.in_seconds
-            while cursor + 0.0005 < shot.out_seconds:
-                end = cursor + piece
-                if end > shot.out_seconds:
-                    end = shot.out_seconds
-                length = round(end - cursor, 3)
-                if length <= 0:
-                    break
-                start = round(cursor, 3)
-                candidates.append((len(candidates), shot.video_path, start, round(start + length, 3), length))
-                cursor = cursor + length
-        return candidates
-
-    def _spread(self, *, candidates, recap_length: float, piece: float):
         available = 0.0
-        for candidate in candidates:
-            available = available + candidate[4]
+        for shot in shots:
+            available = available + shot.duration_seconds
+        if len(shots) == 0 or recap_length <= 0 or available <= 0:
+            return ()
         target = recap_length
         if available < target:
             target = available
-        wanted = 0
-        covered = 0.0
-        while covered + 0.0005 < target and wanted < len(candidates):
-            wanted = wanted + 1
-            covered = covered + piece
-        indexes = self._even_indexes(count=len(candidates), wanted=wanted)
-        chosen = []
-        for index in indexes:
-            chosen.append(candidates[index])
-        chosen = self._fill(candidates=candidates, chosen=chosen, indexes=indexes, target=target)
-        return self._trim(chosen=chosen, target=target)
+        count = 1
+        if target > 1.0:
+            count = int(target + 0.5)
+        clips = self._clips(shots=shots, target=target, count=count, available=available)
+        return self._shots(clips=clips, start_index=len(shots) + 1)
 
-    def _even_indexes(self, *, count: int, wanted: int):
-        if wanted <= 0 or count == 0:
-            return []
-        if wanted >= count:
-            indexes = []
-            for index in range(count):
-                indexes.append(index)
-            return indexes
-        if wanted == 1:
-            return [0]
-        indexes = []
-        last = count - 1
-        span = wanted - 1
-        for step in range(wanted):
-            index = int(round(step * last / span))
-            if len(indexes) == 0 or indexes[-1] != index:
-                indexes.append(index)
-        return indexes
+    def _clips(self, *, shots, target: float, count: int, available: float):
+        clips = []
+        used = {}
+        previous_path = None
+        previous_end = None
+        after = 0.0
+        length = round(target / count, 3)
+        for index in range(count):
+            clip_length = length
+            if index == count - 1:
+                spent = 0.0
+                for clip in clips:
+                    spent = spent + clip[3]
+                clip_length = round(target - spent, 3)
+            window_start = available * index / count
+            window_end = available * (index + 1) / count
+            clip = self._pick(
+                shots=shots, window_start=window_start, window_end=window_end, clip_length=clip_length,
+                used=used, previous_path=previous_path, previous_end=previous_end, after=after,
+            )
+            if clip is None:
+                break
+            clips.append(clip)
+            path, start, end, duration, timeline_end = clip
+            used.setdefault(path, []).append((start, end))
+            previous_path = path
+            previous_end = end
+            after = timeline_end
+        return clips
 
-    def _fill(self, *, candidates, chosen, indexes, target: float):
-        total = 0.0
-        for clip in chosen:
-            total = total + clip[4]
-        if total + 0.0005 >= target:
-            return chosen
-        used = set(indexes)
-        filled = list(chosen)
-        for index, candidate in enumerate(candidates):
-            if index in used:
+    def _pick(self, *, shots, window_start, window_end, clip_length, used, previous_path, previous_end, after):
+        timeline = 0.0
+        same_video = None
+        later = None
+        for shot in shots:
+            shot_start = timeline
+            shot_end = timeline + shot.duration_seconds
+            timeline = shot_end
+            if shot_end <= after + 0.0005:
                 continue
-            filled.append(candidate)
-            used.add(index)
-            total = total + candidate[4]
-            if total + 0.0005 >= target:
-                break
-        filled.sort(key=self._order_key)
-        return filled
+            placed = self._place(
+                shot=shot, shot_start=shot_start, window_start=window_start, clip_length=clip_length,
+                used=used, previous_path=previous_path, previous_end=previous_end, after=after,
+            )
+            if placed is None:
+                continue
+            overlaps = shot_start < window_end and shot_end > window_start
+            if overlaps is False:
+                if later is None:
+                    later = placed
+                continue
+            if previous_path is None or shot.video_path != previous_path:
+                return placed
+            if same_video is None:
+                same_video = placed
+        if same_video is not None:
+            return same_video
+        return later
 
-    def _trim(self, *, chosen, target: float):
-        kept = []
-        total = 0.0
-        for clip in chosen:
-            if total + 0.0005 >= target:
-                break
-            order, path, start, end, length = clip
-            remaining = round(target - total, 3)
-            if length > remaining + 0.0005:
-                length = remaining
-                end = round(start + length, 3)
-            kept.append((order, path, start, end, length))
-            total = total + length
-        return kept
+    def _place(self, *, shot, shot_start, window_start, clip_length, used, previous_path, previous_end, after):
+        start = shot.in_seconds
+        if window_start > shot_start:
+            start = shot.in_seconds + (window_start - shot_start)
+        floor = shot.in_seconds
+        if after > shot_start:
+            floor = shot.in_seconds + (after - shot_start)
+        if start < floor:
+            start = floor
+        if previous_path == shot.video_path and previous_end is not None:
+            if start + 0.0005 >= previous_end and start <= previous_end + 0.0005:
+                jumped = shot.out_seconds - clip_length
+                if jumped > previous_end + 0.0005:
+                    start = jumped
+        start = self._clear(start=start, clip_length=clip_length, shot=shot, used=used, floor=floor)
+        if start is None:
+            return None
+        length = clip_length
+        if shot.out_seconds - start + 0.0005 < length:
+            if shot.duration_seconds + 0.0005 < clip_length:
+                length = round(shot.out_seconds - start, 3)
+            else:
+                return None
+        if length <= 0:
+            return None
+        start = round(start, 3)
+        end = round(start + length, 3)
+        timeline_end = shot_start + (end - shot.in_seconds)
+        return (shot.video_path, start, end, round(end - start, 3), timeline_end)
 
-    def _recap_shots(self, *, chosen, start_index: int) -> tuple[MashupShot, ...]:
+    def _clear(self, *, start, clip_length, shot, used, floor):
+        ranges = used.get(shot.video_path, [])
+        moved = True
+        while moved is True:
+            moved = False
+            for used_start, used_end in ranges:
+                overlaps = start < used_end and used_start < start + clip_length
+                if overlaps is True:
+                    start = used_end
+                    moved = True
+        if start < floor:
+            return None
+        if start + 0.0005 >= shot.out_seconds:
+            return None
+        return start
+
+    def _shots(self, *, clips, start_index: int) -> tuple[MashupShot, ...]:
         shots = []
         index = start_index
-        for _order, path, start, end, length in chosen:
+        for path, start, end, length, _timeline_end in clips:
             shots.append(
                 MashupShot(
                     index=index, video_path=path, in_seconds=start, out_seconds=end,
-                    duration_seconds=length, transition_out=None,
+                    duration_seconds=length, transition_out=None, recap=True,
                 )
             )
             index = index + 1
         return tuple(shots)
-
-    def _order_key(self, clip) -> int:
-        return clip[0]

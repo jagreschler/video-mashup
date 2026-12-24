@@ -45,7 +45,7 @@ Export matches a song to a scanned file by shared title words, ignoring dates, t
 `--count` writes that many unique mash-ups and prints each saved mash-up as soon as it is written.
 `--output-dir` chooses the folder for those mash-ups. When `--count` is greater than 1 and `--output-dir` is omitted, the folder is `mashups`.
 `--song NAME` snaps shot durations to a saved song's cut timestamps. `--song random` picks one saved song. Song planning decodes embeddings once, prefers a match within 20 seconds of each video's cursor, and pulls in a fresh video when the current set runs out of forward footage. A `--song` batch skips the unused embedding pair scan.
-`--recap-length SECONDS` adds a short recap after a song mash-up, using footage already shown during the song.
+`--recap-length SECONDS` adds a recap of about one-second clips after a song mash-up, using footage already shown during the song.
 `--strategy smooth|variety` chooses how `plan` picks shots. The default is `smooth`.
 
 `video-mashup preview PATH` writes a self-contained HTML gallery of planned mash-ups so you can pick which `.xml` to open in Filmora.

@@ -340,9 +340,9 @@ This snapshot is version `0.39.0`.
 
 This snapshot is version `0.40.0`.
 
-## 2026-12-24 — Song plans can end with a recap
+## 2026-12-23 — Song plans can end with a recap
 
-`plan --song NAME --recap-length SECONDS` keeps the song shots unchanged, then adds short clips from footage that same mash-up already showed. The recap clips stay in the order they were shown, do not repeat each other, and switch videos when the song part makes that possible. If the song part has less footage than the requested recap, the recap uses what is there. The same inputs give the same recap. `--recap-length` needs `--song` and a value greater than 0. Export places the recap after the song and ends the song audio where the song ends. A project without a recap, including an older JSON file, still exports with the song audio across the whole timeline.
+`plan --song NAME --recap-length SECONDS` keeps the song shots unchanged, then adds short clips from footage that same mash-up already showed. The recap clips are about one second, stay close to the same length, stay in the order they were shown, spread across the song part, do not repeat each other, and switch videos when the song part makes that possible. If the song part has less footage than the requested recap, the recap uses what is there. The same inputs give the same recap. `--recap-length` needs `--song` and a value greater than 0. Export places the recap after the song and ends the song audio where the song ends. A project without a recap, including an older JSON file, still exports with the song audio across the whole timeline.
 
 This snapshot is version `0.41.0`.
 

@@ -89,12 +89,6 @@ class ExportTimeline:
         return cursor
 
     def _audio_frames(self, *, shots: tuple[ProjectShot, ...], fps: int) -> int:
-        has_recap = False
-        for shot in shots:
-            if shot.recap is True:
-                has_recap = True
-        if has_recap is False:
-            return self._frames(shots=shots, fps=fps)
         song_shots = []
         for shot in shots:
             if shot.recap is True:

@@ -90,7 +90,7 @@ A query answers a question and leaves the files alone.
 - `FindSongEmbeddingCut` scores pre-decoded embeddings and can limit the search to the 20-second window after a video's cursor. File: `src/video_mashup/queries/find_song_embedding_cut.py`.
 - `FindSongNextCut` picks the next song-plan cut. It searches the near-cursor window first, then widens to later forward frames. File: `src/video_mashup/queries/find_song_next_cut.py`.
 - `BuildSongShots` builds one match-cut shot for each song duration. Each source video advances forward, planning stops after at most 25 failed openings, and a dry `--max-videos` set can pull in a fresh video. File: `src/video_mashup/queries/build_song_shots.py`.
-- `BuildSongRecapShots` picks short recap clips from footage already shown in the song part, in the order they were shown. File: `src/video_mashup/queries/build_song_recap_shots.py`.
+- `BuildSongRecapShots` picks recap clips of about one second from footage already shown in the song part, spread across that song part and kept in the order they were shown. File: `src/video_mashup/queries/build_song_recap_shots.py`.
 - `BuildVarietyShots` cycles videos forward from `0.0`, switches videos on every shot, and skips frame matching. File: `src/video_mashup/queries/build_variety_shots.py`.
 - `SnapSongShots` fits each song shot to its duration and keeps the in time at or after that video's previous out time. File: `src/video_mashup/queries/snap_song_shots.py`.
 
@@ -107,8 +107,8 @@ A value object is a small frozen record passed from one command to another. It h
 - `CandidatePair` holds two video paths, the distinct cuts, and the distance stats. File: `src/video_mashup/value_objects/candidate_pair.py`.
 - `CandidatesResult` holds the video count, max distance, ranked pairs, and report path. File: `src/video_mashup/value_objects/candidates_result.py`.
 - `ShotTransition` holds one cut type, distance, and the two timestamps. File: `src/video_mashup/value_objects/shot_transition.py`.
-- `MashupShot` holds one planned shot and its optional outgoing cut. File: `src/video_mashup/value_objects/mashup_shot.py`.
-- `MashupPlan` holds the plan settings, shots, total duration, output path, optional song name, and how many trailing shots are the recap. File: `src/video_mashup/value_objects/mashup_plan.py`.
+- `MashupShot` holds one planned shot, its optional outgoing cut, and whether the shot is part of a recap. File: `src/video_mashup/value_objects/mashup_shot.py`.
+- `MashupPlan` holds the plan settings, shots, total duration, output path, and optional song name. File: `src/video_mashup/value_objects/mashup_plan.py`.
 - `PlannedCut` holds the next video and the cut timestamps chosen for one shot. File: `src/video_mashup/value_objects/planned_cut.py`.
 - `ProjectShot` holds one exported shot's path and in/out times. File: `src/video_mashup/value_objects/project_shot.py`.
 - `VideoMetadata` holds one source video's size, frame rate, and duration. File: `src/video_mashup/value_objects/video_metadata.py`.
