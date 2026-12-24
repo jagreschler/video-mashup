@@ -1,7 +1,7 @@
 import numpy as np
 
-from video_mashup.seamless_score_limits import HIGH_SEAMLESS_SCORE_LIMIT
-from video_mashup.seamless_score_limits import LOW_SEAMLESS_SCORE_LIMIT
+from video_mashup.value_objects.seamless_score_group import HIGH_SEAMLESS_SCORE_LIMIT
+from video_mashup.value_objects.seamless_score_group import LOW_SEAMLESS_SCORE_LIMIT
 from video_mashup.value_objects.seamless_score_group import SeamlessScoreGroup
 
 

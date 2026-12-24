@@ -123,7 +123,7 @@ A value object is a small frozen record passed from one command to another. It h
 - `MatchCut` holds one matching frame pair, its Hamming distance, and an optional visual similarity score. File: `src/video_mashup/value_objects/match_cut.py`.
 - `FramePair` holds two scanned frames, one from each of two videos, with each time kept on its own path. File: `src/video_mashup/value_objects/frame_pair.py`.
 - `SongShotUses` holds the source frame and answers the partner of a frame in another video, whether a frame is taken, whether two frames may be a pair, how often a frame pair was used, and how many cuts already join two videos. File: `src/video_mashup/value_objects/song_shot_uses.py`.
-- `SeamlessScoreGroup` names the high, medium, and low seamless score groups, ordered so a high seamless score sorts first. File: `src/video_mashup/value_objects/seamless_score_group.py`.
+- `SeamlessScoreGroup` names the high, medium, and low seamless score groups, ordered so a high seamless score sorts first. The same file holds the high limit `0.85` and the low limit `0.65`. File: `src/video_mashup/value_objects/seamless_score_group.py`.
 - `CandidatePair` holds two video paths, the distinct cuts, and the distance stats. File: `src/video_mashup/value_objects/candidate_pair.py`.
 - `CandidatesResult` holds the video count, max distance, ranked pairs, and report path. File: `src/video_mashup/value_objects/candidates_result.py`.
 - `ShotTransition` holds one cut type, distance, and the two timestamps. File: `src/video_mashup/value_objects/shot_transition.py`.
