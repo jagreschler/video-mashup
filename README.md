@@ -66,7 +66,7 @@ Prune also deletes a saved mash-up when both its JSON project and XML timeline a
 If the JSON project is still on disk and the XML file is gone, prune clears the stored XML path and keeps the mash-up.
 A later `plan` can reuse a video combination after prune removes that mash-up.
 
-`video-mashup embed` stores a local DINOv2 embedding for each scanned frame that does not already have one.
+`video-mashup embed` stores a local DINOv2 embedding for each scanned frame that does not already have one. When a pending video is an exact copy of a stored video that already has embeddings, `embed` copies those embeddings onto frames with the same time instead of running the model again. Frames with no saved embedding to copy still go through the model. The summary line reports how many videos were copied.
 
 `video-mashup matches` saves which videos match which other videos, with both timestamps and the match score, so a later `plan` can reuse those cuts.
 A rerun rebuilds the table and drops rows for videos that are gone or were scanned again.

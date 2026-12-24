@@ -39,7 +39,9 @@ A command does one job. The class name is a verb, and the method is `call`. Call
 - `PruneMissingMashups` deletes mash-up history rows whose project and XML files are both gone, and clears a missing XML path. File: `src/video_mashup/commands/prune_missing_mashups.py`.
 - `RefineMatchCut` searches a native-frame window and returns the tightest visual cut. The landing time stays at or after the destination video's forward cursor. File: `src/video_mashup/commands/refine_match_cut.py`.
 - `EmbedFrames` turns OpenCV frames into DINOv2 embedding bytes. File: `src/video_mashup/commands/embed_frames.py`.
-- `EmbedVideos` embeds missing frames for scanned videos and saves them. File: `src/video_mashup/commands/embed_videos.py`.
+- `EmbedVideos` embeds missing frames for scanned videos and saves them. A pending video that matches an identical stored video with embeddings copies those embeddings first. File: `src/video_mashup/commands/embed_videos.py`.
+- `EmbedOneVideo` decodes one video's remaining frames and saves their embeddings. File: `src/video_mashup/commands/embed_one_video.py`.
+- `CopyStoredEmbeddings` copies saved embeddings from one source video onto matching frame times. File: `src/video_mashup/commands/copy_stored_embeddings.py`.
 
 ## Query
 
@@ -137,7 +139,7 @@ A value object is a small frozen record passed from one command to another. It h
 - `VideoMetadata` holds one source video's size, frame rate, and duration. File: `src/video_mashup/value_objects/video_metadata.py`.
 - `ExportResult` holds the shot count, duration, fps, and saved XML path. File: `src/video_mashup/value_objects/export_result.py`.
 - `PruneResult` holds how many videos and frames were removed, how many videos remain, and the database path. File: `src/video_mashup/value_objects/prune_result.py`.
-- `EmbedResult` holds how many videos and frames were embedded, skipped, or already stored. File: `src/video_mashup/value_objects/embed_result.py`.
+- `EmbedResult` holds how many videos and frames were embedded, skipped, already stored, or copied from an identical video. File: `src/video_mashup/value_objects/embed_result.py`.
 - `FrameFeatures` holds one resized frame's spatial HSV grid, edge-orientation grid, and luminance layout. File: `src/video_mashup/value_objects/frame_features.py`.
 - `SavedMashup` holds one recorded mash-up combination, project path, and optional XML path. File: `src/video_mashup/value_objects/saved_mashup.py`.
 - `RefinedCut` holds one coarse sample cut and the refined timestamps and frame score stored for it. File: `src/video_mashup/value_objects/refined_cut.py`.
@@ -154,7 +156,7 @@ A value object is a small frozen record passed from one command to another. It h
 A repository reads and writes the SQLite fingerprint database. Other code asks the repository instead of opening the database itself.
 
 - `FingerprintStore` opens one connection, creates or upgrades the `videos` and `frames` tables, looks up a stored video, lists videos and frames, updates a video group, and stores width and height. File: `src/video_mashup/repositories/fingerprint_store.py`.
-- `FrameEmbeddings` lists frames that still need embeddings, loads stored embeddings, and saves one video's embeddings in a transaction. File: `src/video_mashup/repositories/frame_embeddings.py`.
+- `FrameEmbeddings` lists frames that still need embeddings, lists videos that already have embeddings, loads one video's stored embeddings, and saves embeddings in a transaction. File: `src/video_mashup/repositories/frame_embeddings.py`.
 - `SaveVideoFrames` upserts one video and replaces that video's frames in a transaction. File: `src/video_mashup/repositories/save_video_frames.py`.
 - `DeleteVideos` deletes video ids in a transaction and returns how many frames were removed. File: `src/video_mashup/repositories/delete_videos.py`.
 - `MashupHistory` creates the `mashups` table, records planned combinations and their pair counts in one transaction, updates exported XML paths, and finds mash-ups that already used a video pair. File: `src/video_mashup/repositories/mashup_history.py`.

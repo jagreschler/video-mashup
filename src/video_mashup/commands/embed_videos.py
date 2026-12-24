@@ -1,9 +1,10 @@
 from collections.abc import Callable
 from pathlib import Path
 
-import cv2
-
+from video_mashup.commands.copy_stored_embeddings import CopyStoredEmbeddings
 from video_mashup.commands.embed_frames import EmbedFrames
+from video_mashup.commands.embed_one_video import EmbedOneVideo
+from video_mashup.queries.find_identical_stored_video import FindIdenticalStoredVideo
 from video_mashup.repositories.fingerprint_store import FingerprintStore
 from video_mashup.repositories.frame_embeddings import FrameEmbeddings
 from video_mashup.value_objects.cached_video import CachedVideo
@@ -19,6 +20,7 @@ class EmbedVideos:
         batch_size: int = 32,
         embed_frames=None,
         on_video_embedded: Callable[[str, int], None] | None = None,
+        on_video_copied: Callable[[str, int], None] | None = None,
     ) -> EmbedResult:
         embedder = embed_frames
         if embedder is None:
@@ -30,30 +32,34 @@ class EmbedVideos:
             pending = repository.pending_videos(group=group)
             videos_embedded = 0
             videos_skipped = 0
+            videos_copied = 0
             frames_embedded = 0
             for video, frames in pending:
-                saved = self._embed_video(
+                copied, embedded, saved = self._embed_pending(
                     video=video,
                     frames=frames,
                     batch_size=batch_size,
                     embedder=embedder,
                     repository=repository,
+                    on_video_embedded=on_video_embedded,
+                    on_video_copied=on_video_copied,
                 )
-                if saved is None:
+                if copied is True:
+                    videos_copied = videos_copied + 1
+                if embedded is True:
+                    videos_embedded = videos_embedded + 1
+                    frames_embedded = frames_embedded + saved
+                if copied is False and embedded is False:
                     videos_skipped = videos_skipped + 1
-                    continue
-                videos_embedded = videos_embedded + 1
-                frames_embedded = frames_embedded + saved
-                if on_video_embedded is not None:
-                    on_video_embedded(video.path, saved)
         return EmbedResult(
             videos_embedded=videos_embedded,
             videos_skipped=videos_skipped,
             frames_embedded=frames_embedded,
             already_embedded=already,
+            videos_copied=videos_copied,
         )
 
-    def _embed_video(
+    def _embed_pending(
         self,
         *,
         video: CachedVideo,
@@ -61,59 +67,46 @@ class EmbedVideos:
         batch_size: int,
         embedder,
         repository: FrameEmbeddings,
-    ) -> int | None:
+        on_video_embedded: Callable[[str, int], None] | None,
+        on_video_copied: Callable[[str, int], None] | None,
+    ) -> tuple[bool, bool, int]:
         file_path = Path(video.path)
         if file_path.is_file() is False:
-            return None
-        capture = cv2.VideoCapture(video.path)
-        try:
-            if capture.isOpened() is False:
-                return None
-            saved: list[tuple[int, bytes]] = []
-            batch_frames: list = []
-            batch_ids: list[int] = []
-            for frame_id, time in frames:
-                image = self._read(capture=capture, time=time)
-                if image is None:
-                    continue
-                batch_frames.append(image)
-                batch_ids.append(frame_id)
-                if len(batch_frames) == batch_size:
-                    batch_saved = self._embed_batch(
-                        embedder=embedder,
-                        images=batch_frames,
-                        frame_ids=batch_ids,
-                    )
-                    for item in batch_saved:
-                        saved.append(item)
-                    batch_frames = []
-                    batch_ids = []
-            if len(batch_frames) > 0:
-                batch_saved = self._embed_batch(
-                    embedder=embedder,
-                    images=batch_frames,
-                    frame_ids=batch_ids,
-                )
-                for item in batch_saved:
-                    saved.append(item)
-        finally:
-            capture.release()
-        if len(saved) == 0:
-            return None
-        repository.save(embeddings=tuple(saved))
-        return len(saved)
-
-    def _embed_batch(self, *, embedder, images: list, frame_ids: list[int]) -> list[tuple[int, bytes]]:
-        payloads = embedder.call(frames=images)
-        paired: list[tuple[int, bytes]] = []
-        for frame_id, payload in zip(frame_ids, payloads):
-            paired.append((frame_id, payload))
-        return paired
-
-    def _read(self, *, capture: cv2.VideoCapture, time: float):
-        milliseconds = time * 1000.0
-        capture.set(cv2.CAP_PROP_POS_MSEC, milliseconds)
-        ok, frame = capture.read()
-        if ok is True:
-            return frame
-        return None
+            return False, False, 0
+        remaining = frames
+        copied_count = 0
+        sources = repository.videos_with_embeddings()
+        finder = FindIdenticalStoredVideo()
+        source = finder.call(
+            path=video.path,
+            file_size=video.file_size,
+            sample_fps=video.sample_fps,
+            videos=sources,
+        )
+        if source is not None:
+            copier = CopyStoredEmbeddings()
+            remaining, copied_count = copier.call(
+                repository=repository,
+                source_id=source.id,
+                frames=frames,
+            )
+            if copied_count > 0 and on_video_copied is not None:
+                on_video_copied(video.path, copied_count)
+        copied = False
+        if copied_count > 0:
+            copied = True
+        if len(remaining) == 0:
+            return copied, False, 0
+        worker = EmbedOneVideo()
+        saved = worker.call(
+            video=video,
+            frames=remaining,
+            batch_size=batch_size,
+            embedder=embedder,
+            repository=repository,
+        )
+        if saved is None:
+            return copied, False, 0
+        if on_video_embedded is not None:
+            on_video_embedded(video.path, saved)
+        return copied, True, saved

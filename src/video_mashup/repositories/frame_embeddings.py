@@ -22,6 +22,24 @@ class FrameEmbeddings:
             pending.append((video, frames))
         return tuple(pending)
 
+    def videos_with_embeddings(self) -> tuple[CachedVideo, ...]:
+        connection = self._store.connection()
+        rows = connection.execute(
+            "SELECT DISTINCT video_id FROM frames WHERE embedding IS NOT NULL",
+        ).fetchall()
+        embedded_ids = set()
+        for row in rows:
+            embedded_ids.add(int(row[0]))
+        videos: list[CachedVideo] = []
+        stored = self._store.list_videos()
+        for video in stored:
+            if video.id in embedded_ids:
+                videos.append(video)
+        return tuple(videos)
+
+    def embeddings_for(self, *, video_id: int) -> tuple[tuple[float, bytes], ...]:
+        return self._embedded_frames(video_id=video_id)
+
     def already_embedded_count(self, *, group: str | None) -> int:
         connection = self._store.connection()
         if group is None:

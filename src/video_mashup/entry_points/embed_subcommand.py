@@ -31,6 +31,7 @@ def embed_subcommand(*, db_path: str | None, group: str | None, batch_size: int)
             group=chosen_group,
             batch_size=batch_size,
             on_video_embedded=_progress,
+            on_video_copied=_copied,
         )
     except (RuntimeError, OSError) as error:
         print(str(error), file=sys.stderr)
@@ -43,10 +44,16 @@ def _progress(path: str, frames_embedded: int) -> None:
     print(f"Embedded {frames_embedded} frames from {name}")
 
 
+def _copied(path: str, frames_copied: int) -> None:
+    name = Path(path).name
+    print(f"Copied {frames_copied} frames from an identical video for {name}")
+
+
 def _summary(*, result: EmbedResult) -> str:
     return (
         f"Embedded {result.videos_embedded} videos, "
         f"{result.frames_embedded} frames, "
         f"{result.videos_skipped} skipped, "
-        f"{result.already_embedded} already embedded"
+        f"{result.already_embedded} already embedded, "
+        f"copied {result.videos_copied}"
     )

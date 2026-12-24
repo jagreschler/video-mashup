@@ -420,6 +420,12 @@ When `scan` meets a new path whose file is an exact copy of a video already in t
 
 This snapshot is version `0.52.0`.
 
+## 2026-12-24 — Embed copies embeddings from an identical stored video
+
+When `embed` meets a pending video whose file is an exact copy of a stored video that already has embeddings, it copies those embeddings onto frames with the same time and does not run the model for a frame that received a copy. The match uses the same rule as `scan`: same size, same sample rate, stored file unchanged on disk, and bytes equal. Only stored videos that already have at least one embedding are considered, so an identical copy with none cannot hide one that has them. The source may be in any group, even when `--group` limits which videos are pending. Frames with no saved embedding to copy still go through the model. Videos with embeddings are looked up again for each pending video, so two identical copies in one run embed the first and copy the second. A video whose own file is missing is skipped. A video filled entirely by copying does not decode and does not load the model. A fully copied video counts as copied. A partly copied video counts as copied and as embedded, because the model still ran for the remaining frames. Embedded, skipped, and already embedded keep their present meaning. The summary line reports the copied count. A rerun changes nothing.
+
+This snapshot is version `0.53.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.
