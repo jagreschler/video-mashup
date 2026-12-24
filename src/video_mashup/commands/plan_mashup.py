@@ -1,9 +1,9 @@
-from datetime import datetime, timezone
 from pathlib import Path
 
 from video_mashup.commands.backfill_video_dimensions import BackfillVideoDimensions
 from video_mashup.commands.ensure_match_cuts import EnsureMatchCuts
 from video_mashup.commands.plan_orientation_shots import PlanOrientationShots
+from video_mashup.commands.record_mashup import RecordMashup
 from video_mashup.commands.write_project_file import WriteProjectFile
 from video_mashup.queries.build_song_recap_shots import BuildSongRecapShots
 from video_mashup.queries.find_plan_videos import FindPlanVideos
@@ -87,13 +87,8 @@ class PlanMashup:
             return plan
         writer = WriteProjectFile()
         writer.call(plan=plan)
-        paths = []
-        for shot in shots:
-            paths.append(shot.video_path)
-        combo_key = history.combo_key(paths=tuple(paths))
-        project_path = str(Path(output_path).expanduser().resolve())
-        created_at = datetime.now(timezone.utc).isoformat()
-        history.record(combo_key=combo_key, video_paths=combo_key, project_path=project_path, created_at=created_at)
+        recorder = RecordMashup()
+        recorder.call(db_path=db_path, plan=plan)
         return plan
 
     def _in_group(self, *, videos, group: str):
