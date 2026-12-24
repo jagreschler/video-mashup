@@ -1,5 +1,6 @@
 from video_mashup.queries.find_nearest_frame_time import FindNearestFrameTime
 from video_mashup.queries.find_song_shot_uses import FindSongShotUses
+from video_mashup.queries.song_clips_stay_in_order import SongClipsStayInOrder
 from video_mashup.value_objects.mashup_shot import MashupShot
 from video_mashup.value_objects.shot_transition import ShotTransition
 from video_mashup.value_objects.song_shot_uses import SongShotUses
@@ -12,12 +13,15 @@ class KeepUniqueFramePairs:
             by_path[video.path] = video
         times = self._times(picked=picked, settings=settings)
         shots = list(picked)
+        order = SongClipsStayInOrder()
         for index in range(1, len(shots)):
             start = refined[index].in_seconds
             if self._room(shot=picked[index], start=start, by_path=by_path) is True:
-                trial = self._moved(shots=tuple(shots), index=index, start=start)
-                if self._unique(shots=trial, times=times) is True:
-                    shots = list(trial)
+                stays = order.call(shots=tuple(shots), index=index, start=start)
+                if stays is True:
+                    trial = self._moved(shots=tuple(shots), index=index, start=start)
+                    if self._unique(shots=trial, times=times) is True:
+                        shots = list(trial)
         return tuple(shots)
 
     def _times(self, *, picked, settings):
