@@ -414,6 +414,12 @@ A song cut now ranks embedding pairs by seamless score group before use counts. 
 
 This snapshot is version `0.51.0`.
 
+## 2026-12-24 — Scan copies frames from an identical stored video
+
+When `scan` meets a new path whose file is an exact copy of a video already in the database, it does not decode that file again. The new path keeps its own entry, with its own path, mtime, and group. The stored frames and the video facts fps, duration, sample_fps, width, and height are copied, including each frame time and fingerprint. A copy is used only when the path is not already stored and unchanged, a stored video has the same file size and sample rate, that stored file is still on disk with the same size and mtime, and the two files match byte by byte. The filename is ignored. A missing or changed stored file is not used. Two copies in one folder count: the second copies from the first. Copied frames get no embedding. `embed` is unchanged. Cuts between two copies are not blocked. The scan line reports the copied count, and the scanned and cached counts keep their present meaning.
+
+This snapshot is version `0.52.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

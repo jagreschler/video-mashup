@@ -41,8 +41,12 @@ def _summary(*, result: ScanResult) -> str:
     frame_word = "frames"
     if result.frames_stored == 1:
         frame_word = "frame"
+    duplicate_word = "duplicates"
+    if result.copied == 1:
+        duplicate_word = "duplicate"
     return (
         f"Scanned {result.scanned} {video_word}, "
         f"{result.cached} cached, "
+        f"copied {result.copied} {duplicate_word}, "
         f"{result.frames_stored} {frame_word} stored -> {result.db_path}"
     )
