@@ -45,6 +45,8 @@ class FindSongShotUses:
             wanted.add(extra_path)
         for shot in shots:
             wanted.add(shot.video_path)
+        for video in settings.videos:
+            wanted.add(video.path)
         by_path = {}
         for video in settings.videos:
             by_path[video.path] = video

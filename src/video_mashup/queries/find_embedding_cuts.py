@@ -1,6 +1,7 @@
 import numpy as np
 
 from video_mashup.queries.cosine_matrix import CosineMatrix
+from video_mashup.queries.find_cached_refined_cut import FindCachedRefinedCut
 from video_mashup.queries.find_filename_tokens import FindFilenameTokens
 from video_mashup.queries.find_video_date import FindVideoDate
 from video_mashup.value_objects.cached_video import CachedVideo
@@ -125,15 +126,15 @@ class FindEmbeddingCuts:
         return -cut.similarity
 
     def _cached(self, *, refined_cuts, path_a: str, path_b: str, time_a: float, time_b: float):
-        if refined_cuts is None:
+        finder = FindCachedRefinedCut()
+        found = finder.call(
+            refined_cuts=refined_cuts, path_a=path_a, path_b=path_b, time_a=time_a, time_b=time_b,
+        )
+        if found is None:
             return None
-        found = refined_cuts.get((path_a, path_b, round(time_a, 3), round(time_b, 3)))
-        if found is not None:
+        if found.path_a == path_a and found.path_b == path_b:
             return found.refined_out, found.refined_in, found.similarity
-        reverse = refined_cuts.get((path_b, path_a, round(time_b, 3), round(time_a, 3)))
-        if reverse is None:
-            return None
-        return reverse.refined_in, reverse.refined_out, reverse.similarity
+        return found.refined_in, found.refined_out, found.similarity
 
     def _near(self, *, time_a: float, time_b: float, kept_a: list[float], kept_b: list[float]) -> bool:
         for index, existing_a in enumerate(kept_a):

@@ -1,3 +1,4 @@
+from video_mashup.queries.find_song_played_time import FindSongPlayedTime
 from video_mashup.queries.find_song_shot_uses import FindSongShotUses
 from video_mashup.queries.hamming_distance import HammingDistance
 
@@ -18,6 +19,7 @@ class FindSongHashCut:
         best = None
         hasher = HammingDistance()
         max_distance = settings.max_distance
+        player = FindSongPlayedTime()
         for video in videos:
             held = uses.partner(path=current.path, frame_time=source_time, other_path=video.path)
             earlier = uses.earlier(video_path=video.path)
@@ -35,8 +37,12 @@ class FindSongHashCut:
                 distance = hasher.call(left=source.fingerprint, right=frame.fingerprint)
                 if distance > max_distance:
                     continue
+                counted = player.call(
+                    settings=settings, uses=uses, current=current, out_time=out_time,
+                    video_b=video, picked_time=landing, needed=needed, count=True,
+                )
                 pair_count = uses.uses_of(
-                    path_a=current.path, time_a=source_time, path_b=video.path, time_b=landing,
+                    path_a=current.path, time_a=source_time, path_b=video.path, time_b=counted,
                 )
                 overlap = uses.overlaps(earlier=earlier, landing=landing, needed=needed)
                 candidate = (pair_count, video_count, overlap, distance, video.path, landing, video)
