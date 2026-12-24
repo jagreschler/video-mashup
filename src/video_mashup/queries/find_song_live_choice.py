@@ -32,7 +32,8 @@ class FindSongLiveChoice:
 
     def _embedding_choice(self, *, embedder, current, out_time, settings, videos, needed, shots):
         found = embedder.call(
-            current=current, out_time=out_time, videos=videos, index=settings.embedding_index,
+            current=current, out_time=out_time, videos=videos, library=settings.videos,
+            index=settings.embedding_index, grouped=settings.grouped,
             min_similarity=settings.min_similarity, needed=needed, shots=shots,
         )
         if found is None:
@@ -42,8 +43,8 @@ class FindSongLiveChoice:
     def _hash_choice(self, *, current, out_time, settings, videos, needed, shots):
         hasher = FindSongHashCut()
         found = hasher.call(
-            current=current, out_time=out_time, videos=videos, grouped=settings.grouped,
-            max_distance=settings.max_distance, needed=needed, shots=shots,
+            current=current, out_time=out_time, videos=videos, library=settings.videos,
+            grouped=settings.grouped, max_distance=settings.max_distance, needed=needed, shots=shots,
         )
         if found is None:
             return None

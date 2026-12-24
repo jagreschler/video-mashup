@@ -87,11 +87,11 @@ A query answers a question and leaves the files alone.
 - `BuildPairPlanPath` returns the JSON path for one pair, adding a numeric suffix when that name is already used. File: `src/video_mashup/queries/build_pair_plan_path.py`.
 - `FindSongByQuery` resolves a `--song` name, path, word query, or `random` to one saved song. File: `src/video_mashup/queries/find_song_by_query.py`.
 - `BuildSongDurations` turns a song's cuts and duration into shot lengths, merging a short trailing sliver. File: `src/video_mashup/queries/build_song_durations.py`.
-- `BuildEmbeddingIndex` decodes stored embedding blobs once into per-video float32 times and normalized matrices. File: `src/video_mashup/queries/build_embedding_index.py`.
-- `FindSongEmbeddingCut` scores pre-decoded embeddings across a video's whole length. It prefers the neighboring pair used least, then the landing that overlaps the fewest earlier shots, then the best match. File: `src/video_mashup/queries/find_song_embedding_cut.py`.
+- `BuildEmbeddingIndex` decodes stored embedding blobs once into per-video float64 times and normalized matrices. File: `src/video_mashup/queries/build_embedding_index.py`.
+- `FindSongEmbeddingCut` scores pre-decoded embeddings across a video's whole length. Any matching frames between two videos must have unique frame number pairs. It prefers the frame pair used least, then the two videos with the fewest cuts so far, then the landing that overlaps the fewest earlier shots, then the best match. File: `src/video_mashup/queries/find_song_embedding_cut.py`.
 - `FindSongAllowedVideos` returns the videos a song cut may use, applying `--max-videos`, `--different-dates`, and `--same-name`. File: `src/video_mashup/queries/find_song_allowed_videos.py`.
-- `FindSongHashCut` finds the hash match for one song cut across a video's whole length. It prefers the neighboring pair used least, then the landing that overlaps the fewest earlier shots, then the best match. File: `src/video_mashup/queries/find_song_hash_cut.py`.
-- `FindSongShotUses` reads the shots planned so far and returns how often a neighboring pair was used, plus that video's earlier shot times. File: `src/video_mashup/queries/find_song_shot_uses.py`.
+- `FindSongHashCut` finds the hash match for one song cut across a video's whole length. Any matching frames between two videos must have unique frame number pairs. It prefers the frame pair used least, then the two videos with the fewest cuts so far, then the landing that overlaps the fewest earlier shots, then the best match. File: `src/video_mashup/queries/find_song_hash_cut.py`.
+- `FindSongShotUses` reads the shots planned so far and returns the source frame, frame partners, pair uses, and video-pair cuts for this song. File: `src/video_mashup/queries/find_song_shot_uses.py`.
 - `FindMatchedPairs` returns the matched frame pairs in a shot list, one entry per matched cut. Each side is the scanned frame nearest the shot's final time, and either order is stored as the same pair. Variety cuts and recap shots are left out. File: `src/video_mashup/queries/find_matched_pairs.py`.
 - `FindNearestScannedFrame` reads each requested video's frame times once for one saved mash-up and returns the nearest scanned time for each moment, using the earlier frame on a tie. File: `src/video_mashup/queries/find_nearest_scanned_frame.py`.
 - `FindSongLiveChoice` picks the next song-plan cut by live frame comparison across each video's whole length. File: `src/video_mashup/queries/find_song_live_choice.py`.
@@ -115,6 +115,7 @@ A value object is a small frozen record passed from one command to another. It h
 - `StoredFrame` holds one stored video id, sample time, and fingerprint. File: `src/video_mashup/value_objects/stored_frame.py`.
 - `MatchCut` holds one matching frame pair, its Hamming distance, and an optional visual similarity score. File: `src/video_mashup/value_objects/match_cut.py`.
 - `FramePair` holds two scanned frames, one from each of two videos, with each time kept on its own path. File: `src/video_mashup/value_objects/frame_pair.py`.
+- `SongShotUses` holds the source frame and answers the partner of a frame in another video, whether a frame is taken, how often a frame pair was used, and how many cuts already join two videos. File: `src/video_mashup/value_objects/song_shot_uses.py`.
 - `CandidatePair` holds two video paths, the distinct cuts, and the distance stats. File: `src/video_mashup/value_objects/candidate_pair.py`.
 - `CandidatesResult` holds the video count, max distance, ranked pairs, and report path. File: `src/video_mashup/value_objects/candidates_result.py`.
 - `ShotTransition` holds one cut type, distance, and the two timestamps. File: `src/video_mashup/value_objects/shot_transition.py`.

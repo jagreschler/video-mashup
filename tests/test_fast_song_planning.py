@@ -67,7 +67,7 @@ def test_song_cut_uses_a_better_match_after_20_seconds() -> None:
     assert hash_shots[1].in_seconds == 40.0
 
 
-def test_song_uses_different_moments_before_showing_one_again() -> None:
+def test_song_returns_to_the_same_partner_so_frame_number_pairs_stay_unique() -> None:
     beach = _video(video_id=1, name="beach.mp4", duration=20.0)
     sunset = _video(video_id=2, name="sunset.mp4", duration=40.0)
     blob = _blob([1.0, 0.0, 0.0, 0.0])
@@ -94,7 +94,7 @@ def test_song_uses_different_moments_before_showing_one_again() -> None:
         if shot.video_path == sunset.path:
             moments.append(shot.in_seconds)
     assert len(shots) == 8
-    assert moments[:4] == [0.0, 8.0, 16.0, 24.0]
+    assert moments[:4] == [0.0, 0.0, 0.0, 0.0]
     hash_shots = builder.call(
         videos=(beach, sunset), frames=frames, durations=durations,
         max_distance=0, max_videos=2, refine=False, embeddings={},
@@ -103,7 +103,7 @@ def test_song_uses_different_moments_before_showing_one_again() -> None:
     for shot in hash_shots:
         if shot.video_path == sunset.path:
             hash_moments.append(shot.in_seconds)
-    assert hash_moments[:4] == [0.0, 8.0, 16.0, 24.0]
+    assert hash_moments[:4] == [0.0, 0.0, 0.0, 0.0]
     only = {1: ((0.0, blob), (2.0, blob)), 2: ((0.0, blob),)}
     only_frames = (
         _frame(video_id=1, time=0.0, fingerprint="0000000000000000"),

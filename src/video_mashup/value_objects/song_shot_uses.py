@@ -1,0 +1,41 @@
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class SongShotUses:
+    source_time: float | None
+    partners: dict
+    uses: dict
+    video_cuts: dict
+    earlier_by_path: dict
+
+    def partner(self, *, path: str, frame_time: float, other_path: str):
+        return self.partners.get((path, frame_time, other_path))
+
+    def taken(self, *, path: str, frame_time: float, other_path: str, source_time: float) -> bool:
+        held = self.partners.get((path, frame_time, other_path))
+        if held is None:
+            return False
+        if held == source_time:
+            return False
+        return True
+
+    def uses_of(self, *, path_a: str, time_a: float, path_b: str, time_b: float) -> int:
+        return self.uses.get((path_a, time_a, path_b, time_b), 0)
+
+    def cuts_between(self, *, path_a: str, path_b: str) -> int:
+        return self.video_cuts.get((path_a, path_b), 0)
+
+    def earlier(self, *, video_path: str):
+        found = self.earlier_by_path.get(video_path)
+        if found is None:
+            return ()
+        return found
+
+    def overlaps(self, *, earlier, landing: float, needed: float) -> int:
+        end = landing + needed
+        count = 0
+        for start, stop in earlier:
+            if landing < stop and start < end:
+                count = count + 1
+        return count
