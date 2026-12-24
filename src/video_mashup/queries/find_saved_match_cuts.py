@@ -1,3 +1,4 @@
+from video_mashup.queries.find_cached_refined_cut import FindCachedRefinedCut
 from video_mashup.queries.find_filename_tokens import FindFilenameTokens
 from video_mashup.queries.find_video_date import FindVideoDate
 from video_mashup.repositories.match_cut_store import MatchCutStore
@@ -76,30 +77,21 @@ class FindSavedMatchCuts:
             if namer.shares(path_a=cut.path_a, path_b=cut.path_b) is False:
                 return None
         time_a, time_b, similarity = cut.time_a, cut.time_b, cut.similarity
-        cached = self._cached(
+        finder = FindCachedRefinedCut()
+        cached = finder.call(
             refined_cuts=refined_cuts, path_a=cut.path_a, path_b=cut.path_b, time_a=time_a, time_b=time_b,
         )
         if cached is not None:
-            time_a, time_b, cached_score = cached
+            time_a = cached.refined_out
+            time_b = cached.refined_in
             cosine = 0.0 if similarity is None else similarity
-            similarity = 0.5 * cosine + 0.5 * cached_score
+            similarity = 0.5 * cosine + 0.5 * cached.similarity
         if similarity is None or similarity < min_similarity:
             return None
         return MatchCut(
             path_a=cut.path_a, path_b=cut.path_b, time_a=time_a, time_b=time_b, distance=cut.distance,
             similarity=similarity,
         )
-
-    def _cached(self, *, refined_cuts, path_a, path_b, time_a, time_b):
-        if refined_cuts is None:
-            return None
-        found = refined_cuts.get((path_a, path_b, round(time_a, 3), round(time_b, 3)))
-        if found is not None:
-            return found.refined_out, found.refined_in, found.similarity
-        reverse = refined_cuts.get((path_b, path_a, round(time_b, 3), round(time_a, 3)))
-        if reverse is None:
-            return None
-        return reverse.refined_in, reverse.refined_out, reverse.similarity
 
     def _score_key(self, cut: MatchCut) -> float:
         if cut.similarity is None:

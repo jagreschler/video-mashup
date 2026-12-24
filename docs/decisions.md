@@ -392,6 +392,14 @@ Saved counts only rank a pair. They never block it, and they are never treated a
 
 This snapshot is version `0.48.0`.
 
+## 2026-12-24 — Song plans count the frame pair that would play
+
+Fine-tuning can move a cut to a nearby frame. When a mash-up is saved, the point goes to the frame pair that played. A later song plan used to look up the count of the landing before that move, so the point went to a different pair than the one looked up. The plan then saw a count of 0 and could play the same frame pair again.
+
+When a song cut ranks a landing, it now reads the count of the frame pair that would play. If a saved refined cut for that landing would be kept, the count uses the scanned frame nearest that saved refined time. A saved refined cut is kept only when enough footage remains and the unique frame number pair rule allows it. Otherwise the count uses the landing itself. The held and taken checks, the video count, the overlap, the score, the order of ranks, and the returned landing stay the same. Saved counts still only rank a pair and never block one. `FindSongEmbeddingCut`, `FindSongHashCut`, and `KeepSongSavedCut` share that decision. The both-directions refined-cut cache lookup is shared too. With no saved refined cuts, plans stay the same. The 0.65 limit and the `match_cuts` table are unchanged.
+
+This snapshot is version `0.49.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

@@ -1,5 +1,6 @@
 import numpy as np
 
+from video_mashup.queries.find_song_played_time import FindSongPlayedTime
 from video_mashup.queries.find_song_shot_uses import FindSongShotUses
 
 
@@ -18,6 +19,7 @@ class FindSongEmbeddingCut:
             return None
         best = None
         min_similarity = settings.min_similarity
+        player = FindSongPlayedTime()
         for video in videos:
             entry = index.get(video.id)
             if entry is None:
@@ -42,8 +44,13 @@ class FindSongEmbeddingCut:
                     path=video.path, frame_time=landing, other_path=current.path, source_time=source_time,
                 ) is True:
                     continue
+                played = player.call(
+                    settings=settings, uses=uses, current=current, out_time=out_time,
+                    video_b=video, picked_time=landing, needed=needed,
+                )
+                counted = player.scanned_time(uses=uses, path=video.path, moment=played)
                 pair_count = uses.uses_of(
-                    path_a=current.path, time_a=source_time, path_b=video.path, time_b=landing,
+                    path_a=current.path, time_a=source_time, path_b=video.path, time_b=counted,
                 )
                 overlap = uses.overlaps(earlier=earlier, landing=landing, needed=needed)
                 candidate = (pair_count, video_count, overlap, -float(score), video.path, landing, video)

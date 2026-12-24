@@ -1,6 +1,7 @@
 import numpy as np
 
 from video_mashup.queries.cosine_matrix import CosineMatrix
+from video_mashup.queries.find_cached_refined_cut import FindCachedRefinedCut
 from video_mashup.queries.find_filename_tokens import FindFilenameTokens
 from video_mashup.queries.find_video_date import FindVideoDate
 from video_mashup.value_objects.cached_video import CachedVideo
@@ -106,11 +107,15 @@ class FindEmbeddingCuts:
             kept_a.append(time_a)
             kept_b.append(time_b)
             cosine = float(best_scores[index])
-            cached = self._cached(refined_cuts=refined_cuts, path_a=video_a.path, path_b=video_b.path, time_a=time_a, time_b=time_b)
+            finder = FindCachedRefinedCut()
+            cached = finder.call(
+                refined_cuts=refined_cuts, path_a=video_a.path, path_b=video_b.path, time_a=time_a, time_b=time_b,
+            )
             similarity = cosine
             if cached is not None:
-                time_a, time_b, cached_score = cached
-                similarity = 0.5 * cosine + 0.5 * cached_score
+                time_a = cached.refined_out
+                time_b = cached.refined_in
+                similarity = 0.5 * cosine + 0.5 * cached.similarity
             kept.append(
                 MatchCut(
                     path_a=video_a.path, path_b=video_b.path, time_a=time_a, time_b=time_b, distance=0, similarity=similarity,
@@ -123,17 +128,6 @@ class FindEmbeddingCuts:
         if cut.similarity is None:
             return 1.0
         return -cut.similarity
-
-    def _cached(self, *, refined_cuts, path_a: str, path_b: str, time_a: float, time_b: float):
-        if refined_cuts is None:
-            return None
-        found = refined_cuts.get((path_a, path_b, round(time_a, 3), round(time_b, 3)))
-        if found is not None:
-            return found.refined_out, found.refined_in, found.similarity
-        reverse = refined_cuts.get((path_b, path_a, round(time_b, 3), round(time_a, 3)))
-        if reverse is None:
-            return None
-        return reverse.refined_in, reverse.refined_out, reverse.similarity
 
     def _near(self, *, time_a: float, time_b: float, kept_a: list[float], kept_b: list[float]) -> bool:
         for index, existing_a in enumerate(kept_a):
