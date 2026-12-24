@@ -3,7 +3,10 @@ from video_mashup.value_objects.song_shot_uses import SongShotUses
 
 
 class FindSongShotUses:
-    def call(self, *, shots, videos, grouped, current_path: str, out_time: float, extra_path: str | None = None) -> SongShotUses:
+    def call(
+        self, *, shots, videos, grouped, current_path: str, out_time: float,
+        extra_path: str | None = None,
+    ) -> SongShotUses:
         times_by_path = self._times(
             shots=shots, videos=videos, grouped=grouped, current_path=current_path, extra_path=extra_path,
         )

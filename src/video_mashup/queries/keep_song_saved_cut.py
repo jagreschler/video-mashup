@@ -50,6 +50,4 @@ class KeepSongSavedCut:
         allowed = uses.allows(
             path_a=current.path, time_a=source_time, path_b=video_b.path, time_b=landing,
         )
-        if allowed is False:
-            return False
-        return True
+        return allowed

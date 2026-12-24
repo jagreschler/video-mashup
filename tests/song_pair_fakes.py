@@ -1,8 +1,10 @@
 import numpy as np
 
 from video_builders import write_video
+from video_mashup.queries.build_song_shots import BuildSongShots
 from video_mashup.queries.group_stored_frames import GroupStoredFrames
 from video_mashup.value_objects.cached_video import CachedVideo
+from video_mashup.value_objects.refined_cut import RefinedCut
 from video_mashup.value_objects.mashup_shot import MashupShot
 from video_mashup.value_objects.shot_transition import ShotTransition
 from video_mashup.value_objects.stored_frame import StoredFrame
@@ -93,6 +95,28 @@ def pairs_are_unique(*, shots, videos, grouped) -> bool:
         partners[(shot.video_path, left, following.video_path)] = right
         partners[(following.video_path, right, shot.video_path)] = left
     return True
+
+
+def library():
+    beach = video(video_id=1, name="beach.mp4", duration=8.0)
+    sunset = video(video_id=2, name="sunset.mp4", duration=8.0)
+    videos = (beach, sunset)
+    return videos, frames_for(videos=videos), embeddings_for(videos=videos)
+
+
+def plan(*, videos, frames, embeddings, refined_cuts=None, refine=False, durations=(2.0, 2.0, 2.0, 2.0)):
+    builder = BuildSongShots()
+    return builder.call(
+        videos=videos, frames=frames, durations=durations,
+        max_distance=10, max_videos=2, refine=refine, embeddings=embeddings, refined_cuts=refined_cuts,
+    )
+
+
+def saved_cut(*, path_a, path_b, coarse_out, coarse_in, refined_in):
+    return RefinedCut(
+        path_a=path_a, path_b=path_b, coarse_out=coarse_out, coarse_in=coarse_in,
+        refined_out=coarse_out, refined_in=refined_in, similarity=0.9,
+    )
 
 
 def write_clip(*, path, color, frames: int = 40, fps: float = 10.0) -> None:
