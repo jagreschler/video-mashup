@@ -2,26 +2,35 @@ from video_mashup.queries.find_nearest_frame_time import FindNearestFrameTime
 from video_mashup.queries.find_song_shot_uses import FindSongShotUses
 from video_mashup.value_objects.mashup_shot import MashupShot
 from video_mashup.value_objects.shot_transition import ShotTransition
+from video_mashup.value_objects.song_shot_uses import SongShotUses
 
 
 class KeepUniqueFramePairs:
     def call(self, *, picked, refined, videos, grouped):
+        by_path = {}
+        for video in videos:
+            by_path[video.path] = video
+        times = self._times(picked=picked, videos=videos, grouped=grouped)
         shots = list(picked)
-        index = 1
-        while index < len(shots):
+        for index in range(1, len(shots)):
             start = refined[index].in_seconds
-            if self._room(shot=picked[index], start=start, videos=videos) is True:
+            if self._room(shot=picked[index], start=start, by_path=by_path) is True:
                 trial = self._moved(shots=tuple(shots), index=index, start=start)
-                if self._unique(shots=trial, videos=videos, grouped=grouped) is True:
+                if self._unique(shots=trial, times=times) is True:
                     shots = list(trial)
-            index = index + 1
         return tuple(shots)
 
-    def _room(self, *, shot, start: float, videos) -> bool:
-        video = None
-        for item in videos:
-            if item.path == shot.video_path:
-                video = item
+    def _times(self, *, picked, videos, grouped):
+        reader = FindSongShotUses()
+        first = picked[0]
+        uses = reader.call(
+            shots=picked, videos=videos, grouped=grouped,
+            current_path=first.video_path, out_time=first.out_seconds,
+        )
+        return uses.times_by_path
+
+    def _room(self, *, shot, start: float, by_path) -> bool:
+        video = by_path.get(shot.video_path)
         if video is None:
             return False
         if start < 0.0:
@@ -57,37 +66,25 @@ class KeepUniqueFramePairs:
         )
         return tuple(updated)
 
-    def _unique(self, *, shots, videos, grouped) -> bool:
-        reader = FindSongShotUses()
+    def _unique(self, *, shots, times) -> bool:
         finder = FindNearestFrameTime()
-        times = self._times(videos=videos, grouped=grouped)
-        index = 0
-        while index < len(shots) - 1:
-            shot = shots[index]
-            following = shots[index + 1]
-            prior = shots[:index]
-            uses = reader.call(
-                shots=prior, videos=videos, grouped=grouped,
-                current_path=shot.video_path, out_time=shot.out_seconds,
+        partners = {}
+        uses = SongShotUses(
+            source_time=None, partners=partners, uses={}, video_cuts={},
+            earlier_by_path={}, times_by_path=times,
+        )
+        for shot, following in zip(shots, shots[1:]):
+            left_times = times.get(shot.video_path)
+            right_times = times.get(following.video_path)
+            if left_times is None or right_times is None or len(left_times) == 0 or len(right_times) == 0:
+                return False
+            left = finder.call(times=left_times, moment=shot.out_seconds)
+            right = finder.call(times=right_times, moment=following.in_seconds)
+            allowed = uses.allows(
+                path_a=shot.video_path, time_a=left, path_b=following.video_path, time_b=right,
             )
-            left = finder.call(times=times[shot.video_path], moment=shot.out_seconds)
-            right = finder.call(times=times[following.video_path], moment=following.in_seconds)
-            held = uses.partner(path=shot.video_path, frame_time=left, other_path=following.video_path)
-            if held is not None and held != right:
+            if allowed is False:
                 return False
-            if held is None and uses.taken(
-                path=following.video_path, frame_time=right, other_path=shot.video_path, source_time=left,
-            ) is True:
-                return False
-            index = index + 1
+            partners[(shot.video_path, left, following.video_path)] = right
+            partners[(following.video_path, right, shot.video_path)] = left
         return True
-
-    def _times(self, *, videos, grouped):
-        found = {}
-        for video in videos:
-            times = []
-            for frame in grouped.get(video.id, []):
-                times.append(frame.time)
-            ordered = sorted(times)
-            found[video.path] = tuple(ordered)
-        return found

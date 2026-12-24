@@ -36,28 +36,20 @@ class KeepSongSavedCut:
     def _keeps(self, *, shots, videos, grouped, current, out_time, video_b, saved) -> bool:
         reader = FindSongShotUses()
         uses = reader.call(
-            shots=shots, videos=videos, grouped=grouped, current_path=current.path, out_time=out_time,
+            shots=shots, videos=videos, grouped=grouped, current_path=current.path,
+            out_time=out_time, extra_path=video_b.path,
         )
         source_time = uses.source_time
         if source_time is None:
             return False
-        times = self._times(video=video_b, grouped=grouped)
-        if len(times) == 0:
+        times = uses.times_by_path.get(video_b.path)
+        if times is None or len(times) == 0:
             return False
         finder = FindNearestFrameTime()
         landing = finder.call(times=times, moment=saved)
-        held = uses.partner(path=current.path, frame_time=source_time, other_path=video_b.path)
-        if held is not None and landing != held:
-            return False
-        if held is None and uses.taken(
-            path=video_b.path, frame_time=landing, other_path=current.path, source_time=source_time,
-        ) is True:
+        allowed = uses.allows(
+            path_a=current.path, time_a=source_time, path_b=video_b.path, time_b=landing,
+        )
+        if allowed is False:
             return False
         return True
-
-    def _times(self, *, video, grouped):
-        times = []
-        for frame in grouped.get(video.id, []):
-            times.append(frame.time)
-        ordered = sorted(times)
-        return tuple(ordered)

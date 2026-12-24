@@ -8,6 +8,7 @@ class SongShotUses:
     uses: dict
     video_cuts: dict
     earlier_by_path: dict
+    times_by_path: dict
 
     def partner(self, *, path: str, frame_time: float, other_path: str):
         return self.partners.get((path, frame_time, other_path))
@@ -17,6 +18,16 @@ class SongShotUses:
         if held is None:
             return False
         if held == source_time:
+            return False
+        return True
+
+    def allows(self, *, path_a: str, time_a: float, path_b: str, time_b: float) -> bool:
+        held = self.partner(path=path_a, frame_time=time_a, other_path=path_b)
+        if held is not None and held != time_b:
+            return False
+        if held is None and self.taken(
+            path=path_b, frame_time=time_b, other_path=path_a, source_time=time_a,
+        ) is True:
             return False
         return True
 

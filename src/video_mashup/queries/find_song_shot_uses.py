@@ -3,8 +3,10 @@ from video_mashup.value_objects.song_shot_uses import SongShotUses
 
 
 class FindSongShotUses:
-    def call(self, *, shots, videos, grouped, current_path: str, out_time: float) -> SongShotUses:
-        times_by_path = self._times(shots=shots, videos=videos, grouped=grouped, current_path=current_path)
+    def call(self, *, shots, videos, grouped, current_path: str, out_time: float, extra_path: str | None = None) -> SongShotUses:
+        times_by_path = self._times(
+            shots=shots, videos=videos, grouped=grouped, current_path=current_path, extra_path=extra_path,
+        )
         partners = {}
         uses = {}
         video_cuts = {}
@@ -29,12 +31,14 @@ class FindSongShotUses:
             finder = FindNearestFrameTime()
             source_time = finder.call(times=current_times, moment=out_time)
         return SongShotUses(
-            source_time=source_time, partners=partners, uses=uses,
-            video_cuts=video_cuts, earlier_by_path=self._earlier(shots=shots),
+            source_time=source_time, partners=partners, uses=uses, video_cuts=video_cuts,
+            earlier_by_path=self._earlier(shots=shots), times_by_path=times_by_path,
         )
 
-    def _times(self, *, shots, videos, grouped, current_path: str):
+    def _times(self, *, shots, videos, grouped, current_path: str, extra_path: str | None):
         wanted = {current_path}
+        if extra_path is not None:
+            wanted.add(extra_path)
         for shot in shots:
             wanted.add(shot.video_path)
         by_path = {}

@@ -59,7 +59,7 @@ class BuildSongShots:
     def _finish(self, *, chosen, videos, durations, grouped, cache, refine: bool):
         snapper = SnapSongShots()
         picked = snapper.call(shots=chosen, durations=durations, videos=videos)
-        if refine is not True:
+        if refine is False:
             return picked
         refined = self._refine(shots=chosen, videos=videos, durations=durations, cache=cache)
         snapped = snapper.call(shots=refined, durations=durations, videos=videos)
