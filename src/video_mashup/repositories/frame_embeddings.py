@@ -1,3 +1,5 @@
+from video_mashup.repositories.cached_video_row import VIDEO_COLUMNS
+from video_mashup.repositories.cached_video_row import cached_video
 from video_mashup.repositories.fingerprint_store import FingerprintStore
 from video_mashup.value_objects.cached_video import CachedVideo
 
@@ -27,8 +29,7 @@ class FrameEmbeddings:
     ) -> tuple[CachedVideo, ...]:
         connection = self._store.connection()
         rows = connection.execute(
-            "SELECT id, path, file_size, mtime_ns, fps, duration, sample_fps, "
-            "video_group, width, height FROM videos "
+            f"SELECT {VIDEO_COLUMNS} FROM videos "
             "WHERE file_size = ? AND id != ? AND EXISTS ("
             "SELECT 1 FROM frames WHERE frames.video_id = videos.id "
             "AND frames.embedding IS NOT NULL LIMIT 1"
@@ -37,13 +38,7 @@ class FrameEmbeddings:
         ).fetchall()
         videos: list[CachedVideo] = []
         for row in rows:
-            videos.append(
-                CachedVideo(
-                    id=row[0], path=row[1], file_size=row[2], mtime_ns=row[3],
-                    fps=row[4], duration=row[5], sample_fps=row[6], group=row[7],
-                    width=row[8], height=row[9],
-                )
-            )
+            videos.append(cached_video(row=row))
         return tuple(videos)
 
     def embeddings_for(self, *, video_id: int) -> tuple[tuple[float, bytes], ...]:

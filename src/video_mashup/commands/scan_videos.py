@@ -6,6 +6,7 @@ from video_mashup.commands.sample_video_frames import SampleVideoFrames
 from video_mashup.queries.find_identical_stored_video import FindIdenticalStoredVideo
 from video_mashup.queries.find_video_files import FindVideoFiles
 from video_mashup.repositories.fingerprint_store import FingerprintStore
+from video_mashup.repositories.same_size_videos import SameSizeVideos
 from video_mashup.repositories.save_video_frames import SaveVideoFrames
 from video_mashup.value_objects.cached_video import CachedVideo
 from video_mashup.value_objects.scan_result import ScanResult
@@ -62,10 +63,11 @@ class ScanVideos:
                         if existing.group != group:
                             store.update_group(path=resolved, group=group)
                 continue
-            stored_videos = store.list_videos()
+            lookup = SameSizeVideos(store=store)
+            stored_videos = lookup.call(path=resolved, file_size=stat.st_size)
             finder = FindIdenticalStoredVideo()
             source = finder.call(
-                path=resolved, file_size=stat.st_size, sample_fps=sample_fps, videos=stored_videos,
+                path=resolved, sample_fps=sample_fps, videos=stored_videos,
             )
             if source is not None:
                 copier = CopyStoredVideo()
