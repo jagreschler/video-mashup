@@ -6,9 +6,14 @@ import numpy as np
 from scan_helpers import run_cli
 from scan_helpers import scan_folder
 from video_builders import write_solid_video
+from video_mashup.queries.build_song_shots import BuildSongShots
 from video_mashup.repositories.fingerprint_store import FingerprintStore
 from video_mashup.repositories.song_library import SongLibrary
+from video_mashup.value_objects.cached_video import CachedVideo
+from video_mashup.value_objects.candidate_pair import CandidatePair
+from video_mashup.value_objects.match_cut import MatchCut
 from video_mashup.value_objects.song_cuts import SongCuts
+from video_mashup.value_objects.stored_frame import StoredFrame
 
 
 def _blob(values: list[float]) -> bytes:
@@ -227,3 +232,107 @@ def test_song_batch_fills_missing_matches_once(tmp_path: Path) -> None:
     assert second.returncode == 0, second.stderr
     for line in second.stdout.splitlines():
         assert ".mp4" not in line or line.startswith("[") is False
+
+
+def _fixed_video(*, video_id: int, name: str, duration: float) -> CachedVideo:
+    return CachedVideo(
+        id=video_id, path=f"/videos/{name}", file_size=10, mtime_ns=1, fps=10.0,
+        duration=duration, sample_fps=2.0,
+    )
+
+
+def _fixed_library():
+    names = ("beach.mp4", "hike.mp4", "ocean.mp4", "sunset.mp4")
+    vectors = {
+        "beach.mp4": [1.0, 0.0, 0.0, 0.0],
+        "hike.mp4": [0.99, 0.1, 0.0, 0.0],
+        "ocean.mp4": [0.98, 0.2, 0.0, 0.0],
+        "sunset.mp4": [0.97, 0.24, 0.0, 0.0],
+    }
+    videos = []
+    frames = []
+    embeddings = {}
+    for index, name in enumerate(names, start=1):
+        video = _fixed_video(video_id=index, name=name, duration=4.0)
+        videos.append(video)
+        rows = []
+        stamp = 0.0
+        while stamp + 0.0005 < video.duration:
+            frames.append(StoredFrame(video_id=video.id, time=stamp, fingerprint="0000000000000000"))
+            rows.append((stamp, _blob(vectors[name])))
+            stamp = stamp + 0.5
+        embeddings[video.id] = tuple(rows)
+    scores = (
+        ("beach.mp4", "sunset.mp4", 0.99),
+        ("beach.mp4", "hike.mp4", 0.80),
+        ("beach.mp4", "ocean.mp4", 0.70),
+        ("sunset.mp4", "hike.mp4", 0.95),
+        ("sunset.mp4", "ocean.mp4", 0.75),
+        ("hike.mp4", "ocean.mp4", 0.85),
+    )
+    pairs = []
+    for left, right, score in scores:
+        path_a = f"/videos/{left}"
+        path_b = f"/videos/{right}"
+        cut = MatchCut(path_a=path_a, path_b=path_b, time_a=0.0, time_b=0.0, distance=0, similarity=score)
+        pairs.append(CandidatePair(path_a=path_a, path_b=path_b, cuts=(cut,), best_distance=0, average_distance=0.0))
+    return tuple(videos), tuple(frames), embeddings, tuple(pairs)
+
+
+def _combo(*, shots) -> str:
+    paths = []
+    for shot in shots:
+        paths.append(shot.video_path)
+    unique = sorted(set(paths))
+    return json.dumps(unique)
+
+
+def _assert_forward_song(*, shots, durations) -> None:
+    assert len(shots) == len(durations)
+    cursors = {}
+    for shot, duration in zip(shots, durations):
+        assert shot.duration_seconds == duration
+        previous = cursors.get(shot.video_path, 0.0)
+        assert shot.in_seconds + 0.0005 >= previous
+        cursors[shot.video_path] = shot.out_seconds
+
+
+def test_song_plan_falls_back_when_saved_ranking_dead_ends() -> None:
+    videos, frames, embeddings, pairs = _fixed_library()
+    durations = (2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0)
+    builder = BuildSongShots()
+    old = builder.call(
+        videos=videos, frames=frames, durations=durations, max_distance=10, max_videos=3,
+        refine=False, embeddings=embeddings, pairs=None,
+    )
+    _assert_forward_song(shots=old, durations=durations)
+    shots = builder.call(
+        videos=videos, frames=frames, durations=durations, max_distance=10, max_videos=3,
+        refine=False, embeddings=embeddings, pairs=pairs,
+    )
+    _assert_forward_song(shots=shots, durations=durations)
+
+
+def test_song_plan_uses_old_search_when_saved_matches_only_repeat_used_combinations() -> None:
+    videos, frames, embeddings, pairs = _fixed_library()
+    durations = (2.0, 2.0)
+    used = (
+        json.dumps(["/videos/beach.mp4", "/videos/sunset.mp4"]),
+        json.dumps(["/videos/hike.mp4", "/videos/sunset.mp4"]),
+        json.dumps(["/videos/hike.mp4", "/videos/ocean.mp4"]),
+    )
+    builder = BuildSongShots()
+    old = builder.call(
+        videos=videos, frames=frames, durations=durations, max_distance=10, max_videos=2,
+        refine=False, embeddings=embeddings, pairs=None, used_combos=used,
+    )
+    old_key = _combo(shots=old)
+    assert old_key not in used
+    shots = builder.call(
+        videos=videos, frames=frames, durations=durations, max_distance=10, max_videos=2,
+        refine=False, embeddings=embeddings, pairs=pairs, used_combos=used,
+    )
+    chosen = _combo(shots=shots)
+    assert chosen not in used
+    assert chosen == old_key
+    _assert_forward_song(shots=shots, durations=durations)

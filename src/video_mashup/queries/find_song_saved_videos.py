@@ -33,8 +33,6 @@ class FindSongSavedVideos:
                 delayed.append(video)
             else:
                 chosen.append(video)
-        if len(chosen) == 0:
-            return tuple(delayed)
         return tuple(chosen + delayed)
 
     def _other(self, *, pair, current_path: str) -> str | None:
