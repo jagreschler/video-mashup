@@ -1,4 +1,5 @@
 import json
+import time
 from pathlib import Path
 
 import numpy as np
@@ -297,42 +298,101 @@ def _assert_forward_song(*, shots, durations) -> None:
         cursors[shot.video_path] = shot.out_seconds
 
 
-def test_song_plan_falls_back_when_saved_ranking_dead_ends() -> None:
+def _names_of(*, shots) -> list[str]:
+    names = []
+    for shot in shots:
+        names.append(shot.video_path.split("/")[-1])
+    return names
+
+
+def _assert_footage_once(*, shots) -> None:
+    ranges = {}
+    for shot in shots:
+        ranges.setdefault(shot.video_path, []).append((shot.in_seconds, shot.out_seconds))
+    for path, spans in ranges.items():
+        ordered = sorted(spans)
+        previous_out = 0.0
+        for start, end in ordered:
+            assert start + 0.0005 >= previous_out
+            previous_out = end
+
+
+def test_song_plan_backs_up_when_the_first_choices_get_stuck() -> None:
     videos, frames, embeddings, pairs = _fixed_library()
     durations = (2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0)
     builder = BuildSongShots()
-    old = builder.call(
-        videos=videos, frames=frames, durations=durations, max_distance=10, max_videos=3,
-        refine=False, embeddings=embeddings, pairs=None,
-    )
-    _assert_forward_song(shots=old, durations=durations)
     shots = builder.call(
         videos=videos, frames=frames, durations=durations, max_distance=10, max_videos=3,
         refine=False, embeddings=embeddings, pairs=pairs,
     )
+    names = _names_of(shots=shots)
+    assert names[0] == "beach.mp4"
+    assert names[1] == "sunset.mp4"
+    assert names[2] == "hike.mp4"
     _assert_forward_song(shots=shots, durations=durations)
+    _assert_footage_once(shots=shots)
 
 
-def test_song_plan_uses_old_search_when_saved_matches_only_repeat_used_combinations() -> None:
+def test_song_plan_backs_up_when_saved_matches_only_repeat_used_combinations() -> None:
     videos, frames, embeddings, pairs = _fixed_library()
     durations = (2.0, 2.0)
     used = (
         json.dumps(["/videos/beach.mp4", "/videos/sunset.mp4"]),
-        json.dumps(["/videos/hike.mp4", "/videos/sunset.mp4"]),
-        json.dumps(["/videos/hike.mp4", "/videos/ocean.mp4"]),
+        json.dumps(["/videos/beach.mp4", "/videos/hike.mp4"]),
     )
     builder = BuildSongShots()
-    old = builder.call(
-        videos=videos, frames=frames, durations=durations, max_distance=10, max_videos=2,
-        refine=False, embeddings=embeddings, pairs=None, used_combos=used,
-    )
-    old_key = _combo(shots=old)
-    assert old_key not in used
     shots = builder.call(
         videos=videos, frames=frames, durations=durations, max_distance=10, max_videos=2,
         refine=False, embeddings=embeddings, pairs=pairs, used_combos=used,
     )
+    names = _names_of(shots=shots)
+    assert names == ["beach.mp4", "ocean.mp4"]
     chosen = _combo(shots=shots)
     assert chosen not in used
-    assert chosen == old_key
     _assert_forward_song(shots=shots, durations=durations)
+    _assert_footage_once(shots=shots)
+
+
+def test_backed_up_choice_leaves_the_abandoned_video_free() -> None:
+    videos, frames, embeddings, pairs = _fixed_library()
+    durations = (2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0)
+    builder = BuildSongShots()
+    shots = builder.call(
+        videos=videos, frames=frames, durations=durations, max_distance=10, max_videos=3,
+        refine=False, embeddings=embeddings, pairs=pairs,
+    )
+    names = _names_of(shots=shots)
+    assert names[1] == "sunset.mp4"
+    ocean_starts = []
+    sunset_starts = []
+    for shot in shots:
+        if shot.video_path.endswith("ocean.mp4"):
+            ocean_starts.append(shot.in_seconds)
+        if shot.video_path.endswith("sunset.mp4"):
+            sunset_starts.append(shot.in_seconds)
+    assert len(ocean_starts) > 0
+    assert ocean_starts[0] == 0.0
+    assert sunset_starts[0] == 0.0
+    _assert_footage_once(shots=shots)
+
+
+def test_song_plan_that_cannot_fill_the_song_ends_promptly() -> None:
+    videos, frames, embeddings, pairs = _fixed_library()
+    short = []
+    for video in videos:
+        short.append(_fixed_video(video_id=video.id, name=video.path.split("/")[-1], duration=2.0))
+    durations = (2.0, 2.0, 2.0, 2.0, 2.0, 2.0)
+    builder = BuildSongShots()
+    started = time.perf_counter()
+    raised = False
+    try:
+        builder.call(
+            videos=tuple(short), frames=frames, durations=durations, max_distance=10, max_videos=4,
+            refine=False, embeddings=embeddings, pairs=pairs,
+        )
+    except RuntimeError as error:
+        raised = True
+        assert str(error) == "Could not build a mash-up plan from the scanned videos"
+    elapsed = time.perf_counter() - started
+    assert raised is True
+    assert elapsed < 2.0

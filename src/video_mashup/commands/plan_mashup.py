@@ -23,7 +23,7 @@ class PlanMashup:
         name: str | None = None, same_name: bool = False, max_videos: int = 8, pairs=None, save: bool = True,
         song_name: str | None = None, shot_durations: tuple[float, ...] | None = None, strategy: str = "smooth",
         orientation: str | None = None, min_visual_score: float = 0.55, fill_matches: bool = True,
-        recap_length: float | None = None,
+        recap_length: float | None = None, used_edits=(),
     ) -> MashupPlan:
         backfill = BackfillVideoDimensions()
         backfill.call(db_path=db_path)
@@ -65,7 +65,7 @@ class PlanMashup:
             max_distance=max_distance, different_dates=different_dates, refine=refine,
             min_similarity=min_similarity, same_name=same_name, max_videos=max_videos,
             shot_durations=shot_durations, strategy=strategy, orientation=orientation,
-            min_visual_score=min_visual_score,
+            min_visual_score=min_visual_score, used_edits=used_edits,
         )
         if shot_durations is not None:
             target_length = 0.0

@@ -15,7 +15,7 @@ class BuildSongShots:
         self, *, videos: tuple[CachedVideo, ...], frames: tuple[StoredFrame, ...], durations: tuple[float, ...],
         max_distance: int, max_videos: int = 8, used_combos: tuple[str, ...] = (), refine: bool = True,
         min_similarity: float = 0.65, embeddings=None, different_dates: bool = False, same_name: bool = False,
-        cache=None, refined_cuts=None, pairs=None,
+        cache=None, refined_cuts=None, pairs=None, used_edits=(),
     ) -> tuple[MashupShot, ...]:
         grouper = GroupStoredFrames()
         grouped = grouper.call(frames=frames)
@@ -24,26 +24,14 @@ class BuildSongShots:
         indexer = BuildEmbeddingIndex()
         index = indexer.call(embeddings=embeddings)
         openings = self._openings(videos=videos, first=durations[0])
-        saved_best, saved_fallback = self._choose(
+        chosen, fallback = self._choose(
             openings=openings, videos=videos, grouped=grouped, durations=durations, max_distance=max_distance,
             max_videos=max_videos, used_combos=used_combos, embeddings=embeddings, embedding_index=index,
             different_dates=different_dates, same_name=same_name, min_similarity=min_similarity,
-            refined_cuts=refined_cuts, pairs=pairs,
+            refined_cuts=refined_cuts, pairs=pairs, used_edits=used_edits,
         )
-        chosen = saved_best
-        old_fallback = None
-        if chosen is None and self._has_pairs(pairs=pairs) is True:
-            old_best, old_fallback = self._choose(
-                openings=openings, videos=videos, grouped=grouped, durations=durations, max_distance=max_distance,
-                max_videos=max_videos, used_combos=used_combos, embeddings=embeddings, embedding_index=index,
-                different_dates=different_dates, same_name=same_name, min_similarity=min_similarity,
-                refined_cuts=refined_cuts, pairs=None,
-            )
-            chosen = old_best
         if chosen is None:
-            chosen = saved_fallback
-        if chosen is None:
-            chosen = old_fallback
+            chosen = fallback
         if chosen is None:
             raise RuntimeError("Could not build a mash-up plan from the scanned videos")
         if refine is True:
@@ -53,38 +41,69 @@ class BuildSongShots:
 
     def _choose(
         self, *, openings, videos, grouped, durations, max_distance, max_videos, used_combos, embeddings,
-        embedding_index, different_dates, same_name, min_similarity, refined_cuts, pairs,
+        embedding_index, different_dates, same_name, min_similarity, refined_cuts, pairs, used_edits,
     ):
-        best = None
         fallback = None
         failed = 0
-        walker = WalkSongOpening()
+        stuck = []
+        shared = dict(
+            videos=videos, grouped=grouped, durations=durations, max_distance=max_distance, max_videos=max_videos,
+            embeddings=embeddings, embedding_index=embedding_index, different_dates=different_dates, same_name=same_name,
+            min_similarity=min_similarity, refined_cuts=refined_cuts, pairs=pairs, used_combos=used_combos, used_edits=used_edits,
+        )
         for opening in openings:
-            shots = walker.call(
-                opening=opening, videos=videos, grouped=grouped, durations=durations, max_distance=max_distance,
-                max_videos=max_videos, embeddings=embeddings, embedding_index=embedding_index,
-                different_dates=different_dates, same_name=same_name, min_similarity=min_similarity,
-                refined_cuts=refined_cuts, pairs=pairs,
-            )
+            shots = self._walk(opening=opening, shared=shared, backup=False)
             if shots is None:
+                stuck.append(opening)
                 failed = failed + 1
                 if failed >= 25:
                     break
                 continue
-            if fallback is None:
+            if self._better_fallback(shots=shots, fallback=fallback, used_edits=used_edits) is True:
                 fallback = shots
-            if self._combo_key(shots=shots) in used_combos:
+            if self._combo_key(shots=shots) not in used_combos:
+                return shots, fallback
+            backed = self._walk(opening=opening, shared=shared, backup=True)
+            if backed is None:
                 continue
-            best = shots
-            break
-        return best, fallback
+            if self._better_fallback(shots=backed, fallback=fallback, used_edits=used_edits) is True:
+                fallback = backed
+            if self._combo_key(shots=backed) not in used_combos:
+                return backed, fallback
+        for opening in stuck:
+            backed = self._walk(opening=opening, shared=shared, backup=True)
+            if backed is None:
+                continue
+            if self._better_fallback(shots=backed, fallback=fallback, used_edits=used_edits) is True:
+                fallback = backed
+            if self._combo_key(shots=backed) not in used_combos:
+                return backed, fallback
+        return None, fallback
 
-    def _has_pairs(self, *, pairs) -> bool:
-        if pairs is None:
+    def _walk(self, *, opening, shared, backup):
+        walker = WalkSongOpening()
+        return walker.call(
+            opening=opening, videos=shared["videos"], grouped=shared["grouped"], durations=shared["durations"],
+            max_distance=shared["max_distance"], max_videos=shared["max_videos"], embeddings=shared["embeddings"],
+            embedding_index=shared["embedding_index"], different_dates=shared["different_dates"], same_name=shared["same_name"],
+            min_similarity=shared["min_similarity"], refined_cuts=shared["refined_cuts"], pairs=shared["pairs"],
+            used_combos=shared["used_combos"], used_edits=shared["used_edits"], backup=backup,
+        )
+
+    def _better_fallback(self, *, shots, fallback, used_edits) -> bool:
+        if fallback is None:
+            return True
+        if self._edit_key(shots=shots) in used_edits:
             return False
-        if len(pairs) == 0:
-            return False
-        return True
+        if self._edit_key(shots=fallback) in used_edits:
+            return True
+        return False
+
+    def _edit_key(self, *, shots) -> tuple:
+        edit = []
+        for shot in shots:
+            edit.append((shot.video_path, shot.in_seconds))
+        return tuple(edit)
 
     def _openings(self, *, videos, first: float):
         chosen = []
