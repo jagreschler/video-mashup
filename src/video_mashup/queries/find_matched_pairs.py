@@ -4,8 +4,8 @@ from video_mashup.value_objects.frame_pair import FramePair
 
 class FindMatchedPairs:
     def call(self, *, shots, db_path: str):
-        pairs = []
-        finder = FindNearestScannedFrame()
+        cuts = []
+        moments = []
         index = 0
         while index < len(shots) - 1:
             shot = shots[index]
@@ -21,8 +21,17 @@ class FindMatchedPairs:
                 continue
             if shot.video_path == following.video_path:
                 continue
-            left_time = finder.call(db_path=db_path, path=shot.video_path, moment=shot.out_seconds)
-            right_time = finder.call(db_path=db_path, path=following.video_path, moment=following.in_seconds)
+            cuts.append((shot, following))
+            moments.append((shot.video_path, shot.out_seconds))
+            moments.append((following.video_path, following.in_seconds))
+        finder = FindNearestScannedFrame()
+        nearest = finder.call(db_path=db_path, moments=tuple(moments))
+        pairs = []
+        nearest_index = 0
+        for shot, following in cuts:
+            left_time = nearest[nearest_index]
+            right_time = nearest[nearest_index + 1]
+            nearest_index = nearest_index + 2
             pairs.append(self._pair(
                 path_a=shot.video_path, time_a=left_time,
                 path_b=following.video_path, time_b=right_time,
