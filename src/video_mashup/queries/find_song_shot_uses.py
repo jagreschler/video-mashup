@@ -4,11 +4,11 @@ from video_mashup.value_objects.song_shot_uses import SongShotUses
 
 class FindSongShotUses:
     def call(
-        self, *, shots, videos, grouped, current_path: str, out_time: float,
+        self, *, shots, settings, current_path: str, out_time: float,
         extra_path: str | None = None,
     ) -> SongShotUses:
         times_by_path = self._times(
-            shots=shots, videos=videos, grouped=grouped, current_path=current_path, extra_path=extra_path,
+            shots=shots, settings=settings, current_path=current_path, extra_path=extra_path,
         )
         partners = {}
         uses = {}
@@ -38,15 +38,16 @@ class FindSongShotUses:
             earlier_by_path=self._earlier(shots=shots), times_by_path=times_by_path,
         )
 
-    def _times(self, *, shots, videos, grouped, current_path: str, extra_path: str | None):
+    def _times(self, *, shots, settings, current_path: str, extra_path: str | None):
         wanted = {current_path}
         if extra_path is not None:
             wanted.add(extra_path)
         for shot in shots:
             wanted.add(shot.video_path)
         by_path = {}
-        for video in videos:
+        for video in settings.videos:
             by_path[video.path] = video
+        grouped = settings.grouped
         times_by_path = {}
         for path in wanted:
             video = by_path.get(path)

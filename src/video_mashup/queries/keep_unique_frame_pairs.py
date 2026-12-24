@@ -6,11 +6,11 @@ from video_mashup.value_objects.song_shot_uses import SongShotUses
 
 
 class KeepUniqueFramePairs:
-    def call(self, *, picked, refined, videos, grouped):
+    def call(self, *, picked, refined, settings):
         by_path = {}
-        for video in videos:
+        for video in settings.videos:
             by_path[video.path] = video
-        times = self._times(picked=picked, videos=videos, grouped=grouped)
+        times = self._times(picked=picked, settings=settings)
         shots = list(picked)
         for index in range(1, len(shots)):
             start = refined[index].in_seconds
@@ -20,11 +20,11 @@ class KeepUniqueFramePairs:
                     shots = list(trial)
         return tuple(shots)
 
-    def _times(self, *, picked, videos, grouped):
+    def _times(self, *, picked, settings):
         reader = FindSongShotUses()
         first = picked[0]
         uses = reader.call(
-            shots=picked, videos=videos, grouped=grouped,
+            shots=picked, settings=settings,
             current_path=first.video_path, out_time=first.out_seconds,
         )
         return uses.times_by_path

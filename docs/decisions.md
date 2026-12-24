@@ -378,6 +378,12 @@ A saved refined landing is used only when it keeps that rule against the cuts al
 
 This snapshot is version `0.46.0`.
 
+## 2026-12-24 — Song search passes one settings object
+
+Song planning already builds one `SongSearchSettings` object. The cut search, saved-cut check, and unique-pair pass now take that object instead of unpacking the videos, grouped frames, embedding index, similarity limit, hash distance, and saved refined cuts into separate arguments. What still differs for each cut stays a separate argument: the current video, the out time, the allowed videos, the needed length, and the shots planned so far. Plans stay the same. Any matching frames between two videos must have unique frame number pairs.
+
+This snapshot is version `0.47.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

@@ -4,20 +4,20 @@ from video_mashup.queries.find_song_shot_uses import FindSongShotUses
 
 
 class FindSongEmbeddingCut:
-    def call(
-        self, *, current, out_time: float, videos, library, index, grouped, min_similarity: float, needed: float, shots,
-    ):
+    def call(self, *, current, out_time: float, videos, settings, needed: float, shots):
         reader = FindSongShotUses()
         uses = reader.call(
-            shots=shots, videos=library, grouped=grouped, current_path=current.path, out_time=out_time,
+            shots=shots, settings=settings, current_path=current.path, out_time=out_time,
         )
         source_time = uses.source_time
         if source_time is None:
             return None
+        index = settings.embedding_index
         source = self._source_vector(index=index, video_id=current.id, time=source_time)
         if source is None:
             return None
         best = None
+        min_similarity = settings.min_similarity
         for video in videos:
             entry = index.get(video.id)
             if entry is None:
@@ -53,7 +53,8 @@ class FindSongEmbeddingCut:
             return None
         return best[6], best[5], 0
 
-    def embedded(self, *, video, index) -> bool:
+    def embedded(self, *, video, settings) -> bool:
+        index = settings.embedding_index
         entry = index.get(video.id)
         if entry is None:
             return False

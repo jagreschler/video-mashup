@@ -6,6 +6,7 @@ from song_pair_fakes import pairs_are_unique
 from song_pair_fakes import plan
 from song_pair_fakes import saved_cut
 from song_pair_fakes import shot
+from song_pair_fakes import song_settings
 from song_pair_fakes import video
 from song_pair_fakes import write_clip
 from video_mashup.queries.find_nearest_frame_time import FindNearestFrameTime
@@ -58,7 +59,8 @@ def test_one_refined_cut_can_stay_picked_while_another_keeps_its_refined_time() 
         shot(index=4, path=sunset.path, start=4.3, duration=2.0, to_seconds=None),
     )
     keeper = KeepUniqueFramePairs()
-    shots = keeper.call(picked=picked, refined=refined, videos=videos, grouped=grouped)
+    settings = song_settings(videos=videos, grouped=grouped)
+    shots = keeper.call(picked=picked, refined=refined, settings=settings)
     assert shots[1].in_seconds == 0.3
     assert shots[2].in_seconds == 4.0
     assert shots[3].in_seconds == 4.3
@@ -86,7 +88,8 @@ def test_a_moved_start_is_refused_when_only_the_next_cut_would_break_the_rule() 
         shot(index=5, path=beach.path, start=6.0, duration=3.0, to_seconds=None),
     )
     keeper = KeepUniqueFramePairs()
-    shots = keeper.call(picked=picked, refined=refined, videos=videos, grouped=grouped)
+    settings = song_settings(videos=videos, grouped=grouped)
+    shots = keeper.call(picked=picked, refined=refined, settings=settings)
     assert shots[1].in_seconds == 0.0
     assert shots[1].out_seconds == 3.0
     assert shots[2].in_seconds == 0.0

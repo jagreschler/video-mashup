@@ -1,6 +1,6 @@
 import numpy as np
 
-from video_mashup.queries.build_embedding_index import BuildEmbeddingIndex
+from song_pair_fakes import song_settings
 from video_mashup.queries.find_song_embedding_cut import FindSongEmbeddingCut
 from video_mashup.queries.find_song_hash_cut import FindSongHashCut
 from video_mashup.queries.group_stored_frames import GroupStoredFrames
@@ -30,12 +30,11 @@ def _shot(*, index: int, path: str, start: float, stop: float, to_seconds: float
     return MashupShot(index=index, video_path=path, in_seconds=start, out_seconds=stop, duration_seconds=stop - start, transition_out=transition)
 
 
-def _index(*video_ids: int, stamp: float = 2.0) -> dict:
+def _embeddings(*video_ids: int, stamp: float = 2.0) -> dict:
     embeddings = {}
     for video_id in video_ids:
         embeddings[video_id] = ((0.0, BLOB), (stamp, BLOB))
-    builder = BuildEmbeddingIndex()
-    return builder.call(embeddings=embeddings)
+    return embeddings
 
 
 def _embed(*, current, out_time, videos, library, shots, needed=2.0):
@@ -43,9 +42,9 @@ def _embed(*, current, out_time, videos, library, shots, needed=2.0):
     ids = []
     for video in library:
         ids.append(video.id)
+    settings = song_settings(videos=library, grouped=_frames(*ids), embeddings=_embeddings(*ids))
     return finder.call(
-        current=current, out_time=out_time, videos=videos, library=library, index=_index(*ids),
-        grouped=_frames(*ids), min_similarity=0.65, needed=needed, shots=shots,
+        current=current, out_time=out_time, videos=videos, settings=settings, needed=needed, shots=shots,
     )
 
 
@@ -100,9 +99,14 @@ def test_hash_search_keeps_unique_frame_number_pairs() -> None:
     hike = _video(video_id=3, name="hike.mp4", duration=4.0)
     finder = FindSongHashCut()
     shots = (_shot(index=1, path=beach.path, start=0.0, stop=2.0, to_seconds=0.0), _shot(index=2, path=sunset.path, start=0.0, stop=2.0, to_seconds=0.0))
-    found = finder.call(current=beach, out_time=2.0, videos=(sunset,), library=(beach, sunset, hike), grouped=_frames(1, 2, 3), max_distance=0, needed=2.0, shots=shots)
+    settings = song_settings(videos=(beach, sunset, hike), grouped=_frames(1, 2, 3), max_distance=0)
+    found = finder.call(
+        current=beach, out_time=2.0, videos=(sunset,), settings=settings, needed=2.0, shots=shots,
+    )
     taken = shots + (_shot(index=3, path=hike.path, start=0.0, stop=2.0, to_seconds=0.0),)
-    other = finder.call(current=beach, out_time=0.0, videos=(sunset,), library=(beach, sunset, hike), grouped=_frames(1, 2, 3), max_distance=0, needed=2.0, shots=taken)
+    other = finder.call(
+        current=beach, out_time=0.0, videos=(sunset,), settings=settings, needed=2.0, shots=taken,
+    )
     assert found[1] == 0.0
     assert other[1] == 2.0
 
@@ -121,10 +125,12 @@ def _odd_found(*, shots):
     beach = _video(video_id=1, name="beach.mp4", duration=6.0)
     sunset = _video(video_id=2, name="sunset.mp4", duration=6.0)
     finder = FindSongEmbeddingCut()
+    settings = song_settings(
+        videos=(beach, sunset), grouped=_frames(1, 2, stamp=2.002),
+        embeddings=_embeddings(1, 2, stamp=2.002),
+    )
     return finder.call(
-        current=beach, out_time=2.002, videos=(sunset,), library=(beach, sunset),
-        index=_index(1, 2, stamp=2.002), grouped=_frames(1, 2, stamp=2.002),
-        min_similarity=0.65, needed=2.0, shots=shots,
+        current=beach, out_time=2.002, videos=(sunset,), settings=settings, needed=2.0, shots=shots,
     )
 
 

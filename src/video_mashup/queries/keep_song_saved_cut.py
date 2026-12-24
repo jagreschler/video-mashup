@@ -4,11 +4,11 @@ from video_mashup.queries.find_song_shot_uses import FindSongShotUses
 
 class KeepSongSavedCut:
     def call(
-        self, *, refined_cuts, shots, videos, grouped, current, out_time: float,
+        self, *, settings, shots, current, out_time: float,
         video_b, picked_time: float, needed: float,
     ) -> float:
         saved = self._cached(
-            refined_cuts=refined_cuts, path_a=current.path, path_b=video_b.path,
+            refined_cuts=settings.refined_cuts, path_a=current.path, path_b=video_b.path,
             time_a=out_time, time_b=picked_time,
         )
         if saved is None:
@@ -16,7 +16,7 @@ class KeepSongSavedCut:
         if video_b.duration - saved + 0.0005 < needed:
             return picked_time
         if self._keeps(
-            shots=shots, videos=videos, grouped=grouped, current=current,
+            shots=shots, settings=settings, current=current,
             out_time=out_time, video_b=video_b, saved=saved,
         ) is True:
             return saved
@@ -33,10 +33,10 @@ class KeepSongSavedCut:
             return None
         return reverse.refined_out
 
-    def _keeps(self, *, shots, videos, grouped, current, out_time, video_b, saved) -> bool:
+    def _keeps(self, *, shots, settings, current, out_time, video_b, saved) -> bool:
         reader = FindSongShotUses()
         uses = reader.call(
-            shots=shots, videos=videos, grouped=grouped, current_path=current.path,
+            shots=shots, settings=settings, current_path=current.path,
             out_time=out_time, extra_path=video_b.path,
         )
         source_time = uses.source_time
