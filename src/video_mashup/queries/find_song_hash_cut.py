@@ -3,35 +3,52 @@ from video_mashup.queries.hamming_distance import HammingDistance
 
 
 class FindSongHashCut:
-    def call(self, *, current, out_time: float, videos, grouped, max_distance: int, needed: float, shots):
-        source = self._nearest_frame(frames=grouped.get(current.id, []), time=out_time)
+    def call(self, *, current, out_time: float, videos, library, grouped, max_distance: int, needed: float, shots):
+        reader = FindSongShotUses()
+        times_by_path, partners, uses = reader.call(
+            shots=shots, videos=library, grouped=grouped, current_path=current.path,
+        )
+        source_times = times_by_path.get(current.path)
+        if source_times is None or len(source_times) == 0:
+            return None
+        source_time = reader.nearest(times=source_times, moment=out_time)
+        source = self._frame_at(frames=grouped.get(current.id, []), time=source_time)
         if source is None:
             return None
         best = None
         hasher = HammingDistance()
-        uses = FindSongShotUses()
         for video in videos:
-            pair_count, earlier = uses.call(shots=shots, current_path=current.path, video_path=video.path)
+            held = reader.partner(
+                partners=partners, path=current.path, frame_time=source_time, other_path=video.path,
+            )
+            earlier = reader.earlier(shots=shots, video_path=video.path)
             for frame in grouped.get(video.id, []):
-                if video.duration - frame.time + 0.0005 < needed:
+                landing = frame.time
+                if held is not None and landing != held:
+                    continue
+                if held is None and reader.taken(
+                    partners=partners, path=video.path, frame_time=landing,
+                    other_path=current.path, source_time=source_time,
+                ) is True:
+                    continue
+                if video.duration - landing + 0.0005 < needed:
                     continue
                 distance = hasher.call(left=source.fingerprint, right=frame.fingerprint)
                 if distance > max_distance:
                     continue
-                overlap = uses.overlaps(earlier=earlier, landing=frame.time, needed=needed)
-                candidate = (pair_count, overlap, distance, video.path, frame.time, video)
+                pair_count = reader.uses_of(
+                    uses=uses, path_a=current.path, time_a=source_time, path_b=video.path, time_b=landing,
+                )
+                overlap = reader.overlaps(earlier=earlier, landing=landing, needed=needed)
+                candidate = (pair_count, overlap, distance, video.path, landing, video)
                 if best is None or candidate[:5] < best[:5]:
                     best = candidate
         if best is None:
             return None
         return best[5], best[4], best[2]
 
-    def _nearest_frame(self, *, frames, time: float):
-        best = None
-        best_gap = None
+    def _frame_at(self, *, frames, time: float):
         for frame in frames:
-            gap = abs(frame.time - time)
-            if best is None or gap < best_gap:
-                best = frame
-                best_gap = gap
-        return best
+            if frame.time == time:
+                return frame
+        return None

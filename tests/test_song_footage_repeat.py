@@ -83,7 +83,7 @@ def test_song_plan_does_not_bounce_between_the_same_two_videos() -> None:
     assert hike.path in used
 
 
-def test_song_plan_pulls_in_a_fresh_video_when_the_set_has_no_cut() -> None:
+def test_song_plan_keeps_unique_frame_number_pairs_when_an_opening_runs_out() -> None:
     beach = _video(video_id=1, name="beach.mp4", duration=6.0)
     sunset = _video(video_id=2, name="sunset.mp4", duration=6.0)
     hike = _video(video_id=3, name="hike.mp4", duration=6.0)
@@ -114,5 +114,12 @@ def test_song_plan_pulls_in_a_fresh_video_when_the_set_has_no_cut() -> None:
     for shot in shots:
         used.add(shot.video_path)
     assert len(shots) == 7
-    assert hike.path in used
-    assert len(used) == 3
+    assert shots[0].video_path == hike.path
+    assert shots[1].video_path == sunset.path
+    assert shots[1].in_seconds == 2.0
+    assert shots[2].video_path == hike.path
+    assert shots[2].in_seconds == 4.0
+    assert shots[3].video_path == sunset.path
+    assert shots[3].in_seconds == 4.0
+    assert beach.path not in used
+    assert len(used) == 2

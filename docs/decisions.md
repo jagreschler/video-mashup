@@ -364,6 +364,12 @@ When a mash-up is saved, SQLite adds one for every matched cut, keyed by the sca
 
 This snapshot is version `0.44.0`.
 
+## 2026-12-24 — Song cuts keep unique frame number pairs
+
+A `--song` cut now chooses by scanned frames. The source frame is the scanned frame nearest the moment the current shot ends, and the earlier frame wins a tie. Any matching frames between two videos must have unique frame number pairs. If that source frame already has a partner in a candidate video, the cut returns to that partner, or skips the video when the partner leaves too little footage. A frame with no partner yet may use only a free frame that matches well enough and leaves room for the next shot. Among the frames left, the planner prefers the frame pair used least in this song, then the landing that overlaps the fewest earlier shots, then the best match. A cached or refined time is kept only when the final moments still keep those pairs unique. Saved `pair_uses` counts, `used_combos`, and opening order are unchanged.
+
+This snapshot is version `0.45.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.
