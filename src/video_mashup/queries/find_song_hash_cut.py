@@ -3,19 +3,21 @@ from video_mashup.queries.hamming_distance import HammingDistance
 
 
 class FindSongHashCut:
-    def call(self, *, current, out_time: float, videos, library, grouped, max_distance: int, needed: float, shots):
+    def call(self, *, current, out_time: float, videos, settings, needed: float, shots):
         reader = FindSongShotUses()
         uses = reader.call(
-            shots=shots, videos=library, grouped=grouped, current_path=current.path, out_time=out_time,
+            shots=shots, settings=settings, current_path=current.path, out_time=out_time,
         )
         source_time = uses.source_time
         if source_time is None:
             return None
+        grouped = settings.grouped
         source = self._frame_at(frames=grouped.get(current.id, []), time=source_time)
         if source is None:
             return None
         best = None
         hasher = HammingDistance()
+        max_distance = settings.max_distance
         for video in videos:
             held = uses.partner(path=current.path, frame_time=source_time, other_path=video.path)
             earlier = uses.earlier(video_path=video.path)

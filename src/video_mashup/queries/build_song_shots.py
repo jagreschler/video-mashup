@@ -52,19 +52,19 @@ class BuildSongShots:
         chosen = best if best is not None else fallback
         if chosen is None:
             raise RuntimeError("Could not build a mash-up plan from the scanned videos")
-        return self._finish(
-            chosen=chosen, videos=videos, durations=durations, grouped=grouped, cache=cache, refine=refine,
-        )
+        return self._finish(chosen=chosen, settings=settings, cache=cache, refine=refine)
 
-    def _finish(self, *, chosen, videos, durations, grouped, cache, refine: bool):
+    def _finish(self, *, chosen, settings, cache, refine: bool):
         snapper = SnapSongShots()
-        picked = snapper.call(shots=chosen, durations=durations, videos=videos)
+        picked = snapper.call(shots=chosen, durations=settings.durations, videos=settings.videos)
         if refine is False:
             return picked
-        refined = self._refine(shots=chosen, videos=videos, durations=durations, cache=cache)
-        snapped = snapper.call(shots=refined, durations=durations, videos=videos)
+        refined = self._refine(
+            shots=chosen, videos=settings.videos, durations=settings.durations, cache=cache,
+        )
+        snapped = snapper.call(shots=refined, durations=settings.durations, videos=settings.videos)
         keeper = KeepUniqueFramePairs()
-        return keeper.call(picked=picked, refined=snapped, videos=videos, grouped=grouped)
+        return keeper.call(picked=picked, refined=snapped, settings=settings)
 
     def _openings(self, *, videos, first: float):
         chosen = []
@@ -91,8 +91,7 @@ class BuildSongShots:
             video_b = choice.video
             keeper = KeepSongSavedCut()
             to_seconds = keeper.call(
-                refined_cuts=settings.refined_cuts, shots=planned, videos=settings.videos,
-                grouped=settings.grouped, current=current, out_time=current_in + duration,
+                settings=settings, shots=planned, current=current, out_time=current_in + duration,
                 video_b=video_b, picked_time=choice.to_seconds, needed=settings.durations[step + 1],
             )
             transition = ShotTransition(

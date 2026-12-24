@@ -1,12 +1,14 @@
 import numpy as np
 
 from video_builders import write_video
+from video_mashup.queries.build_embedding_index import BuildEmbeddingIndex
 from video_mashup.queries.build_song_shots import BuildSongShots
 from video_mashup.queries.group_stored_frames import GroupStoredFrames
 from video_mashup.value_objects.cached_video import CachedVideo
 from video_mashup.value_objects.refined_cut import RefinedCut
 from video_mashup.value_objects.mashup_shot import MashupShot
 from video_mashup.value_objects.shot_transition import ShotTransition
+from video_mashup.value_objects.song_search_settings import SongSearchSettings
 from video_mashup.value_objects.stored_frame import StoredFrame
 
 BLOB = np.array([1.0, 0.0, 0.0, 0.0], dtype=np.float16).tobytes()
@@ -102,6 +104,22 @@ def library():
     sunset = video(video_id=2, name="sunset.mp4", duration=8.0)
     videos = (beach, sunset)
     return videos, frames_for(videos=videos), embeddings_for(videos=videos)
+
+
+def song_settings(
+    *, videos, grouped, embeddings=None, max_distance: int = 10, min_similarity: float = 0.65,
+    refined_cuts=None, max_videos: int = 8,
+) -> SongSearchSettings:
+    chosen = embeddings
+    if chosen is None:
+        chosen = {}
+    indexer = BuildEmbeddingIndex()
+    index = indexer.call(embeddings=chosen)
+    return SongSearchSettings(
+        videos=videos, grouped=grouped, durations=(2.0, 2.0), max_distance=max_distance,
+        max_videos=max_videos, embedding_index=index, different_dates=False, same_name=False,
+        min_similarity=min_similarity, refined_cuts=refined_cuts,
+    )
 
 
 def plan(*, videos, frames, embeddings, refined_cuts=None, refine=False, durations=(2.0, 2.0, 2.0, 2.0)):
