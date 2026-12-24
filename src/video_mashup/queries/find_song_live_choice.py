@@ -4,7 +4,7 @@ from video_mashup.queries.find_song_hash_cut import FindSongHashCut
 from video_mashup.value_objects.song_cut_choice import SongCutChoice
 
 
-class FindSongLiveChoices:
+class FindSongLiveChoice:
     def call(self, *, current, out_time: float, settings, used, cursors, needed: float, videos=None):
         allowed = videos
         if allowed is None:
@@ -13,13 +13,10 @@ class FindSongLiveChoices:
                 current=current, videos=settings.videos, different_dates=settings.different_dates,
                 same_name=settings.same_name, used=used, max_videos=settings.max_videos,
             )
-        found = self._choice(
+        return self._choice(
             current=current, out_time=out_time, settings=settings, videos=allowed,
             cursors=cursors, needed=needed,
         )
-        if found is None:
-            return ()
-        return (found,)
 
     def _choice(self, *, current, out_time, settings, videos, cursors, needed):
         embedder = FindSongEmbeddingCut()

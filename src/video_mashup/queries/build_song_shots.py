@@ -1,8 +1,8 @@
 import json
 
 from video_mashup.queries.build_embedding_index import BuildEmbeddingIndex
-from video_mashup.queries.find_song_fresh_choices import FindSongFreshChoices
-from video_mashup.queries.find_song_live_choices import FindSongLiveChoices
+from video_mashup.queries.find_song_fresh_choice import FindSongFreshChoice
+from video_mashup.queries.find_song_live_choice import FindSongLiveChoice
 from video_mashup.queries.group_stored_frames import GroupStoredFrames
 from video_mashup.queries.refine_shot_sequence import RefineShotSequence
 from video_mashup.queries.snap_song_shots import SnapSongShots
@@ -28,7 +28,7 @@ class BuildSongShots:
         index = indexer.call(embeddings=embeddings)
         settings = SongSearchSettings(
             videos=videos, grouped=grouped, durations=durations, max_distance=max_distance, max_videos=max_videos,
-            embeddings=embeddings, embedding_index=index, different_dates=different_dates, same_name=same_name,
+            embedding_index=index, different_dates=different_dates, same_name=same_name,
             min_similarity=min_similarity, refined_cuts=refined_cuts,
         )
         best, fallback = None, None
@@ -95,18 +95,16 @@ class BuildSongShots:
         return tuple(shots)
 
     def _choice(self, *, current, out_time, settings, used, needed, cursors):
-        live = FindSongLiveChoices()
-        choices = live.call(
+        live = FindSongLiveChoice()
+        choice = live.call(
             current=current, out_time=out_time, settings=settings, used=used, cursors=cursors, needed=needed,
         )
-        if len(choices) == 0 and len(used) >= settings.max_videos:
-            fresh = FindSongFreshChoices()
-            choices = fresh.call(
-                current=current, out_time=out_time, settings=settings, used=used, cursors=cursors, needed=needed,
-            )
-        if len(choices) == 0:
-            return None
-        return choices[0]
+        if choice is not None:
+            return choice
+        fresh = FindSongFreshChoice()
+        return fresh.call(
+            current=current, out_time=out_time, settings=settings, used=used, cursors=cursors, needed=needed,
+        )
 
     def _refine(self, *, shots, videos, durations, cache):
         shortest = durations[0]

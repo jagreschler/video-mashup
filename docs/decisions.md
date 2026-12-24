@@ -348,7 +348,7 @@ This snapshot is version `0.41.0`.
 
 ## 2026-12-24 — Song planning uses small search classes
 
-`plan --song` still chooses the same next cut as before. The search that used to live in one class is split into allowed videos, a hash cut, live choices, fresh choices, a cut choice, and search settings. At each cut, planning takes the first live choice. When `--max-videos` is already full and that set has no remaining choice, it takes the first fresh choice from the full video list. Openings are still tried in path order. A finished plan whose video combination was already used is skipped when another finished plan exists. Planning still stops after at most 25 failed openings. Shot lengths still match the song cuts, each video still moves only forward, and a `--song` batch still skips the unused embedding pair scan. Variety plans and plans without a song are unchanged. The same inputs give the same plan.
+The song cut search that lived in one class is split into small classes for allowed videos, the hash cut, the live choice, the fresh choice, the cut choice, and the search settings. The split makes each step easier to read and change. Song plans are unchanged: the same inputs still give the same plan.
 
 This snapshot is version `0.42.0`.
 

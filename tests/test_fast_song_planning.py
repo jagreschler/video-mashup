@@ -5,7 +5,7 @@ import numpy as np
 from video_mashup.queries.build_embedding_index import BuildEmbeddingIndex
 from video_mashup.queries.build_song_shots import BuildSongShots
 from video_mashup.queries.cosine_matrix import CosineMatrix
-from video_mashup.queries.find_song_live_choices import FindSongLiveChoices
+from video_mashup.queries.find_song_live_choice import FindSongLiveChoice
 from video_mashup.queries.group_stored_frames import GroupStoredFrames
 from video_mashup.value_objects.cached_video import CachedVideo
 from video_mashup.value_objects.song_search_settings import SongSearchSettings
@@ -35,7 +35,7 @@ def _settings(*, videos, frames, embeddings, max_distance: int, min_similarity: 
     index = indexer.call(embeddings=embeddings)
     return SongSearchSettings(
         videos=videos, grouped=grouped, durations=(2.0, 2.0), max_distance=max_distance, max_videos=8,
-        embeddings=embeddings, embedding_index=index, different_dates=False, same_name=False,
+        embedding_index=index, different_dates=False, same_name=False,
         min_similarity=min_similarity, refined_cuts=None,
     )
 
@@ -52,19 +52,19 @@ def test_near_cursor_match_beats_a_later_higher_score() -> None:
         _frame(video_id=2, time=82.0, fingerprint="0000000000000000"),
     )
     settings = _settings(videos=(beach, sunset), frames=frames, embeddings=embeddings, max_distance=10, min_similarity=0.65)
-    finder = FindSongLiveChoices()
+    finder = FindSongLiveChoice()
     found = finder.call(
         current=beach, out_time=2.0, settings=settings, used={beach.path}, cursors={sunset.path: 0.0}, needed=2.0,
     )
-    assert len(found) == 1
-    assert found[0].video.path == sunset.path
-    assert found[0].to_seconds == 4.0
+    assert found is not None
+    assert found.video.path == sunset.path
+    assert found.to_seconds == 4.0
     hash_settings = _settings(videos=(beach, sunset), frames=frames, embeddings={}, max_distance=10, min_similarity=0.65)
     hash_found = finder.call(
         current=beach, out_time=2.0, settings=hash_settings, used={beach.path}, cursors={sunset.path: 0.0}, needed=2.0,
     )
-    assert len(hash_found) == 1
-    assert hash_found[0].to_seconds == 4.0
+    assert hash_found is not None
+    assert hash_found.to_seconds == 4.0
 
 
 def test_later_forward_match_is_used_when_the_near_window_is_empty() -> None:
@@ -79,18 +79,18 @@ def test_later_forward_match_is_used_when_the_near_window_is_empty() -> None:
         _frame(video_id=2, time=40.0, fingerprint="0000000000000000"),
     )
     settings = _settings(videos=(beach, sunset), frames=frames, embeddings=embeddings, max_distance=4, min_similarity=0.65)
-    finder = FindSongLiveChoices()
+    finder = FindSongLiveChoice()
     found = finder.call(
         current=beach, out_time=2.0, settings=settings, used={beach.path}, cursors={sunset.path: 0.0}, needed=2.0,
     )
-    assert len(found) == 1
-    assert found[0].to_seconds == 40.0
+    assert found is not None
+    assert found.to_seconds == 40.0
     hash_settings = _settings(videos=(beach, sunset), frames=frames, embeddings={}, max_distance=4, min_similarity=0.65)
     hash_found = finder.call(
         current=beach, out_time=2.0, settings=hash_settings, used={beach.path}, cursors={sunset.path: 0.0}, needed=2.0,
     )
-    assert len(hash_found) == 1
-    assert hash_found[0].to_seconds == 40.0
+    assert hash_found is not None
+    assert hash_found.to_seconds == 40.0
 
 
 def test_song_plan_pulls_in_a_fresh_video_when_the_set_runs_dry() -> None:
@@ -134,14 +134,14 @@ def test_embedding_index_matches_cosine_and_stays_fast() -> None:
     sunset = _video(video_id=2, name="sunset.mp4", duration=8.0)
     frames = (_frame(video_id=1, time=0.0, fingerprint="0000000000000000"), _frame(video_id=2, time=2.0, fingerprint="0000000000000000"))
     settings = _settings(videos=(beach, sunset), frames=frames, embeddings=embeddings, max_distance=10, min_similarity=0.65)
-    finder = FindSongLiveChoices()
+    finder = FindSongLiveChoice()
     started = time.perf_counter()
-    found = ()
+    found = None
     for _step in range(40):
         found = finder.call(
             current=beach, out_time=0.0, settings=settings, used={beach.path}, cursors={sunset.path: 0.0}, needed=2.0,
         )
     elapsed = time.perf_counter() - started
-    assert len(found) == 1
-    assert found[0].video.path == sunset.path
+    assert found is not None
+    assert found.video.path == sunset.path
     assert elapsed < 1.0
