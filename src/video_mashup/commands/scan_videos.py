@@ -1,7 +1,9 @@
 from pathlib import Path
 
 from video_mashup.commands.backfill_video_dimensions import BackfillVideoDimensions
+from video_mashup.commands.copy_stored_video import CopyStoredVideo
 from video_mashup.commands.sample_video_frames import SampleVideoFrames
+from video_mashup.queries.find_identical_stored_video import FindIdenticalStoredVideo
 from video_mashup.queries.find_video_files import FindVideoFiles
 from video_mashup.repositories.fingerprint_store import FingerprintStore
 from video_mashup.repositories.save_video_frames import SaveVideoFrames
@@ -12,48 +14,34 @@ from video_mashup.value_objects.video_frames import VideoFrames
 
 class ScanVideos:
     def call(
-        self,
-        *,
-        folder: str,
-        sample_fps: float,
-        db_path: str,
-        group: str | None = None,
+        self, *, folder: str, sample_fps: float, db_path: str, group: str | None = None,
     ) -> ScanResult:
         finder = FindVideoFiles()
         relative_paths = finder.call(folder=folder)
         store = FingerprintStore(path=db_path)
         with store:
-            scanned, cached, resolved_paths = self._scan_each(
-                folder=folder,
-                relative_paths=relative_paths,
-                sample_fps=sample_fps,
-                store=store,
-                group=group,
+            scanned, cached, copied, resolved_paths = self._scan_each(
+                folder=folder, relative_paths=relative_paths, sample_fps=sample_fps,
+                store=store, group=group,
             )
             frames_stored = store.frame_count_for(paths=tuple(resolved_paths))
             stored_path = store.resolved_path()
         backfill = BackfillVideoDimensions()
         backfill.call(db_path=db_path, folder=folder)
         return ScanResult(
-            scanned=scanned,
-            cached=cached,
-            frames_stored=frames_stored,
-            db_path=stored_path,
+            scanned=scanned, cached=cached, copied=copied,
+            frames_stored=frames_stored, db_path=stored_path,
         )
 
     def _scan_each(
-        self,
-        *,
-        folder: str,
-        relative_paths: tuple[str, ...],
-        sample_fps: float,
-        store: FingerprintStore,
-        group: str | None,
-    ) -> tuple[int, int, list[str]]:
+        self, *, folder: str, relative_paths: tuple[str, ...], sample_fps: float,
+        store: FingerprintStore, group: str | None,
+    ) -> tuple[int, int, int, list[str]]:
         sampler = SampleVideoFrames()
         root = Path(folder)
         scanned = 0
         cached = 0
+        copied = 0
         resolved_paths: list[str] = []
         for relative_path in relative_paths:
             full_path = root / relative_path
@@ -74,6 +62,19 @@ class ScanVideos:
                         if existing.group != group:
                             store.update_group(path=resolved, group=group)
                 continue
+            stored_videos = store.list_videos()
+            finder = FindIdenticalStoredVideo()
+            source = finder.call(
+                path=resolved, file_size=stat.st_size, sample_fps=sample_fps, videos=stored_videos,
+            )
+            if source is not None:
+                copier = CopyStoredVideo()
+                copier.call(
+                    store=store, source=source, path=resolved, file_size=stat.st_size,
+                    mtime_ns=stat.st_mtime_ns, group=group,
+                )
+                copied = copied + 1
+                continue
             video = sampler.call(
                 path=str(full_path),
                 relative_path=relative_path,
@@ -89,7 +90,7 @@ class ScanVideos:
             )
             store.update_group(path=resolved, group=group)
             scanned = scanned + 1
-        return scanned, cached, resolved_paths
+        return scanned, cached, copied, resolved_paths
 
     def _unchanged(
         self,

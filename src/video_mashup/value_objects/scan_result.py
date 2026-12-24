@@ -5,5 +5,6 @@ from dataclasses import dataclass
 class ScanResult:
     scanned: int
     cached: int
+    copied: int
     frames_stored: int
     db_path: str

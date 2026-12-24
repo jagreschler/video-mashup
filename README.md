@@ -23,7 +23,7 @@ pytest
 
 `video-mashup --help` prints the commands and options.
 
-`video-mashup scan FOLDER` samples frames from every video under `FOLDER` and stores the fingerprints in SQLite.
+`video-mashup scan FOLDER` samples frames from every video under `FOLDER` and stores the fingerprints in SQLite. When a new path is an exact copy of a video already stored, `scan` keeps a separate entry for that path and copies the stored frames and video facts instead of decoding the file again. The scan line reports how many duplicates were copied.
 
 `video-mashup scan-audio FOLDER` finds audio files under `FOLDER` and stores them in SQLite.
 Hidden files and folders whose names start with `.` are skipped, and a rerun removes old hidden rows.

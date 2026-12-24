@@ -8,7 +8,8 @@ A command does one job. The class name is a verb, and the method is `call`. Call
 
 - `ComputeFrameHash` hashes one frame. File: `src/video_mashup/commands/compute_frame_hash.py`.
 - `SampleVideoFrames` reads one video and fingerprints the sampled frames. File: `src/video_mashup/commands/sample_video_frames.py`.
-- `ScanVideos` finds videos, samples new or changed ones, and stores fingerprints. File: `src/video_mashup/commands/scan_videos.py`.
+- `ScanVideos` finds videos, samples new or changed ones, and stores fingerprints. A new path that matches an identical stored video copies that video's frames instead of sampling again. File: `src/video_mashup/commands/scan_videos.py`.
+- `CopyStoredVideo` writes a new video row and copies the stored frames and video facts from an identical stored video. File: `src/video_mashup/commands/copy_stored_video.py`.
 - `ReadVideoDimensions` reads width and height from a video header and swaps them when rotation metadata is 90 or 270 degrees. File: `src/video_mashup/commands/read_video_dimensions.py`.
 - `BackfillVideoDimensions` fills missing stored width and height from video headers without resampling frames. File: `src/video_mashup/commands/backfill_video_dimensions.py`.
 - `RankLoadedCandidates` ranks match-cut pairs inside each orientation group. File: `src/video_mashup/commands/rank_loaded_candidates.py`.
@@ -99,6 +100,7 @@ A query answers a question and leaves the files alone.
 - `KeepSongSavedCut` uses a saved refined landing only when that landing keeps unique frame number pairs against the cuts already in the song. File: `src/video_mashup/queries/keep_song_saved_cut.py`.
 - `KeepUniqueFramePairs` starts from the snapped picked song shots and keeps each later refined start only when every frame number pair in the song stays unique. File: `src/video_mashup/queries/keep_unique_frame_pairs.py`.
 - `FindMatchedPairs` returns the matched frame pairs in a shot list, one entry per matched cut. Each side is the scanned frame nearest the shot's final time, and either order is stored as the same pair. Variety cuts and recap shots are left out. File: `src/video_mashup/queries/find_matched_pairs.py`.
+- `FindIdenticalStoredVideo` returns a stored video whose file is still unchanged on disk and whose bytes match a new path, when the size and sample rate also match. File: `src/video_mashup/queries/find_identical_stored_video.py`.
 - `FindNearestScannedFrame` reads each requested video's frame times once for one saved mash-up and returns the nearest scanned time for each moment through `FindNearestFrameTime`. File: `src/video_mashup/queries/find_nearest_scanned_frame.py`.
 - `FindSongLiveChoice` picks the next song-plan cut by live frame comparison across each video's whole length. File: `src/video_mashup/queries/find_song_live_choice.py`.
 - `FindSongFreshChoice` searches again with the full video list when `--max-videos` is already full and the current set has no remaining choice. File: `src/video_mashup/queries/find_song_fresh_choice.py`.
