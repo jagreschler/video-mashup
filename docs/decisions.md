@@ -444,6 +444,12 @@ Inside one song mash-up, a later shot of a video starts at or after the end of t
 
 This snapshot is version `0.56.0`.
 
+## 2026-12-24 — Song embedding cuts prefer the soonest match
+
+When two embedding matches are in the same seamless score group and have the same saved pair-use count, the song picker now takes the match that skips the least footage. Footage skipped is the landing time minus that video's earliest allowed start, rounded to 3 decimal places. A video only moves forward, so footage before the chosen landing is not used later. A higher score inside the same group no longer wins over a sooner match. A better score group still wins first, and a less-used frame pair still wins before the sooner match. Hash cuts keep their old order.
+
+This snapshot is version `0.57.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

@@ -38,9 +38,9 @@ class FindSongEmbeddingCut:
             passed = scores >= min_similarity
             scores = scores[passed]
             kept = kept[passed]
+            earliest = uses.earliest_start(path=video.path)
             for offset, score in enumerate(scores):
                 landing = float(kept[offset])
-                earliest = uses.earliest_start(path=video.path)
                 if landing + 0.0005 < earliest:
                     continue
                 if held is not None and landing != held:
@@ -59,12 +59,16 @@ class FindSongEmbeddingCut:
                 )
                 overlap = uses.overlaps(earlier=earlier, landing=landing, needed=needed)
                 group = grouper.call(score=score)
-                candidate = (group, pair_count, video_count, overlap, -float(score), video.path, landing, video)
-                if best is None or candidate[:7] < best[:7]:
+                footage_skipped = round(landing - earliest, 3)
+                candidate = (
+                    group, pair_count, footage_skipped, video_count, overlap, -float(score),
+                    video.path, landing, video,
+                )
+                if best is None or candidate[:8] < best[:8]:
                     best = candidate
         if best is None:
             return None
-        return best[7], best[6], 0
+        return best[8], best[7], 0
 
     def embedded(self, *, video, settings) -> bool:
         index = settings.embedding_index
