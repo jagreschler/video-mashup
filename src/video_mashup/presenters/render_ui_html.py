@@ -76,7 +76,9 @@ class RenderUiHtml:
             "<ul>\n"
             "<li><label><input type=\"radio\" name=\"orientation\" value=\"landscape\" checked> Landscape</label></li>\n"
             "<li><label><input type=\"radio\" name=\"orientation\" value=\"portrait\"> Portrait</label></li>\n"
-            "</ul>"
+            "</ul>\n"
+            "<label><input type=\"checkbox\" name=\"different_dates\" value=\"on\"> Different dates</label>\n"
+            "<p>Videos from the same date never play back to back.</p>"
         )
         return self._section(title="Shape", body=body)
 

@@ -8,6 +8,7 @@ from video_mashup.presenters.render_make_result_html import RenderMakeResultHtml
 from video_mashup.presenters.render_ui_html import RenderUiHtml
 from video_mashup.queries.find_groups import FindGroups
 from video_mashup.queries.find_video_folders import FindVideoFolders
+from video_mashup.queries.read_make_request import ReadMakeRequest
 from video_mashup.repositories.fingerprint_store import FingerprintStore
 from video_mashup.repositories.song_library import SongLibrary
 
@@ -44,24 +45,13 @@ class UiRequestHandler(BaseHTTPRequestHandler):
         if fields is None:
             self._answer(status=400, message_html="<p>The form could not be read.</p>")
             return
-        choice = fields.get("topic")
-        song = fields.get("song")
-        orientation = fields.get("orientation")
-        parsed_choice = None
-        if choice is not None:
-            parsed_choice = self._choice(raw=choice)
-        if parsed_choice is None or song is None or orientation is None:
-            self._answer(status=400, message_html="<p>Choose a topic, a song, and a shape.</p>")
-            return
-        topic, folder = parsed_choice
-        if orientation != "landscape" and orientation != "portrait":
-            self._answer(status=400, message_html="<p>Choose Landscape or Portrait.</p>")
-            return
         try:
+            reader = ReadMakeRequest()
+            request = reader.call(fields=fields)
             maker = MakeMashup()
             made = maker.call(
-                db_path=self.db_path, output_folder=".", topic=topic, song_name=song,
-                orientation=orientation, folder=folder,
+                db_path=self.db_path, output_folder=".", topic=request.topic, song_name=request.song_name,
+                orientation=request.orientation, folder=request.folder, different_dates=request.different_dates,
             )
         except (RuntimeError, OSError, ValueError, sqlite3.Error) as error:
             safe_error = html.escape(str(error))
@@ -69,7 +59,8 @@ class UiRequestHandler(BaseHTTPRequestHandler):
             return
         presenter = RenderMakeResultHtml()
         message = presenter.call(
-            song=song, clip_count=made.shot_count, length_seconds=made.duration_seconds, xml_path=made.output_path,
+            song=request.song_name, clip_count=made.shot_count, length_seconds=made.duration_seconds,
+            xml_path=made.output_path,
         )
         self._answer(status=200, message_html=message)
 
@@ -80,21 +71,6 @@ class UiRequestHandler(BaseHTTPRequestHandler):
         value = self.headers.get(header)
         port = self.server.server_address[1]
         return value == f"{prefix}127.0.0.1:{port}" or value == f"{prefix}localhost:{port}"
-
-    def _choice(self, *, raw: str) -> tuple[str, str | None] | None:
-        parsed = parse_qs(raw, keep_blank_values=True)
-        topics = parsed.get("topic")
-        if topics is None or len(topics) != 1 or topics[0] == "":
-            return None
-        keys = set(parsed)
-        if keys == {"topic"}:
-            return topics[0], None
-        if keys != {"topic", "folder"}:
-            return None
-        folders = parsed.get("folder")
-        if folders is None or len(folders) != 1:
-            return None
-        return topics[0], folders[0]
 
     def _fields(self) -> dict[str, str] | None:
         raw_length = self.headers.get("Content-Length")

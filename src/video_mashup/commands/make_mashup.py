@@ -25,12 +25,13 @@ class MakeMashup:
         topic: str,
         song_name: str,
         orientation: str,
+        different_dates: bool,
         folder: str | None = None,
     ) -> ExportResult:
         with _MAKE_LOCK:
             return self._make(
                 db_path=db_path, output_folder=output_folder, topic=topic, song_name=song_name,
-                orientation=orientation, folder=folder,
+                orientation=orientation, folder=folder, different_dates=different_dates,
             )
 
     def _make(
@@ -42,6 +43,7 @@ class MakeMashup:
         song_name: str,
         orientation: str,
         folder: str | None,
+        different_dates: bool,
     ) -> ExportResult:
         video_names = self._video_names(db_path=db_path, topic=topic, folder=folder)
         library = SongLibrary(path=db_path)
@@ -57,7 +59,7 @@ class MakeMashup:
             db_path=db_path, output_path=json_path, video_names=video_names,
             target_length=_DEFAULTS.target_length, min_shot=_DEFAULTS.min_shot,
             max_shot=_DEFAULTS.max_shot, max_distance=_DEFAULTS.max_distance,
-            different_dates=True, min_similarity=_DEFAULTS.min_similarity, group=topic,
+            different_dates=different_dates, min_similarity=_DEFAULTS.min_similarity, group=topic,
             max_videos=_DEFAULTS.max_videos, song_name=song.name, shot_durations=durations,
             strategy="variety", orientation=orientation, min_visual_score=_DEFAULTS.min_visual_score,
         )
