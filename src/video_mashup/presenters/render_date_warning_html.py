@@ -1,12 +1,7 @@
 import html
 from urllib.parse import urlencode
 
-_STYLE = """
-body{font-family:sans-serif;background:#111;color:#eee;margin:32px;font-size:22px;line-height:1.6;}
-h1{font-weight:600;}
-button{font-size:22px;padding:8px 24px;}
-a{color:#eee;}
-"""
+from video_mashup.presenters.render_page_html import RenderPageHtml
 
 
 class RenderDateWarningHtml:
@@ -28,13 +23,7 @@ class RenderDateWarningHtml:
         safe_orientation = html.escape(orientation, quote=True)
         cancel_query = urlencode({"song": song, "orientation": orientation, "different_dates": "on"})
         cancel_href = html.escape("/?" + cancel_query, quote=True)
-        return (
-            "<!DOCTYPE html>\n<html>\n<head>\n"
-            '<meta charset="utf-8">\n'
-            '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
-            "<title>Video mash-up</title>\n"
-            f"<style>{_STYLE}</style>\n</head>\n<body>\n"
-            "<h1>Mash-up</h1>\n"
+        body = (
             f"<p>{text}</p>\n"
             "<form method=\"post\" action=\"/make\">\n"
             f"<input type=\"hidden\" name=\"topic\" value=\"{safe_choice}\">\n"
@@ -44,6 +33,7 @@ class RenderDateWarningHtml:
             "<input type=\"hidden\" name=\"make_anyway\" value=\"on\">\n"
             "<button type=\"submit\">Make it anyway</button>\n"
             "</form>\n"
-            f"<p><a href=\"{cancel_href}\">Cancel</a></p>\n"
-            "</body>\n</html>\n"
+            f"<p><a href=\"{cancel_href}\">Cancel</a></p>"
         )
+        page = RenderPageHtml()
+        return page.call(body=body)

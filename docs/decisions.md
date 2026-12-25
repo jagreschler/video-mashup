@@ -520,6 +520,12 @@ On the date warning page, Cancel goes back to the main page with the song, the s
 
 This snapshot is version `0.68.0`.
 
+## 2026-12-25 — One page shell for the local pages
+
+The main page and the date warning page share one doctype, head, style, heading and closing tags. The shared style is the main page style plus the warning page link color. The page content is unchanged.
+
+This snapshot is version `0.69.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.
