@@ -95,4 +95,7 @@ def build_parser(*, package_version: str) -> argparse.ArgumentParser:
     forget.add_argument("path", nargs="?", default=None)
     forget.add_argument("--group", default=None)
     forget.add_argument("--db", default=None)
+    ui = subcommands.add_parser("ui", help="Show topics and songs in a local browser page.")
+    ui.add_argument("--db", default=None)
+    ui.add_argument("--no-open", action="store_true")
     return parser
