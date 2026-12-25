@@ -9,7 +9,7 @@ from video_mashup.value_objects.mashup_shot import MashupShot
 class BuildVarietyShots:
     def call(
         self, *, videos: tuple[CachedVideo, ...], shot_durations, target_length: float, min_shot: float,
-        max_shot: float, different_dates: bool, max_videos: int, used_combos, allow_shorter: bool = False,
+        max_shot: float, different_dates: bool, max_videos: int, used_combos,
     ) -> tuple[MashupShot, ...]:
         prior_videos = self._prior_videos(used_combos=used_combos)
         starts = self._starts(videos=videos, prior_videos=prior_videos)
@@ -25,10 +25,9 @@ class BuildVarietyShots:
             min_shot=min_shot, max_shot=max_shot, different_dates=different_dates, max_videos=max_videos,
             used_combos=used_combos, prior_videos=prior_videos,
         )
-        if allow_shorter is True and shorter is not None:
-            return shorter
         if shorter is not None:
-            raise NotEnoughContentError("There's not enough content for a full video")
+            length_seconds = self._length(shots=shorter)
+            raise NotEnoughContentError(shots=shorter, length_seconds=length_seconds)
         raise RuntimeError("Could not build a mash-up plan from the scanned videos")
 
     def _full_plan(
@@ -68,8 +67,6 @@ class BuildVarietyShots:
             )
             if shots is None:
                 continue
-            if self._is_full(shots=shots, shot_durations=shot_durations, target_length=target_length) is True:
-                continue
             if best is None or self._better(shots=shots, best=best, used_combos=used_combos) is True:
                 best = shots
         return best
@@ -97,11 +94,6 @@ class BuildVarietyShots:
             min_shot=min_shot, max_shot=max_shot, different_dates=different_dates, max_videos=max_videos,
             prior_videos=prior_videos, allow_partial=allow_partial,
         )
-
-    def _is_full(self, *, shots, shot_durations, target_length: float) -> bool:
-        if shot_durations is not None:
-            return len(shots) == len(shot_durations)
-        return self._length(shots=shots) + 0.0005 >= target_length
 
     def _length(self, *, shots) -> float:
         total = 0.0

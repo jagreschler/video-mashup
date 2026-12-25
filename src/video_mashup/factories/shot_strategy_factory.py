@@ -9,13 +9,12 @@ class ShotStrategyFactory:
         self, *, videos, frames, embeddings, shot_durations, target_length: float, min_shot: float, max_shot: float,
         max_distance: int, different_dates: bool, refine: bool, min_similarity: float, same_name: bool,
         max_videos: int, used_combos, cache, refined_cuts, pairs, strategy: str = "smooth",
-        min_visual_score: float = 0.55, pair_uses=None, allow_shorter: bool = False,
+        min_visual_score: float = 0.55, pair_uses=None,
     ):
         if strategy == "variety":
             return VarietyStrategy(
                 videos=videos, shot_durations=shot_durations, target_length=target_length, min_shot=min_shot,
                 max_shot=max_shot, different_dates=different_dates, max_videos=max_videos, used_combos=used_combos,
-                allow_shorter=allow_shorter,
             )
         if strategy != "smooth":
             raise ValueError(f"Unknown strategy: {strategy}")

@@ -528,7 +528,7 @@ This snapshot is version `0.69.0`.
 
 ## 2026-12-25 — A variety plan can stop when footage runs out
 
-When a variety song plan cannot fill the song but at least one clip fits, planning raises that there is not enough content for a full video. `allow_shorter` can keep the longest plan that ends on a whole song cut. A full plan still wins, including across landscape and portrait. The page warning is a later change.
+When a variety song plan cannot fill the song but at least one clip fits, planning raises that there is not enough content for a full video. The error keeps the shorter plan. `allow_shorter` can return the longest of those plans, ending on a whole song cut. A full plan still wins, including across landscape and portrait. The page warning is a later change.
 
 This snapshot is version `0.70.0`.
 
