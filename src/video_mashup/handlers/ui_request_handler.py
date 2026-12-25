@@ -33,10 +33,8 @@ class UiRequestHandler(BaseHTTPRequestHandler):
         if parsed.path != "/" and parsed.path != "/make":
             self._send(status=404, body="Not found")
             return
-        choices = FormChoices()
-        if parsed.path == "/":
-            reader = ReadFormChoices()
-            choices = reader.call(query=parsed.query)
+        reader = ReadFormChoices()
+        choices = reader.call(query=parsed.query)
         self._send(status=200, body=self._page(choices=choices))
 
     def do_POST(self) -> None:
@@ -120,7 +118,7 @@ class UiRequestHandler(BaseHTTPRequestHandler):
             topic=request.topic, folder=request.folder, song=request.song_name, orientation=request.orientation,
         )
 
-    def _page(self, *, message_html: str | None = None, choices: FormChoices | None = None) -> str:
+    def _page(self, *, message_html: str | None = None, choices: FormChoices = FormChoices()) -> str:
         store = FingerprintStore(path=self.db_path)
         with store:
             videos = store.list_videos()

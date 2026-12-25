@@ -24,23 +24,21 @@ class RenderUiHtml:
         topics: tuple[tuple[str, int], ...],
         songs: tuple[SongCuts, ...],
         folders: tuple[VideoFolder, ...],
+        choices: FormChoices,
         message_html: str | None = None,
-        choices: FormChoices | None = None,
     ) -> str:
-        picked = choices
-        if picked is None:
-            picked = FormChoices()
         video_choices = RenderVideoChoicesHtml()
         topic_list = video_choices.call(topics=topics, folders=folders)
         topic_body = self._section(title="Topics", body=topic_list)
         song_choices = RenderSongChoicesHtml()
-        song_body = song_choices.call(songs=songs, song_name=picked.song_name)
+        song_list = song_choices.call(songs=songs, song_name=choices.song_name)
+        song_body = self._section(title="Songs", body=song_list)
         form_body = f"{topic_body}\n{song_body}"
         can_make = self._can_make(topics=topics, songs=songs)
         if can_make is True:
             form_body = (
                 "<form method=\"post\" action=\"/make\">\n"
-                f"{topic_body}\n{song_body}\n{self._orientation(choices=picked)}\n"
+                f"{topic_body}\n{song_body}\n{self._orientation(choices=choices)}\n"
                 "<div class=\"bar\"><button type=\"submit\">Make</button></div>\n"
                 "</form>"
             )

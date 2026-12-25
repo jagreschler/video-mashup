@@ -1,8 +1,7 @@
 from pathlib import Path
 
 from one_date_helpers import clip
-from scan_helpers import run_cli
-from scan_helpers import write_two_scene_video
+from scan_helpers import run_cli, write_two_scene_video
 from ui_form_helpers import cancel_href, checked_inputs
 from ui_helpers import post_make, read_page, running_ui
 
