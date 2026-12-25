@@ -78,7 +78,7 @@ def test_warning_escapes_the_folder_name(tmp_path: Path) -> None:
         fields = {"topic": choice, "song": "sunset", "orientation": "landscape", "different_dates": "on"}
         status, body = post_make(address=address, fields=fields, origin=address)
         assert status == 200
-        assert "All the landscape videos in a &amp; &quot;b&quot; &lt;c&gt; have the same date, so Different dates won't do anything." in body
+        assert "All the landscape videos in a &amp; \"b\" &lt;c&gt; have the same date, so Different dates won't do anything." in body
         assert 'a & "b" <c>' not in body
         assert (tmp_path / "sunset-01.json").exists() is False
 

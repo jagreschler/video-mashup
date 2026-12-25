@@ -28,6 +28,10 @@ def test_earlier_confirmation_is_kept_once() -> None:
     names = _hidden_names(body=body)
     assert names.count("make_anyway") == 1
     assert "different_dates" in names
+    other = _warning(request=request, confirm="make_shorter")
+    other_names = _hidden_names(body=other)
+    assert other_names.count("make_anyway") == 1
+    assert other_names.count("make_shorter") == 1
 
 
 def _warning(*, request: MakeRequest, confirm: str) -> str:

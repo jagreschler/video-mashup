@@ -534,7 +534,7 @@ This snapshot is version `0.70.0`.
 
 ## 2026-12-25 — Warning pages share one form
 
-The date warning page builds only its sentence. A shared warning presenter writes the message, the form that posts the same choices again, the button, and the Cancel link. The page HTML is unchanged. A later warning can use the same form.
+The date warning page builds only its sentence. A shared warning presenter writes the message, the form that posts the same choices again, the button, and the Cancel link. The page looks and works the same. A later warning can use the same form.
 
 This snapshot is version `0.71.0`.
 

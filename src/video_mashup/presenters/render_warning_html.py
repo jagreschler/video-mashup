@@ -7,8 +7,7 @@ from video_mashup.value_objects.make_request import MakeRequest
 
 class RenderWarningHtml:
     def call(self, *, request: MakeRequest, message: str, button: str, confirm: str) -> str:
-        escaped_message = html.escape(message, quote=False)
-        safe_message = escaped_message.replace("\"", "&quot;")
+        safe_message = html.escape(message, quote=False)
         safe_button = html.escape(button)
         choice = {"topic": request.topic}
         if request.folder is not None:
@@ -38,13 +37,16 @@ class RenderWarningHtml:
         return page.call(body=body)
 
     def _confirm_fields(self, *, request: MakeRequest, confirm: str) -> str:
-        fields = ""
+        names = []
         if request.make_anyway is True:
-            fields = "<input type=\"hidden\" name=\"make_anyway\" value=\"on\">\n"
-        if confirm == "make_anyway" and request.make_anyway is True:
-            return fields
-        safe_confirm = html.escape(confirm, quote=True)
-        return fields + f"<input type=\"hidden\" name=\"{safe_confirm}\" value=\"on\">\n"
+            names.append("make_anyway")
+        if confirm not in names:
+            names.append(confirm)
+        fields = ""
+        for name in names:
+            safe_name = html.escape(name, quote=True)
+            fields = fields + f"<input type=\"hidden\" name=\"{safe_name}\" value=\"on\">\n"
+        return fields
 
     def _cancel_href(self, *, request: MakeRequest) -> str:
         query = {"song": request.song_name, "orientation": request.orientation}
