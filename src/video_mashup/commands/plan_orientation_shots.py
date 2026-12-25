@@ -2,6 +2,7 @@ import json
 
 from video_mashup.factories.shot_strategy_factory import ShotStrategyFactory
 from video_mashup.queries.find_orientation_videos import FindOrientationVideos
+from video_mashup.queries.find_video_date import FindVideoDate
 
 
 class PlanOrientationShots:
@@ -58,7 +59,7 @@ class PlanOrientationShots:
         for video_id, rows in embeddings.items():
             if video_id in ids:
                 group_embeddings[video_id] = rows
-        group_pairs = self._pairs_for(pairs=pairs, paths=paths)
+        group_pairs = self._pairs_for(pairs=pairs, paths=paths, videos=videos, different_dates=different_dates)
         factory = ShotStrategyFactory()
         chosen_strategy = factory.call(
             videos=videos, frames=tuple(group_frames), embeddings=group_embeddings, shot_durations=shot_durations,
@@ -69,13 +70,21 @@ class PlanOrientationShots:
         )
         return chosen_strategy.call()
 
-    def _pairs_for(self, *, pairs, paths):
+    def _pairs_for(self, *, pairs, paths, videos, different_dates: bool):
         if pairs is None:
             return None
+        dates = {}
+        if different_dates is True:
+            finder = FindVideoDate()
+            for video in videos:
+                dates[video.path] = finder.call(path=video.path, mtime_ns=video.mtime_ns)
         kept = []
         for pair in pairs:
-            if pair.path_a in paths and pair.path_b in paths:
-                kept.append(pair)
+            if pair.path_a not in paths or pair.path_b not in paths:
+                continue
+            if different_dates is True and dates[pair.path_a] == dates[pair.path_b]:
+                continue
+            kept.append(pair)
         return tuple(kept)
 
     def _combo_key(self, *, shots) -> str:

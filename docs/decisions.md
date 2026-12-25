@@ -496,6 +496,12 @@ The page has a Different dates checkbox, unchecked when the page loads. Unchecke
 
 This snapshot is version `0.64.0`.
 
+## 2026-12-24 — Saved match pairs keep the date filter after the shape split
+
+`FindSavedMatchCuts` returns every current saved pair. `PlanOrientationShots` drops same-date pairs after it narrows those pairs to one shape. `--different-dates` still skips same-date cuts, and a missing saved table is still `None` while a table with no kept pairs is an empty tuple.
+
+This snapshot is version `0.65.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.
