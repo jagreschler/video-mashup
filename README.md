@@ -89,8 +89,8 @@ A rerun rebuilds the table and drops rows for videos that are gone or were scann
 - When the chosen videos cannot fill the song, the page says there is not enough content and shows the shorter length. Make the shorter one makes that shorter video.
 - Cancel goes back to the main page with the song, the shape and the Different dates box still picked.
 - Make plans the mash-up and writes the Filmora timeline in the folder where `ui` was started. After Make, the same page shows a short message and the form again.
-`--db PATH` chooses the SQLite file. The default is `~/.video-mashup/fingerprints.sqlite3`.
-`--no-open` starts the page without opening the browser.
+- `--db PATH` chooses the SQLite file. The default is `~/.video-mashup/fingerprints.sqlite3`.
+- `--no-open` starts the page without opening the browser.
 
 ## Options
 
