@@ -1,7 +1,7 @@
 import html
 import sqlite3
 from http.server import BaseHTTPRequestHandler
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import urlparse
 
 from video_mashup.commands.make_mashup import MakeMashup
 from video_mashup.presenters.render_date_warning_html import RenderDateWarningHtml
@@ -11,13 +11,12 @@ from video_mashup.queries.find_groups import FindGroups
 from video_mashup.queries.find_video_folders import FindVideoFolders
 from video_mashup.queries.needs_date_warning import NeedsDateWarning
 from video_mashup.queries.read_form_choices import ReadFormChoices
+from video_mashup.queries.read_form_fields import ReadFormFields
 from video_mashup.queries.read_make_request import ReadMakeRequest
 from video_mashup.repositories.fingerprint_store import FingerprintStore
 from video_mashup.repositories.song_library import SongLibrary
 from video_mashup.value_objects.form_choices import FormChoices
 from video_mashup.value_objects.make_request import MakeRequest
-
-_FORM_LIMIT = 4096
 
 
 class UiRequestHandler(BaseHTTPRequestHandler):
@@ -48,7 +47,8 @@ class UiRequestHandler(BaseHTTPRequestHandler):
         if self._allowed(header="Origin", prefix="http://") is False:
             self._send(status=403, body="Forbidden")
             return
-        fields = self._fields()
+        fields_reader = ReadFormFields()
+        fields = fields_reader.call(headers=self.headers, stream=self.rfile)
         if fields is None:
             self._answer(status=400, message_html="<p>The form could not be read.</p>")
             return
@@ -83,27 +83,6 @@ class UiRequestHandler(BaseHTTPRequestHandler):
         port = self.server.server_address[1]
         return value == f"{prefix}127.0.0.1:{port}" or value == f"{prefix}localhost:{port}"
 
-    def _fields(self) -> dict[str, str] | None:
-        raw_length = self.headers.get("Content-Length")
-        if raw_length is None:
-            return None
-        try:
-            length = int(raw_length)
-        except ValueError:
-            return None
-        if length < 0 or length > _FORM_LIMIT:
-            return None
-        raw = self.rfile.read(length)
-        try:
-            text = raw.decode()
-        except UnicodeDecodeError:
-            return None
-        parsed = parse_qs(text, keep_blank_values=True)
-        fields = {}
-        for key, values in parsed.items():
-            fields[key] = values[0]
-        return fields
-
     def _warning(self, *, request: MakeRequest) -> str | None:
         if request.different_dates is False or request.make_anyway is True:
             return None
@@ -114,9 +93,7 @@ class UiRequestHandler(BaseHTTPRequestHandler):
         if needed is False:
             return None
         presenter = RenderDateWarningHtml()
-        return presenter.call(
-            topic=request.topic, folder=request.folder, song=request.song_name, orientation=request.orientation,
-        )
+        return presenter.call(request=request)
 
     def _page(self, *, message_html: str | None = None, choices: FormChoices = FormChoices()) -> str:
         store = FingerprintStore(path=self.db_path)
