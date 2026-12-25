@@ -526,6 +526,12 @@ The main page and the date warning page share one doctype, head, style, heading 
 
 This snapshot is version `0.69.0`.
 
+## 2026-12-25 — A variety plan can stop when footage runs out
+
+When a variety song plan cannot fill the song but at least one clip fits, planning raises that there is not enough content for a full video. `allow_shorter` can keep the longest plan that ends on a whole song cut. A full plan still wins, including across landscape and portrait. The page warning is a later change.
+
+This snapshot is version `0.70.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

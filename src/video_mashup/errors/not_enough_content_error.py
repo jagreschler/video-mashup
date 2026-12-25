@@ -1,0 +1,2 @@
+class NotEnoughContentError(RuntimeError):
+    pass

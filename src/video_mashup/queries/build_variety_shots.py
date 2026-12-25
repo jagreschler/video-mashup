@@ -1,23 +1,47 @@
 import json
 
-from video_mashup.queries.find_variety_video import FindVarietyVideo
+from video_mashup.errors.not_enough_content_error import NotEnoughContentError
+from video_mashup.queries.walk_variety_shots import WalkVarietyShots
 from video_mashup.value_objects.cached_video import CachedVideo
 from video_mashup.value_objects.mashup_shot import MashupShot
-from video_mashup.value_objects.shot_transition import ShotTransition
 
 
 class BuildVarietyShots:
     def call(
         self, *, videos: tuple[CachedVideo, ...], shot_durations, target_length: float, min_shot: float,
-        max_shot: float, different_dates: bool, max_videos: int, used_combos,
+        max_shot: float, different_dates: bool, max_videos: int, used_combos, allow_shorter: bool = False,
     ) -> tuple[MashupShot, ...]:
-        best, fallback = None, None
         prior_videos = self._prior_videos(used_combos=used_combos)
-        for start in self._starts(videos=videos, prior_videos=prior_videos):
+        starts = self._starts(videos=videos, prior_videos=prior_videos)
+        chosen = self._full_plan(
+            starts=starts, videos=videos, shot_durations=shot_durations, target_length=target_length,
+            min_shot=min_shot, max_shot=max_shot, different_dates=different_dates, max_videos=max_videos,
+            used_combos=used_combos, prior_videos=prior_videos,
+        )
+        if chosen is not None:
+            return chosen
+        shorter = self._shorter_plan(
+            starts=starts, videos=videos, shot_durations=shot_durations, target_length=target_length,
+            min_shot=min_shot, max_shot=max_shot, different_dates=different_dates, max_videos=max_videos,
+            used_combos=used_combos, prior_videos=prior_videos,
+        )
+        if allow_shorter is True and shorter is not None:
+            return shorter
+        if shorter is not None:
+            raise NotEnoughContentError("There's not enough content for a full video")
+        raise RuntimeError("Could not build a mash-up plan from the scanned videos")
+
+    def _full_plan(
+        self, *, starts, videos, shot_durations, target_length, min_shot, max_shot, different_dates,
+        max_videos, used_combos, prior_videos,
+    ):
+        best = None
+        fallback = None
+        for start in starts:
             shots = self._walk(
                 start=start, videos=videos, shot_durations=shot_durations, target_length=target_length,
                 min_shot=min_shot, max_shot=max_shot, different_dates=different_dates, max_videos=max_videos,
-                prior_videos=prior_videos,
+                prior_videos=prior_videos, allow_partial=False,
             )
             if shots is None:
                 continue
@@ -27,10 +51,63 @@ class BuildVarietyShots:
                 continue
             best = shots
             break
-        chosen = best if best is not None else fallback
-        if chosen is None:
-            raise RuntimeError("Could not build a mash-up plan from the scanned videos")
-        return chosen
+        if best is not None:
+            return best
+        return fallback
+
+    def _shorter_plan(
+        self, *, starts, videos, shot_durations, target_length, min_shot, max_shot, different_dates,
+        max_videos, used_combos, prior_videos,
+    ):
+        best = None
+        for start in starts:
+            shots = self._walk(
+                start=start, videos=videos, shot_durations=shot_durations, target_length=target_length,
+                min_shot=min_shot, max_shot=max_shot, different_dates=different_dates, max_videos=max_videos,
+                prior_videos=prior_videos, allow_partial=True,
+            )
+            if shots is None:
+                continue
+            if self._is_full(shots=shots, shot_durations=shot_durations, target_length=target_length) is True:
+                continue
+            if best is None or self._better(shots=shots, best=best, used_combos=used_combos) is True:
+                best = shots
+        return best
+
+    def _better(self, *, shots, best, used_combos) -> bool:
+        length = self._length(shots=shots)
+        best_length = self._length(shots=best)
+        if length > best_length + 0.0005:
+            return True
+        if best_length > length + 0.0005:
+            return False
+        shots_used = self._combo_key(shots=shots) in used_combos
+        best_used = self._combo_key(shots=best) in used_combos
+        if shots_used is False and best_used is True:
+            return True
+        return False
+
+    def _walk(
+        self, *, start, videos, shot_durations, target_length, min_shot, max_shot, different_dates,
+        max_videos, prior_videos, allow_partial: bool,
+    ):
+        walker = WalkVarietyShots()
+        return walker.call(
+            start=start, videos=videos, shot_durations=shot_durations, target_length=target_length,
+            min_shot=min_shot, max_shot=max_shot, different_dates=different_dates, max_videos=max_videos,
+            prior_videos=prior_videos, allow_partial=allow_partial,
+        )
+
+    def _is_full(self, *, shots, shot_durations, target_length: float) -> bool:
+        if shot_durations is not None:
+            return len(shots) == len(shot_durations)
+        return self._length(shots=shots) + 0.0005 >= target_length
+
+    def _length(self, *, shots) -> float:
+        total = 0.0
+        for shot in shots:
+            total = total + shot.duration_seconds
+        return total
 
     def _prior_videos(self, *, used_combos) -> set[str]:
         prior_videos: set[str] = set()
@@ -48,73 +125,6 @@ class BuildVarietyShots:
             else:
                 fresh.append(video)
         return tuple(fresh + used)
-
-    def _walk(self, *, start, videos, shot_durations, target_length, min_shot, max_shot, different_dates, max_videos, prior_videos):
-        shots, cursors, last_used, used = [], {}, {}, {start.path}
-        current, previous, spent, step = start, None, 0.0, 0
-        while True:
-            duration = self._duration(shot_durations=shot_durations, index=len(shots), target_length=target_length, spent=spent, max_shot=max_shot)
-            if duration is None:
-                break
-            cursor = cursors.get(current.path, 0.0)
-            if current.duration - cursor + 0.0005 < duration:
-                return None
-            shots.append(self._shot(index=len(shots) + 1, video=current, in_seconds=cursor, duration=duration))
-            cursors[current.path] = shots[-1].out_seconds
-            spent = spent + shots[-1].duration_seconds
-            last_used[current.path] = step
-            step = step + 1
-            if shot_durations is not None and len(shots) == len(shot_durations):
-                break
-            if shot_durations is None and spent + 0.0005 >= target_length:
-                break
-            needed = self._needed(shot_durations=shot_durations, index=len(shots), target_length=target_length, spent=spent, min_shot=min_shot, max_shot=max_shot)
-            finder = FindVarietyVideo()
-            nxt = finder.call(
-                videos=videos, current=current, previous=previous, cursors=cursors, last_used=last_used,
-                used=used, needed=needed, different_dates=different_dates, max_videos=max_videos,
-                prior_videos=prior_videos,
-            )
-            if nxt is None:
-                return None
-            used.add(nxt.path)
-            previous = current
-            current = nxt
-        if len(shots) == 0:
-            return None
-        return self._with_cuts(shots=shots)
-
-    def _duration(self, *, shot_durations, index, target_length, spent, max_shot):
-        if shot_durations is not None:
-            if index >= len(shot_durations):
-                return None
-            return shot_durations[index]
-        remaining = target_length - spent
-        if remaining <= 0.0005:
-            return None
-        if remaining < max_shot:
-            return remaining
-        return max_shot
-
-    def _needed(self, *, shot_durations, index, target_length, spent, min_shot, max_shot):
-        duration = self._duration(shot_durations=shot_durations, index=index, target_length=target_length, spent=spent, max_shot=max_shot)
-        if duration is None:
-            return min_shot
-        return duration
-
-    def _with_cuts(self, *, shots):
-        updated = []
-        for index, shot in enumerate(shots):
-            transition = None
-            if index + 1 < len(shots):
-                following = shots[index + 1]
-                transition = ShotTransition(type="variety", distance=0, from_seconds=shot.out_seconds, to_seconds=following.in_seconds)
-            updated.append(MashupShot(index=shot.index, video_path=shot.video_path, in_seconds=shot.in_seconds, out_seconds=shot.out_seconds, duration_seconds=shot.duration_seconds, transition_out=transition))
-        return tuple(updated)
-
-    def _shot(self, *, index, video, in_seconds, duration):
-        rounded_in, rounded_duration = round(in_seconds, 3), round(duration, 3)
-        return MashupShot(index=index, video_path=video.path, in_seconds=rounded_in, out_seconds=round(rounded_in + rounded_duration, 3), duration_seconds=rounded_duration, transition_out=None)
 
     def _combo_key(self, *, shots) -> str:
         return json.dumps(sorted({shot.video_path for shot in shots}))

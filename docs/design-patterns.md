@@ -124,7 +124,8 @@ A query answers a question and leaves the files alone.
 - `PickSongRecapPieces` picks evenly spaced recap pieces, raises the count until they cover the recap length, and prefers a different video from the previous piece. File: `src/video_mashup/queries/pick_song_recap_pieces.py`.
 - `TrimSongRecapPieces` caps long pieces at one second and takes any small excess evenly off the picked pieces. File: `src/video_mashup/queries/trim_song_recap_pieces.py`.
 - `BuildSongRecapShots` picks recap clips of about one second from footage already shown in the song part, spread across that song part and kept in the order they were shown. File: `src/video_mashup/queries/build_song_recap_shots.py`.
-- `BuildVarietyShots` cycles videos forward from `0.0`, switches videos on every shot, and skips frame matching. File: `src/video_mashup/queries/build_variety_shots.py`.
+- `BuildVarietyShots` cycles videos forward from `0.0`, switches videos on every shot, and skips frame matching. When no full plan exists, it can keep the longest shorter plan. File: `src/video_mashup/queries/build_variety_shots.py`.
+- `WalkVarietyShots` walks one variety start and can stop after the last whole cut that fits. File: `src/video_mashup/queries/walk_variety_shots.py`.
 - `SnapSongShots` fits each song shot to its duration, keeps the in time inside the video, and sets each cut's from time to that shot's out time and its to time to the next shot's in time. File: `src/video_mashup/queries/snap_song_shots.py`.
 
 ## Value object
@@ -240,6 +241,12 @@ A presenter turns a result into text or HTML. It does not read the database.
 - `FormatAmount` writes a count with its singular or plural word. File: `src/video_mashup/presenters/format_amount.py`.
 - `RenderMakeResultHtml` builds the success message shown after Make. File: `src/video_mashup/presenters/render_make_result_html.py`.
 - `RenderDateWarningHtml` builds the warning page shown when Different dates cannot do anything. File: `src/video_mashup/presenters/render_date_warning_html.py`.
+
+## Error
+
+An error is a failure a caller can catch. It has no `call`.
+
+- `NotEnoughContentError` means a variety plan could make at least one clip but not a full video. File: `src/video_mashup/errors/not_enough_content_error.py`.
 
 ## Handler
 

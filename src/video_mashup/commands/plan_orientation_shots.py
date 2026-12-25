@@ -1,5 +1,6 @@
 import json
 
+from video_mashup.errors.not_enough_content_error import NotEnoughContentError
 from video_mashup.factories.shot_strategy_factory import ShotStrategyFactory
 from video_mashup.queries.find_orientation_videos import FindOrientationVideos
 from video_mashup.queries.find_video_date import FindVideoDate
@@ -11,12 +12,14 @@ class PlanOrientationShots:
         self, *, chosen, frames, embeddings, pairs, used_combos, cache, target_length: float, min_shot: float,
         max_shot: float, max_distance: int, different_dates: bool, refine: bool, min_similarity: float,
         same_name: bool, max_videos: int, shot_durations, strategy: str, orientation: str | None,
-        min_visual_score: float = 0.55, pair_uses=None,
+        min_visual_score: float = 0.55, pair_uses=None, allow_shorter: bool = False,
     ):
         finder = FindOrientationVideos()
         groups = finder.call(videos=chosen, orientation=orientation)
         last_error = None
+        content_error = None
         fallback = None
+        shorter = None
         for group_videos in groups:
             if len(group_videos) < 2 and len(chosen) >= 2:
                 continue
@@ -27,10 +30,16 @@ class PlanOrientationShots:
                     max_shot=max_shot, max_distance=max_distance, different_dates=different_dates,
                     refine=refine, min_similarity=min_similarity, same_name=same_name, max_videos=max_videos,
                     shot_durations=shot_durations, strategy=strategy, min_visual_score=min_visual_score,
-                    pair_uses=pair_uses,
+                    pair_uses=pair_uses, allow_shorter=allow_shorter,
                 )
             except (RuntimeError, ValueError) as error:
                 last_error = error
+                if isinstance(error, NotEnoughContentError) is True:
+                    content_error = error
+                continue
+            full = self._is_full(shots=shots, shot_durations=shot_durations, target_length=target_length)
+            if strategy == "variety" and full is False:
+                shorter = self._longer(current=shorter, candidate=shots)
                 continue
             if fallback is None:
                 fallback = shots
@@ -38,6 +47,10 @@ class PlanOrientationShots:
                 return shots
         if fallback is not None:
             return fallback
+        if shorter is not None:
+            return shorter
+        if content_error is not None:
+            raise content_error
         if last_error is not None:
             raise last_error
         raise RuntimeError("Could not build a mash-up plan from the scanned videos")
@@ -45,7 +58,7 @@ class PlanOrientationShots:
     def _group_shots(
         self, *, videos, frames, embeddings, pairs, used_combos, cache, target_length, min_shot, max_shot,
         max_distance, different_dates, refine, min_similarity, same_name, max_videos, shot_durations, strategy,
-        min_visual_score, pair_uses,
+        min_visual_score, pair_uses, allow_shorter,
     ):
         ids = set()
         paths = set()
@@ -70,6 +83,7 @@ class PlanOrientationShots:
             different_dates=keep_dates_apart, refine=refine, min_similarity=min_similarity, same_name=same_name,
             max_videos=max_videos, used_combos=used_combos, cache=cache, refined_cuts=cache.load_all(),
             pairs=group_pairs, strategy=strategy, min_visual_score=min_visual_score, pair_uses=pair_uses,
+            allow_shorter=allow_shorter,
         )
         return chosen_strategy.call()
 
@@ -89,6 +103,27 @@ class PlanOrientationShots:
                 continue
             kept.append(pair)
         return tuple(kept)
+
+    def _is_full(self, *, shots, shot_durations, target_length: float) -> bool:
+        if shot_durations is not None:
+            return len(shots) == len(shot_durations)
+        total = 0.0
+        for shot in shots:
+            total = total + shot.duration_seconds
+        return total + 0.0005 >= target_length
+
+    def _longer(self, *, current, candidate):
+        if current is None:
+            return candidate
+        current_length = 0.0
+        candidate_length = 0.0
+        for shot in current:
+            current_length = current_length + shot.duration_seconds
+        for shot in candidate:
+            candidate_length = candidate_length + shot.duration_seconds
+        if candidate_length > current_length + 0.0005:
+            return candidate
+        return current
 
     def _combo_key(self, *, shots) -> str:
         paths = []
