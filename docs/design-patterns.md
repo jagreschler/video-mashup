@@ -233,6 +233,7 @@ A presenter turns a result into text or HTML. It does not read the database.
 - `AppendFcpClip` adds one video or audio clipitem, including file metadata and links. File: `src/video_mashup/presenters/append_fcp_clip.py`.
 - `AppendFcpAudioClip` adds one song audio clip. The clip spans the sequence, or ends where the song ends when the project has a recap. File: `src/video_mashup/presenters/append_fcp_audio_clip.py`.
 - `RenderPreviewHtml` builds the self-contained mash-up preview page. File: `src/video_mashup/presenters/render_preview_html.py`.
+- `RenderPageHtml` wraps a local page body in the shared doctype, head, style, heading and closing tags. File: `src/video_mashup/presenters/render_page_html.py`.
 - `RenderUiHtml` builds the local topics and songs form, and can place a message above the topics. File: `src/video_mashup/presenters/render_ui_html.py`.
 - `RenderSongChoicesHtml` builds the song radios and marks the picked song. File: `src/video_mashup/presenters/render_song_choices_html.py`.
 - `RenderVideoChoicesHtml` builds the topic radios and the closed folder lists under them. File: `src/video_mashup/presenters/render_video_choices_html.py`.
