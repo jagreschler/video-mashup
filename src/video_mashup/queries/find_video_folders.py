@@ -2,24 +2,41 @@ import os
 from pathlib import Path
 
 from video_mashup.value_objects.cached_video import CachedVideo
+from video_mashup.value_objects.video_folder import VideoFolder
 
 
-class FindTopicFolders:
-    def call(
-        self, *, videos: tuple[CachedVideo, ...], topic: str,
-    ) -> tuple[tuple[str, str, int, tuple[str, ...]], ...]:
+class FindVideoFolders:
+    def call(self, *, videos: tuple[CachedVideo, ...]) -> tuple[VideoFolder, ...]:
+        topics = self._topics(videos=videos)
+        folders: list[VideoFolder] = []
+        for topic in topics:
+            topic_folders = self._topic_folders(videos=videos, topic=topic)
+            folders.extend(topic_folders)
+        return tuple(folders)
+
+    def _topics(self, *, videos: tuple[CachedVideo, ...]) -> tuple[str, ...]:
+        names: list[str] = []
+        for video in videos:
+            if video.group is None:
+                continue
+            if video.group not in names:
+                names.append(video.group)
+        names.sort()
+        return tuple(names)
+
+    def _topic_folders(self, *, videos: tuple[CachedVideo, ...], topic: str) -> tuple[VideoFolder, ...]:
         paths = self._topic_paths(videos=videos, topic=topic)
         if len(paths) == 0:
             return ()
         common = self._common_parent(paths=paths)
         grouped = self._group(paths=paths, common=common)
-        rows = []
+        folders = []
         for full_path, video_paths in grouped.items():
-            shown = Path(full_path).relative_to(common).as_posix()
+            name = Path(full_path).relative_to(common).as_posix()
             ordered = tuple(sorted(video_paths))
-            rows.append((shown, full_path, len(ordered), ordered))
-        rows.sort(key=self._shown_name)
-        return tuple(rows)
+            folders.append(VideoFolder(topic=topic, name=name, video_paths=ordered))
+        folders.sort(key=self._name)
+        return tuple(folders)
 
     def _topic_paths(self, *, videos: tuple[CachedVideo, ...], topic: str) -> tuple[str, ...]:
         paths = []
@@ -49,5 +66,5 @@ class FindTopicFolders:
                 folder = folder.parent
         return grouped
 
-    def _shown_name(self, row: tuple[str, str, int, tuple[str, ...]]) -> str:
-        return row[0]
+    def _name(self, folder: VideoFolder) -> str:
+        return folder.name

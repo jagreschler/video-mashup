@@ -1,7 +1,9 @@
 import html
 
+from video_mashup.presenters.format_amount import FormatAmount
 from video_mashup.presenters.render_video_choices_html import RenderVideoChoicesHtml
 from video_mashup.value_objects.song_cuts import SongCuts
+from video_mashup.value_objects.video_folder import VideoFolder
 
 _STYLE = """
 body{font-family:sans-serif;background:#111;color:#eee;margin:32px;font-size:22px;line-height:1.6;padding-bottom:140px;}
@@ -22,11 +24,12 @@ class RenderUiHtml:
         *,
         topics: tuple[tuple[str, int], ...],
         songs: tuple[SongCuts, ...],
-        folders: tuple[tuple[str, tuple[tuple[str, str, int, tuple[str, ...]], ...]], ...] = (),
+        folders: tuple[VideoFolder, ...],
         message_html: str | None = None,
     ) -> str:
         choices = RenderVideoChoicesHtml()
-        topic_body = choices.call(topics=topics, folders=folders)
+        topic_list = choices.call(topics=topics, folders=folders)
+        topic_body = self._section(title="Topics", body=topic_list)
         song_body = self._songs(songs=songs)
         form_body = f"{topic_body}\n{song_body}"
         can_make = self._can_make(topics=topics, songs=songs)
@@ -55,10 +58,11 @@ class RenderUiHtml:
         if len(songs) == 0:
             return self._section(title="Songs", body="<p>No songs yet. Run video-mashup scan-song.</p>")
         items = []
+        amount = FormatAmount()
         for song in songs:
             safe_name = html.escape(song.name)
             length = self._length(seconds=song.duration_seconds)
-            cuts = self._amount(count=len(song.cuts), singular="cut", plural="cuts")
+            cuts = amount.call(count=len(song.cuts), singular="cut", plural="cuts")
             text = f"{safe_name} · {length} · {cuts}"
             value = html.escape(song.name, quote=True)
             items.append(
@@ -86,11 +90,6 @@ class RenderUiHtml:
 
     def _section(self, *, title: str, body: str) -> str:
         return f"<section>\n<h2>{title}</h2>\n{body}\n</section>"
-
-    def _amount(self, *, count: int, singular: str, plural: str) -> str:
-        if count == 1:
-            return f"1 {singular}"
-        return f"{count} {plural}"
 
     def _length(self, *, seconds: float) -> str:
         whole = int(seconds)

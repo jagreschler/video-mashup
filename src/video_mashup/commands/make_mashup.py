@@ -6,7 +6,7 @@ from video_mashup.commands.plan_mashup import PlanMashup
 from video_mashup.queries.build_song_durations import BuildSongDurations
 from video_mashup.queries.find_groups import FindGroups
 from video_mashup.queries.find_next_mashup_path import FindNextMashupPath
-from video_mashup.queries.find_topic_folders import FindTopicFolders
+from video_mashup.queries.find_video_folders import FindVideoFolders
 from video_mashup.repositories.fingerprint_store import FingerprintStore
 from video_mashup.repositories.song_library import SongLibrary
 from video_mashup.value_objects.export_result import ExportResult
@@ -84,9 +84,9 @@ class MakeMashup:
             raise ValueError(f"Unknown topic: {topic}")
         if folder is None:
             return ()
-        folders = FindTopicFolders()
-        rows = folders.call(videos=videos, topic=topic)
-        for shown, _full, _count, paths in rows:
-            if shown == folder:
-                return paths
+        folders = FindVideoFolders()
+        rows = folders.call(videos=videos)
+        for row in rows:
+            if row.topic == topic and row.name == folder:
+                return row.video_paths
         raise ValueError(f"Unknown folder: {folder}")

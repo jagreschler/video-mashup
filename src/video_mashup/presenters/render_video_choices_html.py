@@ -1,31 +1,24 @@
 import html
 from urllib.parse import urlencode
 
+from video_mashup.presenters.format_amount import FormatAmount
+from video_mashup.value_objects.video_folder import VideoFolder
+
 
 class RenderVideoChoicesHtml:
-    def call(
-        self,
-        *,
-        topics: tuple[tuple[str, int], ...],
-        folders: tuple[tuple[str, tuple[tuple[str, str, int, tuple[str, ...]], ...]], ...],
-    ) -> str:
+    def call(self, *, topics: tuple[tuple[str, int], ...], folders: tuple[VideoFolder, ...]) -> str:
         if len(topics) == 0:
-            return self._section(title="Topics", body="<p>No topics yet. Run video-mashup scan.</p>")
+            return "<p>No topics yet. Run video-mashup scan.</p>"
         items = []
         for name, count in topics:
             items.append(self._topic(name=name, count=count, folders=folders))
         rows = "\n".join(items)
-        return self._section(title="Topics", body=f"<ul>\n{rows}\n</ul>")
+        return f"<ul>\n{rows}\n</ul>"
 
-    def _topic(
-        self,
-        *,
-        name: str,
-        count: int,
-        folders: tuple[tuple[str, tuple[tuple[str, str, int, tuple[str, ...]], ...]], ...],
-    ) -> str:
+    def _topic(self, *, name: str, count: int, folders: tuple[VideoFolder, ...]) -> str:
         safe_name = html.escape(name)
-        videos = self._amount(count=count, singular="video", plural="videos")
+        amount = FormatAmount()
+        videos = amount.call(count=count, singular="video", plural="videos")
         text = f"{safe_name} · {videos}"
         if name == "(ungrouped)":
             return f"<li>{text}</li>"
@@ -34,35 +27,23 @@ class RenderVideoChoicesHtml:
         folder_html = self._folders(topic=name, folders=folders)
         return f"<li>{choice}{folder_html}</li>"
 
-    def _folders(
-        self,
-        *,
-        topic: str,
-        folders: tuple[tuple[str, tuple[tuple[str, str, int, tuple[str, ...]], ...]], ...],
-    ) -> str:
-        rows = ()
-        for name, topic_folders in folders:
-            if name == topic:
-                rows = topic_folders
+    def _folders(self, *, topic: str, folders: tuple[VideoFolder, ...]) -> str:
+        rows = []
+        for folder in folders:
+            if folder.topic == topic:
+                rows.append(folder)
         if len(rows) == 0:
             return ""
         items = []
-        for shown, _full, count, _paths in rows:
-            safe_shown = html.escape(shown)
-            videos = self._amount(count=count, singular="video", plural="videos")
-            text = f"{safe_shown} · {videos}"
-            encoded = urlencode({"topic": topic, "folder": shown})
+        amount = FormatAmount()
+        for folder in rows:
+            safe_name = html.escape(folder.name)
+            videos = amount.call(count=len(folder.video_paths), singular="video", plural="videos")
+            text = f"{safe_name} · {videos}"
+            encoded = urlencode({"topic": topic, "folder": folder.name})
             value = html.escape(encoded, quote=True)
             items.append(
                 f"<li><label><input type=\"radio\" name=\"topic\" value=\"{value}\" required> {text}</label></li>"
             )
         body = "\n".join(items)
         return f"\n<details>\n<summary>Folders</summary>\n<ul>\n{body}\n</ul>\n</details>"
-
-    def _section(self, *, title: str, body: str) -> str:
-        return f"<section>\n<h2>{title}</h2>\n{body}\n</section>"
-
-    def _amount(self, *, count: int, singular: str, plural: str) -> str:
-        if count == 1:
-            return f"1 {singular}"
-        return f"{count} {plural}"

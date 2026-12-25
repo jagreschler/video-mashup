@@ -7,7 +7,7 @@ from video_mashup.commands.make_mashup import MakeMashup
 from video_mashup.presenters.render_make_result_html import RenderMakeResultHtml
 from video_mashup.presenters.render_ui_html import RenderUiHtml
 from video_mashup.queries.find_groups import FindGroups
-from video_mashup.queries.find_topic_folders import FindTopicFolders
+from video_mashup.queries.find_video_folders import FindVideoFolders
 from video_mashup.repositories.fingerprint_store import FingerprintStore
 from video_mashup.repositories.song_library import SongLibrary
 
@@ -82,15 +82,19 @@ class UiRequestHandler(BaseHTTPRequestHandler):
         return value == f"{prefix}127.0.0.1:{port}" or value == f"{prefix}localhost:{port}"
 
     def _choice(self, *, raw: str) -> tuple[str, str | None] | None:
-        if "=" not in raw:
-            return raw, None
         parsed = parse_qs(raw, keep_blank_values=True)
         topics = parsed.get("topic")
-        if topics is None or len(topics) == 0 or topics[0] == "":
+        if topics is None or len(topics) != 1 or topics[0] == "":
             return None
-        if "folder" not in parsed:
+        keys = set(parsed)
+        if keys == {"topic"}:
             return topics[0], None
-        return topics[0], parsed["folder"][0]
+        if keys != {"topic", "folder"}:
+            return None
+        folders = parsed.get("folder")
+        if folders is None or len(folders) != 1:
+            return None
+        return topics[0], folders[0]
 
     def _fields(self) -> dict[str, str] | None:
         raw_length = self.headers.get("Content-Length")
@@ -119,17 +123,12 @@ class UiRequestHandler(BaseHTTPRequestHandler):
             videos = store.list_videos()
         finder = FindGroups()
         topics = finder.call(videos=videos)
-        folder_finder = FindTopicFolders()
-        folders = []
-        for name, _count in topics:
-            if name == "(ungrouped)":
-                continue
-            rows = folder_finder.call(videos=videos, topic=name)
-            folders.append((name, rows))
+        folder_finder = FindVideoFolders()
+        folders = folder_finder.call(videos=videos)
         library = SongLibrary(path=self.db_path)
         songs = library.list_all()
         presenter = RenderUiHtml()
-        return presenter.call(topics=topics, songs=songs, folders=tuple(folders), message_html=message_html)
+        return presenter.call(topics=topics, songs=songs, folders=folders, message_html=message_html)
 
     def _answer(self, *, status: int, message_html: str) -> None:
         page = self._page(message_html=message_html)
