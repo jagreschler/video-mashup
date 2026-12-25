@@ -8,3 +8,4 @@ class MakeRequest:
     song_name: str
     orientation: str
     different_dates: bool
+    make_anyway: bool

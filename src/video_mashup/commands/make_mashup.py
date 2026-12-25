@@ -4,10 +4,8 @@ from pathlib import Path
 from video_mashup.commands.export_timeline import ExportTimeline
 from video_mashup.commands.plan_mashup import PlanMashup
 from video_mashup.queries.build_song_durations import BuildSongDurations
-from video_mashup.queries.find_groups import FindGroups
+from video_mashup.queries.find_make_videos import FindMakeVideos
 from video_mashup.queries.find_next_mashup_path import FindNextMashupPath
-from video_mashup.queries.find_video_folders import FindVideoFolders
-from video_mashup.repositories.fingerprint_store import FingerprintStore
 from video_mashup.repositories.song_library import SongLibrary
 from video_mashup.value_objects.export_result import ExportResult
 from video_mashup.value_objects.plan_defaults import PlanDefaults
@@ -45,7 +43,8 @@ class MakeMashup:
         folder: str | None,
         different_dates: bool,
     ) -> ExportResult:
-        video_names = self._video_names(db_path=db_path, topic=topic, folder=folder)
+        finder = FindMakeVideos()
+        video_names = finder.call(db_path=db_path, topic=topic, folder=folder)
         library = SongLibrary(path=db_path)
         song = library.find(name=song_name)
         if song is None:
@@ -71,24 +70,3 @@ class MakeMashup:
             project_path=json_path, output_path=xml_path, fps=_DEFAULTS.export_fps,
             name=json_file.stem, db_path=db_path,
         )
-
-    def _video_names(self, *, db_path: str, topic: str, folder: str | None) -> tuple[str, ...]:
-        store = FingerprintStore(path=db_path)
-        with store:
-            videos = store.list_videos()
-        finder = FindGroups()
-        topics = finder.call(videos=videos)
-        known = False
-        for name, _count in topics:
-            if name == topic and name != "(ungrouped)":
-                known = True
-        if known is False:
-            raise ValueError(f"Unknown topic: {topic}")
-        if folder is None:
-            return ()
-        folders = FindVideoFolders()
-        rows = folders.call(videos=videos)
-        for row in rows:
-            if row.topic == topic and row.name == folder:
-                return row.video_paths
-        raise ValueError(f"Unknown folder: {folder}")

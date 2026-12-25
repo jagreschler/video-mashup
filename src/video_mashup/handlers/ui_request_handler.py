@@ -4,10 +4,12 @@ from http.server import BaseHTTPRequestHandler
 from urllib.parse import parse_qs, urlparse
 
 from video_mashup.commands.make_mashup import MakeMashup
+from video_mashup.presenters.render_date_warning_html import RenderDateWarningHtml
 from video_mashup.presenters.render_make_result_html import RenderMakeResultHtml
 from video_mashup.presenters.render_ui_html import RenderUiHtml
 from video_mashup.queries.find_groups import FindGroups
 from video_mashup.queries.find_video_folders import FindVideoFolders
+from video_mashup.queries.needs_date_warning import NeedsDateWarning
 from video_mashup.queries.read_make_request import ReadMakeRequest
 from video_mashup.repositories.fingerprint_store import FingerprintStore
 from video_mashup.repositories.song_library import SongLibrary
@@ -48,6 +50,20 @@ class UiRequestHandler(BaseHTTPRequestHandler):
         try:
             reader = ReadMakeRequest()
             request = reader.call(fields=fields)
+            if request.different_dates is True and request.make_anyway is False:
+                checker = NeedsDateWarning()
+                needed = checker.call(
+                    db_path=self.db_path, topic=request.topic, folder=request.folder,
+                    orientation=request.orientation, different_dates=request.different_dates,
+                )
+                if needed is True:
+                    presenter = RenderDateWarningHtml()
+                    page = presenter.call(
+                        topic=request.topic, folder=request.folder, song=request.song_name,
+                        orientation=request.orientation,
+                    )
+                    self._send(status=200, body=page)
+                    return
             maker = MakeMashup()
             made = maker.call(
                 db_path=self.db_path, output_folder=".", topic=request.topic, song_name=request.song_name,
