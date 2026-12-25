@@ -79,6 +79,7 @@ A query answers a question and leaves the files alone.
 - `NeedsDateWarning` returns whether Make should warn that Different dates cannot do anything for the chosen shape. File: `src/video_mashup/queries/needs_date_warning.py`.
 - `ReadMakeRequest` reads the Make form fields and returns the chosen topic, folder, song, shape, date setting, and Make it anyway choice. File: `src/video_mashup/queries/read_make_request.py`.
 - `ReadFormChoices` reads the song, shape and dates box from the page address and falls back to the plain defaults. File: `src/video_mashup/queries/read_form_choices.py`.
+- `ReadFormFields` reads the Make form body and returns nothing when the length or text cannot be read. File: `src/video_mashup/queries/read_form_fields.py`.
 - `FindNextMashupPath` returns the next free numbered project path for a song in a folder. File: `src/video_mashup/queries/find_next_mashup_path.py`.
 - `FindGroupVideos` returns the stored paths of videos in one group, sorted. File: `src/video_mashup/queries/find_group_videos.py`.
 - `FindVideoOrientation` returns landscape, portrait, square, or unknown from width and height. File: `src/video_mashup/queries/find_video_orientation.py`.
@@ -239,8 +240,10 @@ A presenter turns a result into text or HTML. It does not read the database.
 - `RenderSongChoicesHtml` builds the song radios and marks the picked song. File: `src/video_mashup/presenters/render_song_choices_html.py`.
 - `RenderVideoChoicesHtml` builds the topic radios and the closed folder lists under them. File: `src/video_mashup/presenters/render_video_choices_html.py`.
 - `FormatAmount` writes a count with its singular or plural word. File: `src/video_mashup/presenters/format_amount.py`.
+- `FormatLength` writes a length in seconds as minutes and seconds. File: `src/video_mashup/presenters/format_length.py`.
 - `RenderMakeResultHtml` builds the success message shown after Make. File: `src/video_mashup/presenters/render_make_result_html.py`.
-- `RenderDateWarningHtml` builds the warning page shown when Different dates cannot do anything. File: `src/video_mashup/presenters/render_date_warning_html.py`.
+- `RenderWarningHtml` builds a warning message, the form that posts the same choices again, the button, and the Cancel link. File: `src/video_mashup/presenters/render_warning_html.py`.
+- `RenderDateWarningHtml` builds the date warning sentence and shows it on the shared warning page. File: `src/video_mashup/presenters/render_date_warning_html.py`.
 
 ## Error
 

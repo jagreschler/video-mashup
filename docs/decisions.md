@@ -532,6 +532,12 @@ When a variety song plan cannot fill the song but at least one clip fits, planni
 
 This snapshot is version `0.70.0`.
 
+## 2026-12-25 — Warning pages share one form
+
+The date warning page builds only its sentence. A shared warning presenter writes the message, the form that posts the same choices again, the button, and the Cancel link. The page looks and works the same. A later warning can use the same form.
+
+This snapshot is version `0.71.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.
