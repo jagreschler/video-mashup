@@ -3,7 +3,7 @@ import json
 from video_mashup.factories.shot_strategy_factory import ShotStrategyFactory
 from video_mashup.queries.find_orientation_videos import FindOrientationVideos
 from video_mashup.queries.find_video_date import FindVideoDate
-from video_mashup.queries.has_different_dates import HasDifferentDates
+from video_mashup.queries.keeps_dates_apart import KeepsDatesApart
 
 
 class PlanOrientationShots:
@@ -60,7 +60,8 @@ class PlanOrientationShots:
         for video_id, rows in embeddings.items():
             if video_id in ids:
                 group_embeddings[video_id] = rows
-        keep_dates_apart = self._keep_dates_apart(videos=videos, different_dates=different_dates)
+        checker = KeepsDatesApart()
+        keep_dates_apart = checker.call(videos=videos, different_dates=different_dates)
         group_pairs = self._pairs_for(pairs=pairs, paths=paths, videos=videos, different_dates=keep_dates_apart)
         factory = ShotStrategyFactory()
         chosen_strategy = factory.call(
@@ -71,12 +72,6 @@ class PlanOrientationShots:
             pairs=group_pairs, strategy=strategy, min_visual_score=min_visual_score, pair_uses=pair_uses,
         )
         return chosen_strategy.call()
-
-    def _keep_dates_apart(self, *, videos, different_dates: bool) -> bool:
-        if different_dates is False:
-            return False
-        checker = HasDifferentDates()
-        return checker.call(videos=videos)
 
     def _pairs_for(self, *, pairs, paths, videos, different_dates: bool):
         if pairs is None:

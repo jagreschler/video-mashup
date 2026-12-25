@@ -1,8 +1,10 @@
 from video_mashup.queries.find_video_date import FindVideoDate
 
 
-class HasDifferentDates:
-    def call(self, *, videos) -> bool:
+class KeepsDatesApart:
+    def call(self, *, videos, different_dates: bool) -> bool:
+        if different_dates is False:
+            return False
         finder = FindVideoDate()
         found = None
         for video in videos:

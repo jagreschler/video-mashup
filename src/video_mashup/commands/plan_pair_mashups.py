@@ -2,11 +2,13 @@ from pathlib import Path
 
 from video_mashup.commands.backfill_video_dimensions import BackfillVideoDimensions
 from video_mashup.commands.plan_mashup import PlanMashup
-from video_mashup.commands.rank_pair_videos import RankPairVideos
 from video_mashup.queries.find_orientation_videos import FindOrientationVideos
 from video_mashup.queries.build_pair_plan_path import BuildPairPlanPath
+from video_mashup.queries.find_embedding_cuts import FindEmbeddingCuts
+from video_mashup.queries.find_match_cuts import FindMatchCuts
 from video_mashup.queries.find_plan_videos import FindPlanVideos
-from video_mashup.queries.has_different_dates import HasDifferentDates
+from video_mashup.queries.keeps_dates_apart import KeepsDatesApart
+from video_mashup.queries.rank_candidate_pairs import RankCandidatePairs
 from video_mashup.queries.rank_visual_pairs import RankVisualPairs
 from video_mashup.repositories.fingerprint_store import FingerprintStore
 from video_mashup.repositories.frame_embeddings import FrameEmbeddings
@@ -78,11 +80,14 @@ class PlanPairMashups:
         min_similarity: float, different_dates: bool, same_name: bool,
     ) -> tuple[CandidatePair, ...]:
         found: list[CandidatePair] = []
-        ranker = RankPairVideos()
+        checker = KeepsDatesApart()
         for videos in groups:
-            keep_dates_apart = self._keep_dates_apart(videos=videos, different_dates=different_dates)
-            ranked = ranker.call(
-                videos=videos, frames=frames, embeddings=embeddings,
+            ids = set()
+            for video in videos:
+                ids.add(video.id)
+            keep_dates_apart = checker.call(videos=videos, different_dates=different_dates)
+            ranked = self._rank(
+                videos=videos, frames=self._frames_for(frames=frames, ids=ids), embeddings=embeddings,
                 max_distance=max_distance, top_pairs=top_pairs, min_similarity=min_similarity,
                 different_dates=keep_dates_apart, same_name=same_name,
             )
@@ -91,11 +96,29 @@ class PlanPairMashups:
         visual = RankVisualPairs()
         return visual.call(pairs=tuple(found), top_pairs=top_pairs, top_cuts=6)
 
-    def _keep_dates_apart(self, *, videos, different_dates: bool) -> bool:
-        if different_dates is False:
-            return False
-        checker = HasDifferentDates()
-        return checker.call(videos=videos)
+    def _rank(
+        self, *, videos, frames, embeddings, max_distance: int, top_pairs: int,
+        min_similarity: float, different_dates: bool, same_name: bool,
+    ) -> tuple[CandidatePair, ...]:
+        embedded = 0
+        for video in videos:
+            if len(embeddings.get(video.id, ())) > 0:
+                embedded = embedded + 1
+        if embedded >= 2:
+            finder = FindEmbeddingCuts()
+            found = finder.call(
+                videos=videos, embeddings=embeddings, min_similarity=min_similarity,
+                different_dates=different_dates, same_name=same_name,
+            )
+            visual = RankVisualPairs()
+            return visual.call(pairs=found, top_pairs=top_pairs, top_cuts=6)
+        finder = FindMatchCuts()
+        found = finder.call(
+            videos=videos, frames=frames, max_distance=max_distance,
+            different_dates=different_dates, same_name=same_name,
+        )
+        ranker = RankCandidatePairs()
+        return ranker.call(pairs=found, top_pairs=top_pairs)
 
     def _in_group(self, *, videos, group: str):
         chosen = []
@@ -114,3 +137,11 @@ class PlanPairMashups:
             if needle in lowered:
                 chosen.append(video)
         return tuple(chosen)
+
+    def _frames_for(self, *, frames, ids):
+        kept = []
+        for frame in frames:
+            included = frame.video_id in ids
+            if included is True:
+                kept.append(frame)
+        return tuple(kept)
