@@ -84,7 +84,7 @@ A rerun rebuilds the table and drops rows for videos that are gone or were scann
 `video-mashup forget --group GROUP` removes that group's videos, frames, and cached cuts from SQLite and leaves the video files on disk.
 
 `video-mashup ui` starts a local page that shows topics and songs.
-Choose a topic or one folder inside it, a song, and Landscape or Portrait, then press Make. Different dates is off unless you check it. The page plans the mash-up and writes the Filmora timeline in the folder where `ui` was started. After Make, the same page shows a short message and the form again.
+Choose a topic or one folder inside it, a song, and Landscape or Portrait, then press Make. Different dates is off unless you check it. When every video of that shape shares one date, Make ignores the checked box. The page plans the mash-up and writes the Filmora timeline in the folder where `ui` was started. After Make, the same page shows a short message and the form again.
 `--db PATH` chooses the SQLite file. The default is `~/.video-mashup/fingerprints.sqlite3`.
 `--no-open` starts the page without opening the browser.
 
@@ -124,7 +124,7 @@ Choose a topic or one folder inside it, a song, and Landscape or Portrait, then 
 
 `--same-name` keeps only pairs whose filenames share a descriptive word after date and camera noise is removed.
 
-`--different-dates` skips match cuts between videos that share the same calendar date. The default is off.
+`--different-dates` skips match cuts between videos that share the same calendar date. The default is off. When every video `plan` could use for that shape shares one date, `plan` ignores the flag.
 
 `--min-similarity 0.65` sets the lowest cosine or visual score a `candidates` cut or `plan` match cut may keep. The default is 0.65. Color and edge-orientation scores are the averages of the spatial cells. The visual score is `0.7 * weakest + 0.3 * average` of the color, orientation, and layout scores.
 

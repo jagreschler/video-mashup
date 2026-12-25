@@ -95,6 +95,16 @@ def test_checked_dates_keep_same_date_videos_apart(tmp_path: Path) -> None:
             index = index + 1
 
 
+def test_checked_one_date_videos_make_a_mashup(tmp_path: Path) -> None:
+    db_path = _library(tmp_path=tmp_path, stamps=(1_704_153_600, 1_704_153_600))
+    with running_ui(db_path=db_path, cwd=tmp_path) as (_process, address):
+        status, _body = _make(address=address, different_dates="on")
+        assert status == 200
+        assert (tmp_path / "sunset-01.xml").is_file()
+        names = _shots(path=tmp_path / "sunset-01.json")
+        assert names[0] == "clip_a.mp4" and names[1] == "clip_b.mp4"
+
+
 def test_an_unexpected_dates_value_returns_400(tmp_path: Path) -> None:
     db_path = _library(tmp_path=tmp_path, stamps=(1_704_153_600, 1_704_240_000))
     with running_ui(db_path=db_path, cwd=tmp_path) as (_process, address):
