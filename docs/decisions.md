@@ -478,6 +478,12 @@ The command line has many commands and long options. `video-mashup ui` starts a 
 
 This snapshot is version `0.61.0`.
 
+## 2026-12-24 — The local page can make a song mash-up
+
+The page can choose a topic, a song, and Landscape or Portrait, then make the same variety mash-up as `plan` and `export`. It calls those commands' classes, writes the next free numbered files in the folder where `ui` was started, and refuses a POST whose Origin is not this page. One mash-up runs at a time.
+
+This snapshot is version `0.62.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

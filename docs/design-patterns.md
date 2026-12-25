@@ -37,6 +37,7 @@ A command does one job. The class name is a verb, and the method is `call`. Call
 - `SaveMatchCuts` compares videos and replaces the saved match-cut table, printing progress for each pair. File: `src/video_mashup/commands/save_match_cuts.py`.
 - `EnsureMatchCuts` fills and saves a missing, stale, or mixed match-cut table before `plan` reuses it. File: `src/video_mashup/commands/ensure_match_cuts.py`.
 - `ServeUi` starts a local page on `127.0.0.1` and stops it on Ctrl+C. File: `src/video_mashup/commands/serve_ui.py`.
+- `MakeMashup` plans one variety song mash-up and exports its Filmora timeline. File: `src/video_mashup/commands/make_mashup.py`.
 - `PruneMissingMashups` deletes mash-up history rows whose project and XML files are both gone, and clears a missing XML path. File: `src/video_mashup/commands/prune_missing_mashups.py`.
 - `RefineMatchCut` searches a native-frame window and returns the tightest visual cut. The landing time stays at or after the destination video's forward cursor. File: `src/video_mashup/commands/refine_match_cut.py`.
 - `EmbedFrames` turns OpenCV frames into DINOv2 embedding bytes. File: `src/video_mashup/commands/embed_frames.py`.
@@ -72,6 +73,7 @@ A query answers a question and leaves the files alone.
 - `FindVideoDate` returns the calendar date of a video from its path or stored modified time. File: `src/video_mashup/queries/find_video_date.py`.
 - `FindMissingVideos` returns stored videos in scope whose files are no longer on disk. File: `src/video_mashup/queries/find_missing_videos.py`.
 - `FindGroups` counts videos in each group and includes ungrouped videos. File: `src/video_mashup/queries/find_groups.py`.
+- `FindNextMashupPath` returns the next free numbered project path for a song in a folder. File: `src/video_mashup/queries/find_next_mashup_path.py`.
 - `FindGroupVideos` returns the stored paths of videos in one group, sorted. File: `src/video_mashup/queries/find_group_videos.py`.
 - `FindVideoOrientation` returns landscape, portrait, square, or unknown from width and height. File: `src/video_mashup/queries/find_video_orientation.py`.
 - `FindOrientationVideos` groups stored videos by orientation and can keep one orientation. File: `src/video_mashup/queries/find_orientation_videos.py`.
@@ -221,10 +223,11 @@ A presenter turns a result into text or HTML. It does not read the database.
 - `AppendFcpClip` adds one video or audio clipitem, including file metadata and links. File: `src/video_mashup/presenters/append_fcp_clip.py`.
 - `AppendFcpAudioClip` adds one song audio clip. The clip spans the sequence, or ends where the song ends when the project has a recap. File: `src/video_mashup/presenters/append_fcp_audio_clip.py`.
 - `RenderPreviewHtml` builds the self-contained mash-up preview page. File: `src/video_mashup/presenters/render_preview_html.py`.
-- `RenderUiHtml` builds the local topics and songs page. File: `src/video_mashup/presenters/render_ui_html.py`.
+- `RenderUiHtml` builds the local topics and songs form. File: `src/video_mashup/presenters/render_ui_html.py`.
+- `RenderMakeResultHtml` builds the page shown after Make. File: `src/video_mashup/presenters/render_make_result_html.py`.
 
 ## Handler
 
 A handler answers one kind of request.
 
-- `UiRequestHandler` checks the Host header, reads topics and songs, and returns the page. File: `src/video_mashup/handlers/ui_request_handler.py`.
+- `UiRequestHandler` checks the Host and Origin headers, shows the form, and makes one mash-up. File: `src/video_mashup/handlers/ui_request_handler.py`.
