@@ -37,6 +37,7 @@ A command does one job. The class name is a verb, and the method is `call`. Call
 - `SaveMatchCuts` compares videos and replaces the saved match-cut table, printing progress for each pair. File: `src/video_mashup/commands/save_match_cuts.py`.
 - `EnsureMatchCuts` fills and saves a missing, stale, or mixed match-cut table before `plan` reuses it. File: `src/video_mashup/commands/ensure_match_cuts.py`.
 - `ServeUi` starts a local page on `127.0.0.1` and stops it on Ctrl+C. File: `src/video_mashup/commands/serve_ui.py`.
+- `OpenDesktopUi` loads the desktop choices and opens the mash-up window. File: `src/video_mashup/commands/open_desktop_ui.py`.
 - `MakeMashup` checks the topic, folder, and song, plans one variety song mash-up, and returns the export result. File: `src/video_mashup/commands/make_mashup.py`.
 - `PruneMissingMashups` deletes mash-up history rows whose project and XML files are both gone, and clears a missing XML path. File: `src/video_mashup/commands/prune_missing_mashups.py`.
 - `RefineMatchCut` searches a native-frame window and returns the tightest visual cut. The landing time stays at or after the destination video's forward cursor. File: `src/video_mashup/commands/refine_match_cut.py`.
@@ -80,6 +81,7 @@ A query answers a question and leaves the files alone.
 - `ReadMakeRequest` reads the Make form fields and returns the chosen topic, folder, song, shape, date setting, Make it anyway choice, and Make the shorter one choice. File: `src/video_mashup/queries/read_make_request.py`.
 - `ReadFormChoices` reads the song, shape and dates box from the page address and falls back to the plain defaults. File: `src/video_mashup/queries/read_form_choices.py`.
 - `ReadFormFields` reads the Make form body and returns nothing when the length or text cannot be read. File: `src/video_mashup/queries/read_form_fields.py`.
+- `LoadUiChoices` reads the topics, folders and songs for the desktop window. File: `src/video_mashup/queries/load_ui_choices.py`.
 - `FindNextMashupPath` returns the next free numbered project path for a song in a folder. File: `src/video_mashup/queries/find_next_mashup_path.py`.
 - `FindGroupVideos` returns the stored paths of videos in one group, sorted. File: `src/video_mashup/queries/find_group_videos.py`.
 - `FindVideoOrientation` returns landscape, portrait, square, or unknown from width and height. File: `src/video_mashup/queries/find_video_orientation.py`.
@@ -162,6 +164,7 @@ A value object is a small frozen record passed from one command to another. It h
 - `VideoFolder` holds one topic folder's name and the video paths inside it. File: `src/video_mashup/value_objects/video_folder.py`.
 - `MakeRequest` holds the topic, folder, song, shape, and date setting chosen on the local page. File: `src/video_mashup/value_objects/make_request.py`.
 - `FormChoices` holds the song, shape and dates box picked on the main page. File: `src/video_mashup/value_objects/form_choices.py`.
+- `UiChoices` holds the topics, folders and songs shown in the desktop window. File: `src/video_mashup/value_objects/ui_choices.py`.
 - `SongCutChoice` holds the video, start time, and distance chosen for one song cut. File: `src/video_mashup/value_objects/song_cut_choice.py`.
 - `SongSearchSettings` holds the videos, frames, durations, and search limits used while planning a song. One flag clears earliest starts for a single cut that is allowed to start over. File: `src/video_mashup/value_objects/song_search_settings.py`.
 - `PreviewClip` holds one preview thumbnail, clip index, source filename, and duration. File: `src/video_mashup/value_objects/preview_clip.py`.
@@ -245,6 +248,13 @@ A presenter turns a result into text or HTML. It does not read the database.
 - `RenderWarningHtml` builds a warning message, the form that posts the same choices again, the button, and the Cancel link. File: `src/video_mashup/presenters/render_warning_html.py`.
 - `RenderDateWarningHtml` builds the date warning sentence and shows it on the shared warning page. File: `src/video_mashup/presenters/render_date_warning_html.py`.
 - `RenderShortWarningHtml` builds the not enough content sentence with the shorter length and shows it on the shared warning page. File: `src/video_mashup/presenters/render_short_warning_html.py`.
+
+## View
+
+A view is a desktop window or dialog. It shows choices and asks before a mash-up is made.
+
+- `MashupWindow` shows the source, song, shape and Different dates choices, and makes one mash-up. File: `src/video_mashup/views/mashup_window.py`.
+- `ConfirmDialog` asks with a confirm button and Cancel, and returns whether the confirm button was clicked. File: `src/video_mashup/views/confirm_dialog.py`.
 
 ## Error
 

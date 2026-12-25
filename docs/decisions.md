@@ -544,6 +544,12 @@ When Make cannot fill the song but at least one clip fits, the page shows that t
 
 This snapshot is version `0.72.0`.
 
+## 2026-12-25 — A desktop window can make a mash-up
+
+A compact desktop window shows the topics, folders and songs, and Make writes the same project and timeline as the page. Different dates and too little footage ask in a dialog before anything is written. The browser page stays until a later change.
+
+This snapshot is version `0.73.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

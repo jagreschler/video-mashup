@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "video-mashup"
-version = "0.72.0"
+version = "0.73.0"
 description = "Scan videos and fingerprint sampled frames for a mash-up."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -13,6 +13,7 @@ dependencies = [
     "numpy",
     "torch",
     "transformers",
+    "PySide6",
 ]
 
 [project.optional-dependencies]
