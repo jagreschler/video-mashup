@@ -84,7 +84,7 @@ A rerun rebuilds the table and drops rows for videos that are gone or were scann
 `video-mashup forget --group GROUP` removes that group's videos, frames, and cached cuts from SQLite and leaves the video files on disk.
 
 `video-mashup ui` starts a local page that shows topics and songs.
-Choose a topic, a song, and Landscape or Portrait, then press Make. The page plans the mash-up and writes the Filmora timeline in the folder where `ui` was started.
+Choose a topic, a song, and Landscape or Portrait, then press Make. The page plans the mash-up and writes the Filmora timeline in the folder where `ui` was started. After Make, the same page shows a short message and the form again.
 `--db PATH` chooses the SQLite file. The default is `~/.video-mashup/fingerprints.sqlite3`.
 `--no-open` starts the page without opening the browser.
 

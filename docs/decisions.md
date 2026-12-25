@@ -480,7 +480,7 @@ This snapshot is version `0.61.0`.
 
 ## 2026-12-24 — The local page can make a song mash-up
 
-The page can choose a topic, a song, and Landscape or Portrait, then make the same variety mash-up as `plan` and `export`. It calls those commands' classes, writes the next free numbered files in the folder where `ui` was started, and refuses a POST whose Origin is not this page. One mash-up runs at a time.
+The page can choose a topic, a song, and Landscape or Portrait, then make the same variety mash-up as `plan` and `export`. It calls those commands' classes, writes the next free numbered files in the folder where `ui` was started, and refuses a POST whose Origin is not this page. After Make, the same form shows a short message. A request the page cannot read returns 400 and a plain sentence. One mash-up runs at a time.
 
 This snapshot is version `0.62.0`.
 

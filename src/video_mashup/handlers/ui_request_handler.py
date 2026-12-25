@@ -1,3 +1,5 @@
+import html
+import sqlite3
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import parse_qs, urlparse
 
@@ -39,26 +41,31 @@ class UiRequestHandler(BaseHTTPRequestHandler):
             return
         fields = self._fields()
         if fields is None:
-            self._result(status=400, error="The form is too large.")
+            self._answer(status=400, message_html="<p>The form could not be read.</p>")
             return
         topic = fields.get("topic")
         song = fields.get("song")
         orientation = fields.get("orientation")
-        problem = self._choice_problem(topic=topic, song=song, orientation=orientation)
-        if problem is not None:
-            self._result(status=400, error=problem)
+        if topic is None or song is None or orientation is None:
+            self._answer(status=400, message_html="<p>Choose a topic, a song, and a shape.</p>")
+            return
+        if orientation != "landscape" and orientation != "portrait":
+            self._answer(status=400, message_html="<p>Choose Landscape or Portrait.</p>")
             return
         try:
             maker = MakeMashup()
             made = maker.call(
                 db_path=self.db_path, folder=".", topic=topic, song_name=song, orientation=orientation,
             )
-        except (RuntimeError, OSError, ValueError) as error:
-            self._result(status=200, error=str(error))
+        except (RuntimeError, OSError, ValueError, sqlite3.Error) as error:
+            safe_error = html.escape(str(error))
+            self._answer(status=400, message_html=f"<p>{safe_error}</p>")
             return
         presenter = RenderMakeResultHtml()
-        page = presenter.call(song=made[0], clip_count=made[1], length_seconds=made[2], xml_path=made[3])
-        self._send(status=200, body=page)
+        message = presenter.call(
+            song=song, clip_count=made.shot_count, length_seconds=made.duration_seconds, xml_path=made.output_path,
+        )
+        self._answer(status=200, message_html=message)
 
     def log_message(self, format: str, *args) -> None:
         return
@@ -79,40 +86,24 @@ class UiRequestHandler(BaseHTTPRequestHandler):
         raw_length = self.headers.get("Content-Length")
         if raw_length is None:
             return None
-        length = int(raw_length)
-        if length > _FORM_LIMIT:
+        try:
+            length = int(raw_length)
+        except ValueError:
+            return None
+        if length < 0 or length > _FORM_LIMIT:
             return None
         raw = self.rfile.read(length)
-        text = raw.decode()
+        try:
+            text = raw.decode()
+        except UnicodeDecodeError:
+            return None
         parsed = parse_qs(text, keep_blank_values=True)
         fields = {}
         for key, values in parsed.items():
             fields[key] = values[0]
         return fields
 
-    def _choice_problem(self, *, topic: str | None, song: str | None, orientation: str | None) -> str | None:
-        if topic is None or song is None or orientation is None:
-            return "Choose a topic, a song, and a shape."
-        if orientation != "landscape" and orientation != "portrait":
-            return "Choose Landscape or Portrait."
-        store = FingerprintStore(path=self.db_path)
-        with store:
-            videos = store.list_videos()
-        finder = FindGroups()
-        topics = finder.call(videos=videos)
-        known = False
-        for name, _count in topics:
-            if name == topic and name != "(ungrouped)":
-                known = True
-        if known is False:
-            return f"Unknown topic: {topic}"
-        library = SongLibrary(path=self.db_path)
-        found = library.find(name=song)
-        if found is None:
-            return f"Unknown song: {song}"
-        return None
-
-    def _page(self) -> str:
+    def _page(self, *, message_html: str | None = None) -> str:
         store = FingerprintStore(path=self.db_path)
         with store:
             videos = store.list_videos()
@@ -121,11 +112,10 @@ class UiRequestHandler(BaseHTTPRequestHandler):
         library = SongLibrary(path=self.db_path)
         songs = library.list_all()
         presenter = RenderUiHtml()
-        return presenter.call(topics=topics, songs=songs)
+        return presenter.call(topics=topics, songs=songs, message_html=message_html)
 
-    def _result(self, *, status: int, error: str) -> None:
-        presenter = RenderMakeResultHtml()
-        page = presenter.call(error=error)
+    def _answer(self, *, status: int, message_html: str) -> None:
+        page = self._page(message_html=message_html)
         self._send(status=status, body=page)
 
     def _send(self, *, status: int, body: str) -> None:

@@ -1,11 +1,15 @@
 import os
 import select
 import signal
+import socket
 import subprocess
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
+from urllib.parse import urlparse
 
 from scan_helpers import run_cli
 from video_builders import write_solid_video
@@ -36,6 +40,15 @@ def start_ui(*, db_path: Path, cwd: Path | None = None) -> tuple[subprocess.Pope
     return process, process.stdout.readline().strip()
 
 
+@contextmanager
+def running_ui(*, db_path: Path, cwd: Path | None = None) -> Iterator[tuple[subprocess.Popen, str]]:
+    process, address = start_ui(db_path=db_path, cwd=cwd)
+    try:
+        yield process, address
+    finally:
+        stop_ui(process=process)
+
+
 def stop_ui(*, process: subprocess.Popen) -> None:
     if process.poll() is None:
         process.send_signal(signal.SIGINT)
@@ -60,6 +73,31 @@ def post_make(*, address: str, fields: dict[str, str], origin: str | None) -> tu
     if origin is not None:
         request.add_header("Origin", origin)
     return _open(request=request)
+
+
+def post_raw_make(*, address: str, headers: list[str], body: bytes) -> bytes:
+    parsed = urlparse(address)
+    sock = socket.create_connection((parsed.hostname, parsed.port), timeout=5)
+    lines = [
+        "POST /make HTTP/1.1",
+        f"Host: {parsed.hostname}:{parsed.port}",
+        f"Origin: {address}",
+        "Content-Type: application/x-www-form-urlencoded",
+        "Connection: close",
+        *headers,
+        "",
+        "",
+    ]
+    sock.sendall("\r\n".join(lines).encode() + body)
+    sock.settimeout(5)
+    chunks = []
+    while True:
+        piece = sock.recv(4096)
+        if len(piece) == 0:
+            break
+        chunks.append(piece)
+    sock.close()
+    return b"".join(chunks)
 
 
 def _open(*, request: urllib.request.Request) -> tuple[int, str]:
