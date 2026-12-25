@@ -24,7 +24,7 @@ def _library(*, tmp_path: Path, videos: int = 2) -> Path:
 
 
 def _make(*, address: str, topic: str = "beach", song: str = "sunset", orientation: str = "landscape"):
-    fields = {"topic": topic, "song": song, "orientation": orientation}
+    fields = {"topic": f"topic={topic}", "song": song, "orientation": orientation}
     return post_make(address=address, fields=fields, origin=address)
 
 
@@ -45,17 +45,15 @@ def test_make_matches_the_plan_command(tmp_path: Path) -> None:
     copy_db = tmp_path / "copy.sqlite3"
     shutil.copy(db_path, copy_db)
     planned = run_cli([
-        "plan", "--db", str(copy_db), "--group", "beach", "--song", "sunset",
-        "--strategy", "variety", "--orientation", "landscape", "--different-dates",
-        "--output", str(tmp_path / "command.json"),
+        "plan", "--db", str(copy_db), "--group", "beach", "--song", "sunset", "--strategy", "variety",
+        "--orientation", "landscape", "--different-dates", "--output", str(tmp_path / "command.json"),
     ])
     assert planned.returncode == 0, planned.stderr
     with running_ui(db_path=db_path, cwd=tmp_path) as (_process, address):
         status, body = _make(address=address)
-        assert status == 200
         made = json.loads((tmp_path / "sunset-01.json").read_text())
         command = json.loads((tmp_path / "command.json").read_text())
-        assert made["shots"] == command["shots"]
+        assert status == 200 and made["shots"] == command["shots"]
         assert "In Filmora: File, Import Media, Import Timeline XML" in body
 
 
@@ -91,6 +89,14 @@ def test_portrait_make_uses_only_portrait_videos(tmp_path: Path) -> None:
         assert status == 200 and "clip_c.mp4" not in xml and "clip_a.mp4" in xml
 
 
+def test_a_bare_topic_returns_400(tmp_path: Path) -> None:
+    db_path = _library(tmp_path=tmp_path)
+    with running_ui(db_path=db_path, cwd=tmp_path) as (_process, address):
+        fields = {"topic": "beach", "song": "sunset", "orientation": "landscape"}
+        status, _body = post_make(address=address, fields=fields, origin=address)
+        assert status == 400 and (tmp_path / "sunset-01.json").exists() is False
+
+
 def test_unknown_topic_returns_400(tmp_path: Path) -> None:
     db_path = _library(tmp_path=tmp_path)
     with running_ui(db_path=db_path, cwd=tmp_path) as (_process, address):
@@ -102,7 +108,7 @@ def test_unknown_topic_returns_400(tmp_path: Path) -> None:
 def test_make_rejects_a_foreign_or_missing_origin(tmp_path: Path) -> None:
     db_path = _library(tmp_path=tmp_path)
     with running_ui(db_path=db_path, cwd=tmp_path) as (_process, address):
-        fields = {"topic": "beach", "song": "sunset", "orientation": "landscape"}
+        fields = {"topic": "topic=beach", "song": "sunset", "orientation": "landscape"}
         foreign, _foreign_body = post_make(address=address, fields=fields, origin="http://example.com")
         missing, _missing_body = post_make(address=address, fields=fields, origin=None)
         assert foreign == 403 and missing == 403
@@ -134,9 +140,7 @@ def test_bad_make_requests_return_400(tmp_path: Path) -> None:
 
 def test_a_song_name_with_a_path_stays_in_the_folder(tmp_path: Path) -> None:
     db_path = _library(tmp_path=tmp_path)
-    renamed = run_cli([
-        "scan-song", str(tmp_path / "sunset.mp4"), "--name", "../ocean", "--db", str(db_path), "--force",
-    ])
+    renamed = run_cli(["scan-song", str(tmp_path / "sunset.mp4"), "--name", "../ocean", "--db", str(db_path), "--force"])
     assert renamed.returncode == 0, renamed.stderr
     with running_ui(db_path=db_path, cwd=tmp_path) as (_process, address):
         status, _body = _make(address=address, song="../ocean")

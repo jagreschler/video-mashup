@@ -484,6 +484,12 @@ The page can choose a topic, a song, and Landscape or Portrait, then make the sa
 
 This snapshot is version `0.62.0`.
 
+## 2026-12-24 — The local page can pick a folder inside a topic
+
+The page can choose a whole topic or one folder inside it, then a song. A folder means that folder and everything below it. The folder list comes from videos already in the database. Make with a folder plans only that topic's videos whose paths sit in that folder, comparing path parts. An unknown folder returns 400 and writes nothing.
+
+This snapshot is version `0.63.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

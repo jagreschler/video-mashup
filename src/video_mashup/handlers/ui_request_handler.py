@@ -7,6 +7,7 @@ from video_mashup.commands.make_mashup import MakeMashup
 from video_mashup.presenters.render_make_result_html import RenderMakeResultHtml
 from video_mashup.presenters.render_ui_html import RenderUiHtml
 from video_mashup.queries.find_groups import FindGroups
+from video_mashup.queries.find_video_folders import FindVideoFolders
 from video_mashup.repositories.fingerprint_store import FingerprintStore
 from video_mashup.repositories.song_library import SongLibrary
 
@@ -19,7 +20,7 @@ class UiRequestHandler(BaseHTTPRequestHandler):
         super().__init__(*args, **kwargs)
 
     def do_GET(self) -> None:
-        if self._host_ok() is False:
+        if self._allowed(header="Host", prefix="") is False:
             self._send(status=403, body="Forbidden")
             return
         parsed = urlparse(self.path)
@@ -29,33 +30,38 @@ class UiRequestHandler(BaseHTTPRequestHandler):
         self._send(status=200, body=self._page())
 
     def do_POST(self) -> None:
-        if self._host_ok() is False:
+        if self._allowed(header="Host", prefix="") is False:
             self._send(status=403, body="Forbidden")
             return
         parsed = urlparse(self.path)
         if parsed.path != "/make":
             self._send(status=404, body="Not found")
             return
-        if self._origin_ok() is False:
+        if self._allowed(header="Origin", prefix="http://") is False:
             self._send(status=403, body="Forbidden")
             return
         fields = self._fields()
         if fields is None:
             self._answer(status=400, message_html="<p>The form could not be read.</p>")
             return
-        topic = fields.get("topic")
+        choice = fields.get("topic")
         song = fields.get("song")
         orientation = fields.get("orientation")
-        if topic is None or song is None or orientation is None:
+        parsed_choice = None
+        if choice is not None:
+            parsed_choice = self._choice(raw=choice)
+        if parsed_choice is None or song is None or orientation is None:
             self._answer(status=400, message_html="<p>Choose a topic, a song, and a shape.</p>")
             return
+        topic, folder = parsed_choice
         if orientation != "landscape" and orientation != "portrait":
             self._answer(status=400, message_html="<p>Choose Landscape or Portrait.</p>")
             return
         try:
             maker = MakeMashup()
             made = maker.call(
-                db_path=self.db_path, folder=".", topic=topic, song_name=song, orientation=orientation,
+                db_path=self.db_path, output_folder=".", topic=topic, song_name=song,
+                orientation=orientation, folder=folder,
             )
         except (RuntimeError, OSError, ValueError, sqlite3.Error) as error:
             safe_error = html.escape(str(error))
@@ -70,17 +76,25 @@ class UiRequestHandler(BaseHTTPRequestHandler):
     def log_message(self, format: str, *args) -> None:
         return
 
-    def _host_ok(self) -> bool:
-        host = self.headers.get("Host")
-        address_info = self.server.server_address
-        port = address_info[1]
-        return host == f"127.0.0.1:{port}" or host == f"localhost:{port}"
+    def _allowed(self, *, header: str, prefix: str) -> bool:
+        value = self.headers.get(header)
+        port = self.server.server_address[1]
+        return value == f"{prefix}127.0.0.1:{port}" or value == f"{prefix}localhost:{port}"
 
-    def _origin_ok(self) -> bool:
-        origin = self.headers.get("Origin")
-        address_info = self.server.server_address
-        port = address_info[1]
-        return origin == f"http://127.0.0.1:{port}" or origin == f"http://localhost:{port}"
+    def _choice(self, *, raw: str) -> tuple[str, str | None] | None:
+        parsed = parse_qs(raw, keep_blank_values=True)
+        topics = parsed.get("topic")
+        if topics is None or len(topics) != 1 or topics[0] == "":
+            return None
+        keys = set(parsed)
+        if keys == {"topic"}:
+            return topics[0], None
+        if keys != {"topic", "folder"}:
+            return None
+        folders = parsed.get("folder")
+        if folders is None or len(folders) != 1:
+            return None
+        return topics[0], folders[0]
 
     def _fields(self) -> dict[str, str] | None:
         raw_length = self.headers.get("Content-Length")
@@ -109,10 +123,12 @@ class UiRequestHandler(BaseHTTPRequestHandler):
             videos = store.list_videos()
         finder = FindGroups()
         topics = finder.call(videos=videos)
+        folder_finder = FindVideoFolders()
+        folders = folder_finder.call(videos=videos)
         library = SongLibrary(path=self.db_path)
         songs = library.list_all()
         presenter = RenderUiHtml()
-        return presenter.call(topics=topics, songs=songs, message_html=message_html)
+        return presenter.call(topics=topics, songs=songs, folders=folders, message_html=message_html)
 
     def _answer(self, *, status: int, message_html: str) -> None:
         page = self._page(message_html=message_html)
