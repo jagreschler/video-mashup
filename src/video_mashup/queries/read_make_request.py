@@ -16,9 +16,9 @@ class ReadMakeRequest:
         topic, folder = parsed_choice
         if orientation != "landscape" and orientation != "portrait":
             raise ValueError("Choose Landscape or Portrait.")
-        different_dates = self._dates(fields=fields)
-        make_anyway = self._anyway(fields=fields)
-        make_shorter = self._shorter(fields=fields)
+        different_dates = self._flag(fields=fields, name="different_dates", label="Different dates")
+        make_anyway = self._flag(fields=fields, name="make_anyway", label="Make it anyway")
+        make_shorter = self._flag(fields=fields, name="make_shorter", label="Make the shorter one")
         return MakeRequest(
             topic=topic, folder=folder, song_name=song, orientation=orientation,
             different_dates=different_dates, make_anyway=make_anyway, make_shorter=make_shorter,
@@ -39,26 +39,10 @@ class ReadMakeRequest:
             return None
         return topics[0], folders[0]
 
-    def _dates(self, *, fields: dict[str, str]) -> bool:
-        value = fields.get("different_dates")
+    def _flag(self, *, fields: dict[str, str], name: str, label: str) -> bool:
+        value = fields.get(name)
         if value is None:
             return False
         if value == "on":
             return True
-        raise ValueError("Choose Different dates or leave it off.")
-
-    def _anyway(self, *, fields: dict[str, str]) -> bool:
-        value = fields.get("make_anyway")
-        if value is None:
-            return False
-        if value == "on":
-            return True
-        raise ValueError("Choose Make it anyway or leave it off.")
-
-    def _shorter(self, *, fields: dict[str, str]) -> bool:
-        value = fields.get("make_shorter")
-        if value is None:
-            return False
-        if value == "on":
-            return True
-        raise ValueError("Choose Make the shorter one or leave it off.")
+        raise ValueError(f"Choose {label} or leave it off.")
