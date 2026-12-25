@@ -1,7 +1,9 @@
 import json
 import os
 from pathlib import Path
+from urllib.parse import urlencode
 
+from one_date_helpers import clip, song
 from scan_helpers import run_cli
 from ui_helpers import post_make, read_page, running_ui
 from video_builders import patterned_frame, write_solid_video, write_video
@@ -95,14 +97,25 @@ def test_checked_dates_keep_same_date_videos_apart(tmp_path: Path) -> None:
             index = index + 1
 
 
-def test_checked_one_date_videos_make_a_mashup(tmp_path: Path) -> None:
-    db_path = _library(tmp_path=tmp_path, stamps=(1_704_153_600, 1_704_153_600))
+def test_a_folder_with_one_video_shows_the_existing_error(tmp_path: Path) -> None:
+    db_path = tmp_path / "fingerprints.sqlite3"
+    folder = tmp_path / "beach" / "one"
+    folder.mkdir(parents=True)
+    clip(path=folder / "2024-01-02-clip_a.mp4")
+    other = tmp_path / "beach" / "plain"
+    other.mkdir()
+    clip(path=other / "2024-01-02-clip_b.mp4")
+    scanned = run_cli(["scan", str(tmp_path / "beach"), "--db", str(db_path), "--group", "beach"])
+    assert scanned.returncode == 0, scanned.stderr
+    song(path=tmp_path / "sunset.mp4", db_path=db_path)
+    choice = urlencode({"topic": "beach", "folder": "one"})
     with running_ui(db_path=db_path, cwd=tmp_path) as (_process, address):
-        status, _body = _make(address=address, different_dates="on")
-        assert status == 200
-        assert (tmp_path / "sunset-01.xml").is_file()
-        names = _shots(path=tmp_path / "sunset-01.json")
-        assert names[0] == "clip_a.mp4" and names[1] == "clip_b.mp4"
+        fields = {"topic": choice, "song": "sunset", "orientation": "landscape", "different_dates": "on"}
+        status, body = post_make(address=address, fields=fields, origin=address)
+        assert status == 400
+        assert "Need at least 2 videos with sampled frames" in body
+        assert "Different dates won't do anything." not in body
+        assert (tmp_path / "sunset-01.json").exists() is False
 
 
 def test_an_unexpected_dates_value_returns_400(tmp_path: Path) -> None:

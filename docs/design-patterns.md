@@ -75,7 +75,9 @@ A query answers a question and leaves the files alone.
 - `FindMissingVideos` returns stored videos in scope whose files are no longer on disk. File: `src/video_mashup/queries/find_missing_videos.py`.
 - `FindGroups` counts videos in each group and includes ungrouped videos. File: `src/video_mashup/queries/find_groups.py`.
 - `FindVideoFolders` lists the folders inside every topic, with each folder's videos. File: `src/video_mashup/queries/find_video_folders.py`.
-- `ReadMakeRequest` reads the Make form fields and returns the chosen topic, folder, song, shape, and date setting. File: `src/video_mashup/queries/read_make_request.py`.
+- `FindMakeVideos` returns the video paths Make should use for a topic or one folder, and rejects an unknown topic or folder. File: `src/video_mashup/queries/find_make_videos.py`.
+- `NeedsDateWarning` returns whether Make should warn that Different dates cannot do anything for the chosen shape. File: `src/video_mashup/queries/needs_date_warning.py`.
+- `ReadMakeRequest` reads the Make form fields and returns the chosen topic, folder, song, shape, date setting, and Make it anyway choice. File: `src/video_mashup/queries/read_make_request.py`.
 - `FindNextMashupPath` returns the next free numbered project path for a song in a folder. File: `src/video_mashup/queries/find_next_mashup_path.py`.
 - `FindGroupVideos` returns the stored paths of videos in one group, sorted. File: `src/video_mashup/queries/find_group_videos.py`.
 - `FindVideoOrientation` returns landscape, portrait, square, or unknown from width and height. File: `src/video_mashup/queries/find_video_orientation.py`.
@@ -233,6 +235,7 @@ A presenter turns a result into text or HTML. It does not read the database.
 - `RenderVideoChoicesHtml` builds the topic radios and the closed folder lists under them. File: `src/video_mashup/presenters/render_video_choices_html.py`.
 - `FormatAmount` writes a count with its singular or plural word. File: `src/video_mashup/presenters/format_amount.py`.
 - `RenderMakeResultHtml` builds the success message shown after Make. File: `src/video_mashup/presenters/render_make_result_html.py`.
+- `RenderDateWarningHtml` builds the warning page shown when Different dates cannot do anything. File: `src/video_mashup/presenters/render_date_warning_html.py`.
 
 ## Handler
 

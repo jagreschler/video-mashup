@@ -508,6 +508,12 @@ When `--different-dates` is on and every video `plan` could use for one shape sh
 
 This snapshot is version `0.66.0`.
 
+## 2026-12-25 — The page warns when Different dates cannot do anything
+
+When Different dates is checked and every video the page could use for the chosen shape has the same date, Make shows a warning and writes nothing. Make it anyway makes the mash-up. Cancel goes back to the main page. Two or more dates, an unchecked box, or fewer than two videos of that shape keep the earlier behavior.
+
+This snapshot is version `0.67.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.
