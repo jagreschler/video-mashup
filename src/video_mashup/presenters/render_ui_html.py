@@ -1,5 +1,6 @@
 import html
 
+from video_mashup.presenters.render_video_choices_html import RenderVideoChoicesHtml
 from video_mashup.value_objects.song_cuts import SongCuts
 
 _STYLE = """
@@ -9,6 +10,7 @@ section{margin:36px 0;}
 ul{list-style:none;padding:0;}
 li{margin:16px 0;}
 label{display:block;cursor:pointer;}
+details{margin:8px 0 8px 24px;}
 .bar{position:fixed;bottom:0;left:0;right:0;background:#111;padding:16px 32px;}
 button{font-size:22px;padding:8px 24px;}
 """
@@ -16,9 +18,15 @@ button{font-size:22px;padding:8px 24px;}
 
 class RenderUiHtml:
     def call(
-        self, *, topics: tuple[tuple[str, int], ...], songs: tuple[SongCuts, ...], message_html: str | None = None,
+        self,
+        *,
+        topics: tuple[tuple[str, int], ...],
+        songs: tuple[SongCuts, ...],
+        folders: tuple[tuple[str, tuple[tuple[str, str, int, tuple[str, ...]], ...]], ...] = (),
+        message_html: str | None = None,
     ) -> str:
-        topic_body = self._topics(topics=topics)
+        choices = RenderVideoChoicesHtml()
+        topic_body = choices.call(topics=topics, folders=folders)
         song_body = self._songs(songs=songs)
         form_body = f"{topic_body}\n{song_body}"
         can_make = self._can_make(topics=topics, songs=songs)
@@ -42,24 +50,6 @@ class RenderUiHtml:
             f"{message}{form_body}\n"
             "</body>\n</html>\n"
         )
-
-    def _topics(self, *, topics: tuple[tuple[str, int], ...]) -> str:
-        if len(topics) == 0:
-            return self._section(title="Topics", body="<p>No topics yet. Run video-mashup scan.</p>")
-        items = []
-        for name, count in topics:
-            safe_name = html.escape(name)
-            videos = self._amount(count=count, singular="video", plural="videos")
-            text = f"{safe_name} · {videos}"
-            if name == "(ungrouped)":
-                items.append(f"<li>{text}</li>")
-                continue
-            value = html.escape(name, quote=True)
-            items.append(
-                f"<li><label><input type=\"radio\" name=\"topic\" value=\"{value}\" required> {text}</label></li>"
-            )
-        rows = "\n".join(items)
-        return self._section(title="Topics", body=f"<ul>\n{rows}\n</ul>")
 
     def _songs(self, *, songs: tuple[SongCuts, ...]) -> str:
         if len(songs) == 0:

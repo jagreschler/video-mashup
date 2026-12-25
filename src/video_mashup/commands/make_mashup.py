@@ -6,6 +6,7 @@ from video_mashup.commands.plan_mashup import PlanMashup
 from video_mashup.queries.build_song_durations import BuildSongDurations
 from video_mashup.queries.find_groups import FindGroups
 from video_mashup.queries.find_next_mashup_path import FindNextMashupPath
+from video_mashup.queries.find_topic_folders import FindTopicFolders
 from video_mashup.repositories.fingerprint_store import FingerprintStore
 from video_mashup.repositories.song_library import SongLibrary
 from video_mashup.value_objects.export_result import ExportResult
@@ -16,14 +17,33 @@ _DEFAULTS = PlanDefaults()
 
 
 class MakeMashup:
-    def call(self, *, db_path: str, folder: str, topic: str, song_name: str, orientation: str) -> ExportResult:
+    def call(
+        self,
+        *,
+        db_path: str,
+        output_folder: str,
+        topic: str,
+        song_name: str,
+        orientation: str,
+        folder: str | None = None,
+    ) -> ExportResult:
         with _MAKE_LOCK:
             return self._make(
-                db_path=db_path, folder=folder, topic=topic, song_name=song_name, orientation=orientation,
+                db_path=db_path, output_folder=output_folder, topic=topic, song_name=song_name,
+                orientation=orientation, folder=folder,
             )
 
-    def _make(self, *, db_path: str, folder: str, topic: str, song_name: str, orientation: str) -> ExportResult:
-        self._check_topic(db_path=db_path, topic=topic)
+    def _make(
+        self,
+        *,
+        db_path: str,
+        output_folder: str,
+        topic: str,
+        song_name: str,
+        orientation: str,
+        folder: str | None,
+    ) -> ExportResult:
+        video_names = self._video_names(db_path=db_path, topic=topic, folder=folder)
         library = SongLibrary(path=db_path)
         song = library.find(name=song_name)
         if song is None:
@@ -31,10 +51,10 @@ class MakeMashup:
         builder = BuildSongDurations()
         durations = builder.call(song=song)
         finder = FindNextMashupPath()
-        json_path = finder.call(folder=folder, song_name=song.name)
+        json_path = finder.call(folder=output_folder, song_name=song.name)
         planner = PlanMashup()
         planner.call(
-            db_path=db_path, output_path=json_path, video_names=(),
+            db_path=db_path, output_path=json_path, video_names=video_names,
             target_length=_DEFAULTS.target_length, min_shot=_DEFAULTS.min_shot,
             max_shot=_DEFAULTS.max_shot, max_distance=_DEFAULTS.max_distance,
             different_dates=True, min_similarity=_DEFAULTS.min_similarity, group=topic,
@@ -50,13 +70,23 @@ class MakeMashup:
             name=json_file.stem, db_path=db_path,
         )
 
-    def _check_topic(self, *, db_path: str, topic: str) -> None:
+    def _video_names(self, *, db_path: str, topic: str, folder: str | None) -> tuple[str, ...]:
         store = FingerprintStore(path=db_path)
         with store:
             videos = store.list_videos()
         finder = FindGroups()
         topics = finder.call(videos=videos)
+        known = False
         for name, _count in topics:
             if name == topic and name != "(ungrouped)":
-                return
-        raise ValueError(f"Unknown topic: {topic}")
+                known = True
+        if known is False:
+            raise ValueError(f"Unknown topic: {topic}")
+        if folder is None:
+            return ()
+        folders = FindTopicFolders()
+        rows = folders.call(videos=videos, topic=topic)
+        for shown, _full, _count, paths in rows:
+            if shown == folder:
+                return paths
+        raise ValueError(f"Unknown folder: {folder}")
