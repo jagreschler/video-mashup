@@ -1,10 +1,16 @@
+import html
+import sqlite3
 from http.server import BaseHTTPRequestHandler
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
+from video_mashup.commands.make_mashup import MakeMashup
+from video_mashup.presenters.render_make_result_html import RenderMakeResultHtml
 from video_mashup.presenters.render_ui_html import RenderUiHtml
 from video_mashup.queries.find_groups import FindGroups
 from video_mashup.repositories.fingerprint_store import FingerprintStore
 from video_mashup.repositories.song_library import SongLibrary
+
+_FORM_LIMIT = 4096
 
 
 class UiRequestHandler(BaseHTTPRequestHandler):
@@ -13,25 +19,91 @@ class UiRequestHandler(BaseHTTPRequestHandler):
         super().__init__(*args, **kwargs)
 
     def do_GET(self) -> None:
-        host = self.headers.get("Host")
-        address_info = self.server.server_address
-        port = address_info[1]
-        local_host = f"127.0.0.1:{port}"
-        named_host = f"localhost:{port}"
-        if host != local_host and host != named_host:
+        if self._host_ok() is False:
             self._send(status=403, body="Forbidden")
             return
         parsed = urlparse(self.path)
-        if parsed.path != "/":
+        if parsed.path != "/" and parsed.path != "/make":
             self._send(status=404, body="Not found")
             return
-        page = self._page()
-        self._send(status=200, body=page)
+        self._send(status=200, body=self._page())
+
+    def do_POST(self) -> None:
+        if self._host_ok() is False:
+            self._send(status=403, body="Forbidden")
+            return
+        parsed = urlparse(self.path)
+        if parsed.path != "/make":
+            self._send(status=404, body="Not found")
+            return
+        if self._origin_ok() is False:
+            self._send(status=403, body="Forbidden")
+            return
+        fields = self._fields()
+        if fields is None:
+            self._answer(status=400, message_html="<p>The form could not be read.</p>")
+            return
+        topic = fields.get("topic")
+        song = fields.get("song")
+        orientation = fields.get("orientation")
+        if topic is None or song is None or orientation is None:
+            self._answer(status=400, message_html="<p>Choose a topic, a song, and a shape.</p>")
+            return
+        if orientation != "landscape" and orientation != "portrait":
+            self._answer(status=400, message_html="<p>Choose Landscape or Portrait.</p>")
+            return
+        try:
+            maker = MakeMashup()
+            made = maker.call(
+                db_path=self.db_path, folder=".", topic=topic, song_name=song, orientation=orientation,
+            )
+        except (RuntimeError, OSError, ValueError, sqlite3.Error) as error:
+            safe_error = html.escape(str(error))
+            self._answer(status=400, message_html=f"<p>{safe_error}</p>")
+            return
+        presenter = RenderMakeResultHtml()
+        message = presenter.call(
+            song=song, clip_count=made.shot_count, length_seconds=made.duration_seconds, xml_path=made.output_path,
+        )
+        self._answer(status=200, message_html=message)
 
     def log_message(self, format: str, *args) -> None:
         return
 
-    def _page(self) -> str:
+    def _host_ok(self) -> bool:
+        host = self.headers.get("Host")
+        address_info = self.server.server_address
+        port = address_info[1]
+        return host == f"127.0.0.1:{port}" or host == f"localhost:{port}"
+
+    def _origin_ok(self) -> bool:
+        origin = self.headers.get("Origin")
+        address_info = self.server.server_address
+        port = address_info[1]
+        return origin == f"http://127.0.0.1:{port}" or origin == f"http://localhost:{port}"
+
+    def _fields(self) -> dict[str, str] | None:
+        raw_length = self.headers.get("Content-Length")
+        if raw_length is None:
+            return None
+        try:
+            length = int(raw_length)
+        except ValueError:
+            return None
+        if length < 0 or length > _FORM_LIMIT:
+            return None
+        raw = self.rfile.read(length)
+        try:
+            text = raw.decode()
+        except UnicodeDecodeError:
+            return None
+        parsed = parse_qs(text, keep_blank_values=True)
+        fields = {}
+        for key, values in parsed.items():
+            fields[key] = values[0]
+        return fields
+
+    def _page(self, *, message_html: str | None = None) -> str:
         store = FingerprintStore(path=self.db_path)
         with store:
             videos = store.list_videos()
@@ -40,12 +112,19 @@ class UiRequestHandler(BaseHTTPRequestHandler):
         library = SongLibrary(path=self.db_path)
         songs = library.list_all()
         presenter = RenderUiHtml()
-        return presenter.call(topics=topics, songs=songs)
+        return presenter.call(topics=topics, songs=songs, message_html=message_html)
+
+    def _answer(self, *, status: int, message_html: str) -> None:
+        page = self._page(message_html=message_html)
+        self._send(status=status, body=page)
 
     def _send(self, *, status: int, body: str) -> None:
         data = body.encode()
-        self.send_response(status)
-        self.send_header("Content-Type", "text/html; charset=utf-8")
-        self.send_header("Content-Length", str(len(data)))
-        self.end_headers()
-        self.wfile.write(data)
+        try:
+            self.send_response(status)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            return

@@ -1,5 +1,9 @@
 import argparse
 
+from video_mashup.value_objects.plan_defaults import PlanDefaults
+
+_DEFAULTS = PlanDefaults()
+
 
 def build_parser(*, package_version: str) -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
@@ -41,26 +45,26 @@ def build_parser(*, package_version: str) -> argparse.ArgumentParser:
     plan.add_argument("videos", nargs="*")
     plan.add_argument("--db", default=None)
     plan.add_argument("--output", default="mashup.json")
-    plan.add_argument("--target-length", type=float, default=30.0)
-    plan.add_argument("--min-shot", type=float, default=2.0)
-    plan.add_argument("--max-shot", type=float, default=5.0)
-    plan.add_argument("--max-distance", type=int, default=10)
+    plan.add_argument("--target-length", type=float, default=_DEFAULTS.target_length)
+    plan.add_argument("--min-shot", type=float, default=_DEFAULTS.min_shot)
+    plan.add_argument("--max-shot", type=float, default=_DEFAULTS.max_shot)
+    plan.add_argument("--max-distance", type=int, default=_DEFAULTS.max_distance)
     plan.add_argument("--different-dates", action="store_true")
-    plan.add_argument("--min-similarity", type=float, default=0.65)
+    plan.add_argument("--min-similarity", type=float, default=_DEFAULTS.min_similarity)
     plan.add_argument("--no-refine", action="store_true")
     plan.add_argument("--group", default=None)
     plan.add_argument("--name", default=None)
     plan.add_argument("--same-name", action="store_true")
     plan.add_argument("--pairs-dir", default=None)
     plan.add_argument("--top-pairs", type=int, default=20)
-    plan.add_argument("--max-videos", type=int, default=8)
+    plan.add_argument("--max-videos", type=int, default=_DEFAULTS.max_videos)
     plan.add_argument("--count", type=int, default=1)
     plan.add_argument("--output-dir", default=None)
     plan.add_argument("--song", default=None)
     plan.add_argument("--recap-length", type=float, default=None)
     plan.add_argument("--strategy", choices=("smooth", "variety"), default="smooth")
     plan.add_argument("--orientation", choices=("landscape", "portrait"), default=None)
-    plan.add_argument("--min-visual-score", type=float, default=0.55)
+    plan.add_argument("--min-visual-score", type=float, default=_DEFAULTS.min_visual_score)
     preview = subcommands.add_parser("preview", help="Write an HTML gallery of planned mash-ups.")
     preview.add_argument("path")
     preview.add_argument("--output", default=None)
@@ -68,7 +72,7 @@ def build_parser(*, package_version: str) -> argparse.ArgumentParser:
     export = subcommands.add_parser("export", help="Write a Final Cut Pro 7 XML timeline from a mash-up project.")
     export.add_argument("project", nargs="?", default=None)
     export.add_argument("--output", default=None)
-    export.add_argument("--fps", type=int, default=30)
+    export.add_argument("--fps", type=int, default=_DEFAULTS.export_fps)
     export.add_argument("--name", default=None)
     export.add_argument("--db", default=None)
     export.add_argument("--audio", default=None)
