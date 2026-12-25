@@ -36,7 +36,7 @@ A command does one job. The class name is a verb, and the method is `call`. Call
 - `ForgetVideos` removes matching videos, frames, and refined cuts from SQLite and leaves the files on disk. File: `src/video_mashup/commands/forget_videos.py`.
 - `SaveMatchCuts` compares videos and replaces the saved match-cut table, printing progress for each pair. File: `src/video_mashup/commands/save_match_cuts.py`.
 - `EnsureMatchCuts` fills and saves a missing, stale, or mixed match-cut table before `plan` reuses it. File: `src/video_mashup/commands/ensure_match_cuts.py`.
-- `ServeUi` starts a local page on `127.0.0.1` and stops it on Ctrl+C. File: `src/video_mashup/ui/commands/serve_ui.py`.
+- `ServeUi` starts a local page on `127.0.0.1` and stops it on Ctrl+C. File: `src/video_mashup/commands/serve_ui.py`.
 - `PruneMissingMashups` deletes mash-up history rows whose project and XML files are both gone, and clears a missing XML path. File: `src/video_mashup/commands/prune_missing_mashups.py`.
 - `RefineMatchCut` searches a native-frame window and returns the tightest visual cut. The landing time stays at or after the destination video's forward cursor. File: `src/video_mashup/commands/refine_match_cut.py`.
 - `EmbedFrames` turns OpenCV frames into DINOv2 embedding bytes. File: `src/video_mashup/commands/embed_frames.py`.
@@ -221,10 +221,10 @@ A presenter turns a result into text or HTML. It does not read the database.
 - `AppendFcpClip` adds one video or audio clipitem, including file metadata and links. File: `src/video_mashup/presenters/append_fcp_clip.py`.
 - `AppendFcpAudioClip` adds one song audio clip. The clip spans the sequence, or ends where the song ends when the project has a recap. File: `src/video_mashup/presenters/append_fcp_audio_clip.py`.
 - `RenderPreviewHtml` builds the self-contained mash-up preview page. File: `src/video_mashup/presenters/render_preview_html.py`.
-- `RenderUiHtml` builds the local topics and songs page. File: `src/video_mashup/ui/presenters/render_ui_html.py`.
+- `RenderUiHtml` builds the local topics and songs page. File: `src/video_mashup/presenters/render_ui_html.py`.
 
 ## Handler
 
 A handler answers one kind of request.
 
-- `UiRequestHandler` checks the Host header, reads topics and songs, and returns the page. File: `src/video_mashup/ui/handlers/ui_request_handler.py`.
+- `UiRequestHandler` checks the Host header, reads topics and songs, and returns the page. File: `src/video_mashup/handlers/ui_request_handler.py`.

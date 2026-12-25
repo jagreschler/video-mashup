@@ -27,33 +27,34 @@ class RenderUiHtml:
 
     def _topics(self, *, topics: tuple[tuple[str, int], ...]) -> str:
         if len(topics) == 0:
-            return (
-                "<section>\n<h2>Topics</h2>\n"
-                "<p>No topics yet. Run video-mashup scan.</p>\n"
-                "</section>"
-            )
+            return self._section(title="Topics", body="<p>No topics yet. Run video-mashup scan.</p>")
         items = []
         for name, count in topics:
             safe_name = html.escape(name)
-            items.append(f"<li>{safe_name}: {count}</li>")
+            videos = self._amount(count=count, singular="video", plural="videos")
+            items.append(f"<li>{safe_name} · {videos}</li>")
         rows = "\n".join(items)
-        return f"<section>\n<h2>Topics</h2>\n<ul>\n{rows}\n</ul>\n</section>"
+        return self._section(title="Topics", body=f"<ul>\n{rows}\n</ul>")
 
     def _songs(self, *, songs: tuple[SongCuts, ...]) -> str:
         if len(songs) == 0:
-            return (
-                "<section>\n<h2>Songs</h2>\n"
-                "<p>No songs yet. Run video-mashup scan-song.</p>\n"
-                "</section>"
-            )
+            return self._section(title="Songs", body="<p>No songs yet. Run video-mashup scan-song.</p>")
         items = []
         for song in songs:
             safe_name = html.escape(song.name)
             length = self._length(seconds=song.duration_seconds)
-            cuts = len(song.cuts)
-            items.append(f"<li>{safe_name} · {length} · {cuts} cuts</li>")
+            cuts = self._amount(count=len(song.cuts), singular="cut", plural="cuts")
+            items.append(f"<li>{safe_name} · {length} · {cuts}</li>")
         rows = "\n".join(items)
-        return f"<section>\n<h2>Songs</h2>\n<ul>\n{rows}\n</ul>\n</section>"
+        return self._section(title="Songs", body=f"<ul>\n{rows}\n</ul>")
+
+    def _section(self, *, title: str, body: str) -> str:
+        return f"<section>\n<h2>{title}</h2>\n{body}\n</section>"
+
+    def _amount(self, *, count: int, singular: str, plural: str) -> str:
+        if count == 1:
+            return f"1 {singular}"
+        return f"{count} {plural}"
 
     def _length(self, *, seconds: float) -> str:
         whole = int(seconds)

@@ -2,7 +2,7 @@ import sys
 from pathlib import Path
 
 from video_mashup.queries.default_db_path import DefaultDbPath
-from video_mashup.ui.commands.serve_ui import ServeUi
+from video_mashup.commands.serve_ui import ServeUi
 
 
 def ui_subcommand(*, db_path: str | None, open_browser: bool) -> None:
