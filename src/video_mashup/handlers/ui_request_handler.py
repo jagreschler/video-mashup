@@ -10,9 +10,11 @@ from video_mashup.presenters.render_ui_html import RenderUiHtml
 from video_mashup.queries.find_groups import FindGroups
 from video_mashup.queries.find_video_folders import FindVideoFolders
 from video_mashup.queries.needs_date_warning import NeedsDateWarning
+from video_mashup.queries.read_form_choices import ReadFormChoices
 from video_mashup.queries.read_make_request import ReadMakeRequest
 from video_mashup.repositories.fingerprint_store import FingerprintStore
 from video_mashup.repositories.song_library import SongLibrary
+from video_mashup.value_objects.form_choices import FormChoices
 from video_mashup.value_objects.make_request import MakeRequest
 
 _FORM_LIMIT = 4096
@@ -31,7 +33,9 @@ class UiRequestHandler(BaseHTTPRequestHandler):
         if parsed.path != "/" and parsed.path != "/make":
             self._send(status=404, body="Not found")
             return
-        self._send(status=200, body=self._page())
+        reader = ReadFormChoices()
+        choices = reader.call(query=parsed.query)
+        self._send(status=200, body=self._page(choices=choices))
 
     def do_POST(self) -> None:
         if self._allowed(header="Host", prefix="") is False:
@@ -114,7 +118,7 @@ class UiRequestHandler(BaseHTTPRequestHandler):
             topic=request.topic, folder=request.folder, song=request.song_name, orientation=request.orientation,
         )
 
-    def _page(self, *, message_html: str | None = None) -> str:
+    def _page(self, *, message_html: str | None = None, choices: FormChoices = FormChoices()) -> str:
         store = FingerprintStore(path=self.db_path)
         with store:
             videos = store.list_videos()
@@ -125,7 +129,7 @@ class UiRequestHandler(BaseHTTPRequestHandler):
         library = SongLibrary(path=self.db_path)
         songs = library.list_all()
         presenter = RenderUiHtml()
-        return presenter.call(topics=topics, songs=songs, folders=folders, message_html=message_html)
+        return presenter.call(topics=topics, songs=songs, folders=folders, message_html=message_html, choices=choices)
 
     def _answer(self, *, status: int, message_html: str) -> None:
         page = self._page(message_html=message_html)

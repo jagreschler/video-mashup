@@ -1,7 +1,6 @@
-import html
-
-from video_mashup.presenters.format_amount import FormatAmount
+from video_mashup.presenters.render_song_choices_html import RenderSongChoicesHtml
 from video_mashup.presenters.render_video_choices_html import RenderVideoChoicesHtml
+from video_mashup.value_objects.form_choices import FormChoices
 from video_mashup.value_objects.song_cuts import SongCuts
 from video_mashup.value_objects.video_folder import VideoFolder
 
@@ -25,18 +24,21 @@ class RenderUiHtml:
         topics: tuple[tuple[str, int], ...],
         songs: tuple[SongCuts, ...],
         folders: tuple[VideoFolder, ...],
+        choices: FormChoices,
         message_html: str | None = None,
     ) -> str:
-        choices = RenderVideoChoicesHtml()
-        topic_list = choices.call(topics=topics, folders=folders)
+        video_choices = RenderVideoChoicesHtml()
+        topic_list = video_choices.call(topics=topics, folders=folders)
         topic_body = self._section(title="Topics", body=topic_list)
-        song_body = self._songs(songs=songs)
+        song_choices = RenderSongChoicesHtml()
+        song_list = song_choices.call(songs=songs, song_name=choices.song_name)
+        song_body = self._section(title="Songs", body=song_list)
         form_body = f"{topic_body}\n{song_body}"
         can_make = self._can_make(topics=topics, songs=songs)
         if can_make is True:
             form_body = (
                 "<form method=\"post\" action=\"/make\">\n"
-                f"{topic_body}\n{song_body}\n{self._orientation()}\n"
+                f"{topic_body}\n{song_body}\n{self._orientation(choices=choices)}\n"
                 "<div class=\"bar\"><button type=\"submit\">Make</button></div>\n"
                 "</form>"
             )
@@ -54,30 +56,22 @@ class RenderUiHtml:
             "</body>\n</html>\n"
         )
 
-    def _songs(self, *, songs: tuple[SongCuts, ...]) -> str:
-        if len(songs) == 0:
-            return self._section(title="Songs", body="<p>No songs yet. Run video-mashup scan-song.</p>")
-        items = []
-        amount = FormatAmount()
-        for song in songs:
-            safe_name = html.escape(song.name)
-            length = self._length(seconds=song.duration_seconds)
-            cuts = amount.call(count=len(song.cuts), singular="cut", plural="cuts")
-            text = f"{safe_name} · {length} · {cuts}"
-            value = html.escape(song.name, quote=True)
-            items.append(
-                f"<li><label><input type=\"radio\" name=\"song\" value=\"{value}\" required> {text}</label></li>"
-            )
-        rows = "\n".join(items)
-        return self._section(title="Songs", body=f"<ul>\n{rows}\n</ul>")
-
-    def _orientation(self) -> str:
+    def _orientation(self, *, choices: FormChoices) -> str:
+        landscape = ""
+        portrait = ""
+        if choices.orientation == "portrait":
+            portrait = " checked"
+        else:
+            landscape = " checked"
+        dates = ""
+        if choices.different_dates is True:
+            dates = " checked"
         body = (
             "<ul>\n"
-            "<li><label><input type=\"radio\" name=\"orientation\" value=\"landscape\" checked> Landscape</label></li>\n"
-            "<li><label><input type=\"radio\" name=\"orientation\" value=\"portrait\"> Portrait</label></li>\n"
+            f"<li><label><input type=\"radio\" name=\"orientation\" value=\"landscape\"{landscape}> Landscape</label></li>\n"
+            f"<li><label><input type=\"radio\" name=\"orientation\" value=\"portrait\"{portrait}> Portrait</label></li>\n"
             "</ul>\n"
-            "<label><input type=\"checkbox\" name=\"different_dates\" value=\"on\"> Different dates</label>\n"
+            f"<label><input type=\"checkbox\" name=\"different_dates\" value=\"on\"{dates}> Different dates</label>\n"
             "<p>When checked, videos from the same date won't play back to back.</p>"
         )
         return self._section(title="Shape", body=body)
@@ -92,9 +86,3 @@ class RenderUiHtml:
 
     def _section(self, *, title: str, body: str) -> str:
         return f"<section>\n<h2>{title}</h2>\n{body}\n</section>"
-
-    def _length(self, *, seconds: float) -> str:
-        whole = int(seconds)
-        minutes = whole // 60
-        rest = whole % 60
-        return f"{minutes}:{rest:02d}"
