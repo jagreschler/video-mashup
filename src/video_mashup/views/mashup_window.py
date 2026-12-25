@@ -113,28 +113,27 @@ class MashupWindow(QWidget):
 
     def _write(self, *, topic: str, folder: str | None, song_name: str, orientation: str, different_dates: bool) -> None:
         try:
-            made = self._make_mashup(
-                topic=topic, folder=folder, song_name=song_name, orientation=orientation,
-                different_dates=different_dates, allow_shorter=False,
-            )
-        except NotEnoughContentError as error:
-            shorter = self._confirm_short(error=error)
-            if shorter is False:
-                return
             try:
+                made = self._make_mashup(
+                    topic=topic, folder=folder, song_name=song_name, orientation=orientation,
+                    different_dates=different_dates, allow_shorter=False,
+                )
+            except NotEnoughContentError as error:
+                shorter = self._confirm_short(error=error)
+                if shorter is False:
+                    return
                 made = self._make_mashup(
                     topic=topic, folder=folder, song_name=song_name, orientation=orientation,
                     different_dates=different_dates, allow_shorter=True,
                 )
-            except (RuntimeError, OSError, ValueError, sqlite3.Error) as shorter_error:
-                self._status.setText(str(shorter_error))
-                return
         except (RuntimeError, OSError, ValueError, sqlite3.Error) as error:
             self._status.setText(str(error))
             return
         formatter = FormatLength()
         length = formatter.call(seconds=made.duration_seconds)
-        self._status.setText(f"Made {song_name} ({made.shot_count} clips, {length}) -> {made.output_path}")
+        amount = FormatAmount()
+        clips = amount.call(count=made.shot_count, singular="clip", plural="clips")
+        self._status.setText(f"Made {song_name} ({clips}, {length}) -> {made.output_path}")
 
     def _confirm_short(self, *, error: NotEnoughContentError) -> bool:
         formatter = FormatLength()

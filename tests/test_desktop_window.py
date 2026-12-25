@@ -12,7 +12,7 @@ from video_mashup.views.mashup_window import MashupWindow
 
 def test_window_loads_choices_and_defaults(tmp_path: Path) -> None:
     db_path = _folder_library(tmp_path=tmp_path)
-    window = _window(db_path=db_path, answers=[])
+    window = _window(db_path=db_path)
     source = window.findChild(QComboBox, "source")
     songs = window.findChild(QComboBox, "song")
     landscape = window.findChild(QRadioButton, "landscape")
@@ -27,7 +27,7 @@ def test_window_loads_choices_and_defaults(tmp_path: Path) -> None:
 
 def test_make_writes_files_and_updates_status(tmp_path: Path) -> None:
     db_path = full_library(tmp_path=tmp_path)
-    window = _window(db_path=db_path, answers=[])
+    window = _window(db_path=db_path)
     _click_make(window=window)
     status = window.findChild(QLabel, "status")
     assert (tmp_path / "sunset-01.json").is_file()
@@ -39,14 +39,14 @@ def test_make_writes_files_and_updates_status(tmp_path: Path) -> None:
 def test_date_warning_cancel_and_confirm(tmp_path: Path) -> None:
     db_path = _one_date_library(tmp_path=tmp_path)
     cancel = _FakeConfirm(answers=[False])
-    window = _window(db_path=db_path, answers=[], confirm=cancel)
+    window = _window(db_path=db_path, confirm=cancel)
     dates = window.findChild(QCheckBox, "different_dates")
     dates.setChecked(True)
     _click_make(window=window)
     assert cancel.buttons == ["Make it anyway"]
     assert (tmp_path / "sunset-01.json").exists() is False
     confirm = _FakeConfirm(answers=[True])
-    window = _window(db_path=db_path, answers=[], confirm=confirm)
+    window = _window(db_path=db_path, confirm=confirm)
     dates = window.findChild(QCheckBox, "different_dates")
     dates.setChecked(True)
     _click_make(window=window)
@@ -56,13 +56,13 @@ def test_date_warning_cancel_and_confirm(tmp_path: Path) -> None:
 def test_short_warning_cancel_and_confirm(tmp_path: Path) -> None:
     db_path = short_library(tmp_path=tmp_path, dates=("2024-01-02", "2024-01-03"))
     cancel = _FakeConfirm(answers=[False])
-    window = _window(db_path=db_path, answers=[], confirm=cancel)
+    window = _window(db_path=db_path, confirm=cancel)
     _click_make(window=window)
     assert "The shorter one would be 0:08." in cancel.messages[0]
     assert cancel.buttons == ["Make the shorter one"]
     assert (tmp_path / "sunset-01.json").exists() is False
     confirm = _FakeConfirm(answers=[True])
-    window = _window(db_path=db_path, answers=[], confirm=confirm)
+    window = _window(db_path=db_path, confirm=confirm)
     _click_make(window=window)
     status = window.findChild(QLabel, "status")
     assert (tmp_path / "sunset-01.xml").is_file()
@@ -72,7 +72,7 @@ def test_short_warning_cancel_and_confirm(tmp_path: Path) -> None:
 def test_both_warnings_then_make_the_shorter_video(tmp_path: Path) -> None:
     db_path = short_library(tmp_path=tmp_path, dates=("2024-01-02", "2024-01-02"))
     confirm = _FakeConfirm(answers=[True, True])
-    window = _window(db_path=db_path, answers=[], confirm=confirm)
+    window = _window(db_path=db_path, confirm=confirm)
     dates = window.findChild(QCheckBox, "different_dates")
     dates.setChecked(True)
     _click_make(window=window)
@@ -94,13 +94,13 @@ class _FakeConfirm:
         return answer
 
 
-def _window(*, db_path: Path, answers: list[bool], confirm=None) -> MashupWindow:
+def _window(*, db_path: Path, confirm=None) -> MashupWindow:
     _app()
     loader = LoadUiChoices()
     choices = loader.call(db_path=str(db_path))
     dialog = confirm
     if dialog is None:
-        dialog = _FakeConfirm(answers=answers)
+        dialog = _FakeConfirm(answers=[])
     return MashupWindow(db_path=str(db_path), choices=choices, output_folder=str(db_path.parent), confirm_dialog=dialog)
 
 
