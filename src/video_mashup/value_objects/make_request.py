@@ -9,3 +9,4 @@ class MakeRequest:
     orientation: str
     different_dates: bool
     make_anyway: bool
+    make_shorter: bool

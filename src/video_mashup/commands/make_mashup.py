@@ -25,11 +25,13 @@ class MakeMashup:
         orientation: str,
         different_dates: bool,
         folder: str | None = None,
+        allow_shorter: bool = False,
     ) -> ExportResult:
         with _MAKE_LOCK:
             return self._make(
                 db_path=db_path, output_folder=output_folder, topic=topic, song_name=song_name,
                 orientation=orientation, folder=folder, different_dates=different_dates,
+                allow_shorter=allow_shorter,
             )
 
     def _make(
@@ -42,6 +44,7 @@ class MakeMashup:
         orientation: str,
         folder: str | None,
         different_dates: bool,
+        allow_shorter: bool,
     ) -> ExportResult:
         finder = FindMakeVideos()
         video_names = finder.call(db_path=db_path, topic=topic, folder=folder)
@@ -61,6 +64,7 @@ class MakeMashup:
             different_dates=different_dates, min_similarity=_DEFAULTS.min_similarity, group=topic,
             max_videos=_DEFAULTS.max_videos, song_name=song.name, shot_durations=durations,
             strategy="variety", orientation=orientation, min_visual_score=_DEFAULTS.min_visual_score,
+            allow_shorter=allow_shorter,
         )
         json_file = Path(json_path)
         xml_file = json_file.with_suffix(".xml")

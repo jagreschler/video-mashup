@@ -18,9 +18,10 @@ class ReadMakeRequest:
             raise ValueError("Choose Landscape or Portrait.")
         different_dates = self._dates(fields=fields)
         make_anyway = self._anyway(fields=fields)
+        make_shorter = self._shorter(fields=fields)
         return MakeRequest(
             topic=topic, folder=folder, song_name=song, orientation=orientation,
-            different_dates=different_dates, make_anyway=make_anyway,
+            different_dates=different_dates, make_anyway=make_anyway, make_shorter=make_shorter,
         )
 
     def _choice(self, *, raw: str) -> tuple[str, str | None] | None:
@@ -53,3 +54,11 @@ class ReadMakeRequest:
         if value == "on":
             return True
         raise ValueError("Choose Make it anyway or leave it off.")
+
+    def _shorter(self, *, fields: dict[str, str]) -> bool:
+        value = fields.get("make_shorter")
+        if value is None:
+            return False
+        if value == "on":
+            return True
+        raise ValueError("Choose Make the shorter one or leave it off.")
