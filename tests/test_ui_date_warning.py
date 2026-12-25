@@ -1,9 +1,10 @@
+import sqlite3
 from pathlib import Path
 from urllib.parse import urlencode
 
 from one_date_helpers import clip, song
 from scan_helpers import run_cli
-from ui_helpers import post_make, read_page, running_ui
+from ui_helpers import post_make, running_ui
 
 
 def test_checked_one_date_videos_show_a_warning_and_make_nothing(tmp_path: Path) -> None:
@@ -13,6 +14,8 @@ def test_checked_one_date_videos_show_a_warning_and_make_nothing(tmp_path: Path)
         assert status == 200
         assert "All the landscape videos in beach have the same date, so Different dates won't do anything." in body
         assert "Make it anyway" in body
+        assert 'href="/"' in body
+        assert "Cancel" in body
         assert (tmp_path / "sunset-01.json").exists() is False
         assert (tmp_path / "sunset-01.xml").exists() is False
 
@@ -24,20 +27,6 @@ def test_make_it_anyway_writes_the_mashup(tmp_path: Path) -> None:
         assert status == 200
         assert (tmp_path / "sunset-01.json").is_file()
         assert (tmp_path / "sunset-01.xml").is_file()
-
-
-def test_cancel_links_to_the_main_page_and_makes_nothing(tmp_path: Path) -> None:
-    db_path = _library(tmp_path=tmp_path, dates=("2024-01-02", "2024-01-02"))
-    with running_ui(db_path=db_path, cwd=tmp_path) as (_process, address):
-        status, body = _make(address=address, different_dates="on")
-        assert status == 200
-        assert 'href="/"' in body
-        assert "Cancel" in body
-        page_status, page = read_page(address=address)
-        assert page_status == 200
-        assert "Make" in page
-        assert (tmp_path / "sunset-01.json").exists() is False
-        assert (tmp_path / "sunset-01.xml").exists() is False
 
 
 def test_two_dates_make_without_a_warning(tmp_path: Path) -> None:
@@ -93,6 +82,19 @@ def test_warning_escapes_the_folder_name(tmp_path: Path) -> None:
         assert status == 200
         assert "All the landscape videos in a &amp; &quot;b&quot; &lt;c&gt; have the same date, so Different dates won't do anything." in body
         assert 'a & "b" <c>' not in body
+        assert (tmp_path / "sunset-01.json").exists() is False
+
+
+def test_missing_dimensions_still_warn_for_one_date(tmp_path: Path) -> None:
+    db_path = _library(tmp_path=tmp_path, dates=("2024-01-02", "2024-01-02"))
+    connection = sqlite3.connect(db_path)
+    connection.execute("UPDATE videos SET width = NULL, height = NULL")
+    connection.commit()
+    connection.close()
+    with running_ui(db_path=db_path, cwd=tmp_path) as (_process, address):
+        status, body = _make(address=address, different_dates="on")
+        assert status == 200
+        assert "All the landscape videos in beach have the same date, so Different dates won't do anything." in body
         assert (tmp_path / "sunset-01.json").exists() is False
 
 

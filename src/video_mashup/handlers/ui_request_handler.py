@@ -13,6 +13,7 @@ from video_mashup.queries.needs_date_warning import NeedsDateWarning
 from video_mashup.queries.read_make_request import ReadMakeRequest
 from video_mashup.repositories.fingerprint_store import FingerprintStore
 from video_mashup.repositories.song_library import SongLibrary
+from video_mashup.value_objects.make_request import MakeRequest
 
 _FORM_LIMIT = 4096
 
@@ -99,7 +100,7 @@ class UiRequestHandler(BaseHTTPRequestHandler):
             fields[key] = values[0]
         return fields
 
-    def _warning(self, *, request) -> str | None:
+    def _warning(self, *, request: MakeRequest) -> str | None:
         if request.different_dates is False or request.make_anyway is True:
             return None
         checker = NeedsDateWarning()
