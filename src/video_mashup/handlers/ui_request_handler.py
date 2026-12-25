@@ -50,20 +50,10 @@ class UiRequestHandler(BaseHTTPRequestHandler):
         try:
             reader = ReadMakeRequest()
             request = reader.call(fields=fields)
-            if request.different_dates is True and request.make_anyway is False:
-                checker = NeedsDateWarning()
-                needed = checker.call(
-                    db_path=self.db_path, topic=request.topic, folder=request.folder,
-                    orientation=request.orientation, different_dates=request.different_dates,
-                )
-                if needed is True:
-                    presenter = RenderDateWarningHtml()
-                    page = presenter.call(
-                        topic=request.topic, folder=request.folder, song=request.song_name,
-                        orientation=request.orientation,
-                    )
-                    self._send(status=200, body=page)
-                    return
+            warning = self._warning(request=request)
+            if warning is not None:
+                self._send(status=200, body=warning)
+                return
             maker = MakeMashup()
             made = maker.call(
                 db_path=self.db_path, output_folder=".", topic=request.topic, song_name=request.song_name,
@@ -108,6 +98,20 @@ class UiRequestHandler(BaseHTTPRequestHandler):
         for key, values in parsed.items():
             fields[key] = values[0]
         return fields
+
+    def _warning(self, *, request) -> str | None:
+        if request.different_dates is False or request.make_anyway is True:
+            return None
+        checker = NeedsDateWarning()
+        needed = checker.call(
+            db_path=self.db_path, topic=request.topic, folder=request.folder, orientation=request.orientation,
+        )
+        if needed is False:
+            return None
+        presenter = RenderDateWarningHtml()
+        return presenter.call(
+            topic=request.topic, folder=request.folder, song=request.song_name, orientation=request.orientation,
+        )
 
     def _page(self, *, message_html: str | None = None) -> str:
         store = FingerprintStore(path=self.db_path)

@@ -2,9 +2,8 @@ import html
 from urllib.parse import urlencode
 
 _STYLE = """
-body{font-family:sans-serif;background:#111;color:#eee;margin:32px;font-size:22px;line-height:1.6;padding-bottom:140px;}
-h1,h2{font-weight:600;}
-section{margin:36px 0;}
+body{font-family:sans-serif;background:#111;color:#eee;margin:32px;font-size:22px;line-height:1.6;}
+h1{font-weight:600;}
 button{font-size:22px;padding:8px 24px;}
 a{color:#eee;}
 """
