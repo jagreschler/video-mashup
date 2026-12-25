@@ -36,6 +36,7 @@ A command does one job. The class name is a verb, and the method is `call`. Call
 - `ForgetVideos` removes matching videos, frames, and refined cuts from SQLite and leaves the files on disk. File: `src/video_mashup/commands/forget_videos.py`.
 - `SaveMatchCuts` compares videos and replaces the saved match-cut table, printing progress for each pair. File: `src/video_mashup/commands/save_match_cuts.py`.
 - `EnsureMatchCuts` fills and saves a missing, stale, or mixed match-cut table before `plan` reuses it. File: `src/video_mashup/commands/ensure_match_cuts.py`.
+- `ServeUi` starts a local page on `127.0.0.1` and stops it on Ctrl+C. File: `src/video_mashup/commands/serve_ui.py`.
 - `PruneMissingMashups` deletes mash-up history rows whose project and XML files are both gone, and clears a missing XML path. File: `src/video_mashup/commands/prune_missing_mashups.py`.
 - `RefineMatchCut` searches a native-frame window and returns the tightest visual cut. The landing time stays at or after the destination video's forward cursor. File: `src/video_mashup/commands/refine_match_cut.py`.
 - `EmbedFrames` turns OpenCV frames into DINOv2 embedding bytes. File: `src/video_mashup/commands/embed_frames.py`.
@@ -175,7 +176,7 @@ A repository reads and writes the SQLite fingerprint database. Other code asks t
 
 An entry point is the command-line program. It reads the arguments and calls the command that does the work.
 
-- `cli.py` dispatches `scan`, `scan-audio`, `scan-song`, `candidates`, `plan`, `preview`, `export`, `prune`, `embed`, `groups`, `rename-group`, `matches`, and `forget`. File: `src/video_mashup/entry_points/cli.py`.
+- `cli.py` dispatches `scan`, `scan-audio`, `scan-song`, `candidates`, `plan`, `preview`, `export`, `prune`, `embed`, `groups`, `rename-group`, `matches`, `forget`, and `ui`. File: `src/video_mashup/entry_points/cli.py`.
 - `cli_parser.py` builds the argument parser for every command. File: `src/video_mashup/entry_points/cli_parser.py`.
 - `scan_subcommand.py` checks the folder and `--fps`, then calls `ScanVideos`. File: `src/video_mashup/entry_points/scan_subcommand.py`.
 - `scan_audio_subcommand.py` checks the folder, then calls `ScanAudio` and prints the saved and matched counts. File: `src/video_mashup/entry_points/scan_audio_subcommand.py`.
@@ -193,6 +194,7 @@ An entry point is the command-line program. It reads the arguments and calls the
 - `rename_group_subcommand.py` checks the database, then calls `RenameGroup`. File: `src/video_mashup/entry_points/rename_group_subcommand.py`.
 - `forget_subcommand.py` checks that a path or group was given, then calls `ForgetVideos`. File: `src/video_mashup/entry_points/forget_subcommand.py`.
 - `matches_subcommand.py` checks the database and flags, then calls `SaveMatchCuts` and prints each compared pair. File: `src/video_mashup/entry_points/matches_subcommand.py`.
+- `ui_subcommand.py` checks the database, then calls `ServeUi`. File: `src/video_mashup/entry_points/ui_subcommand.py`.
 
 ## Factory
 
@@ -219,3 +221,10 @@ A presenter turns a result into text or HTML. It does not read the database.
 - `AppendFcpClip` adds one video or audio clipitem, including file metadata and links. File: `src/video_mashup/presenters/append_fcp_clip.py`.
 - `AppendFcpAudioClip` adds one song audio clip. The clip spans the sequence, or ends where the song ends when the project has a recap. File: `src/video_mashup/presenters/append_fcp_audio_clip.py`.
 - `RenderPreviewHtml` builds the self-contained mash-up preview page. File: `src/video_mashup/presenters/render_preview_html.py`.
+- `RenderUiHtml` builds the local topics and songs page. File: `src/video_mashup/presenters/render_ui_html.py`.
+
+## Handler
+
+A handler answers one kind of request.
+
+- `UiRequestHandler` checks the Host header, reads topics and songs, and returns the page. File: `src/video_mashup/handlers/ui_request_handler.py`.

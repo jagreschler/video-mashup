@@ -83,6 +83,10 @@ A rerun rebuilds the table and drops rows for videos that are gone or were scann
 
 `video-mashup forget --group GROUP` removes that group's videos, frames, and cached cuts from SQLite and leaves the video files on disk.
 
+`video-mashup ui` starts a local page that shows topics and songs.
+`--db PATH` chooses the SQLite file. The default is `~/.video-mashup/fingerprints.sqlite3`.
+`--no-open` starts the page without opening the browser.
+
 ## Options
 
 `--fps 2.0` sets how many frames to sample each second. The default is 2.0.

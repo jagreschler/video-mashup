@@ -472,6 +472,12 @@ This snapshot is version `0.59.0`.
 
 This snapshot is version `0.60.0`.
 
+## 2026-12-24 — A local page shows topics and songs
+
+The command line has many commands and long options. `video-mashup ui` starts a small page on this computer so topics and songs can be read without those commands. The page is read-only. It uses Python's standard library `http.server`, so the install needs no new package and no JavaScript. The server listens only on `127.0.0.1`, and a request whose Host header is not this computer is refused, so another website cannot read the file names through the browser.
+
+This snapshot is version `0.61.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

@@ -14,6 +14,7 @@ from video_mashup.entry_points.rename_group_subcommand import rename_group_subco
 from video_mashup.entry_points.scan_audio_subcommand import scan_audio_subcommand
 from video_mashup.entry_points.scan_song_subcommand import scan_song_subcommand
 from video_mashup.entry_points.scan_subcommand import scan_subcommand
+from video_mashup.entry_points.ui_subcommand import ui_subcommand
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -84,6 +85,9 @@ def main(argv: list[str] | None = None) -> None:
         return
     if arguments.command == "forget":
         forget_subcommand(path=arguments.path, group=arguments.group, db_path=arguments.db)
+        return
+    if arguments.command == "ui":
+        ui_subcommand(db_path=arguments.db, open_browser=arguments.no_open is False)
         return
     parser.print_help()
 
