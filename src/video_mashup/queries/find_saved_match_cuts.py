@@ -1,6 +1,5 @@
 from video_mashup.queries.find_cached_refined_cut import FindCachedRefinedCut
 from video_mashup.queries.find_filename_tokens import FindFilenameTokens
-from video_mashup.queries.find_video_date import FindVideoDate
 from video_mashup.repositories.match_cut_store import MatchCutStore
 from video_mashup.value_objects.candidate_pair import CandidatePair
 from video_mashup.value_objects.match_cut import MatchCut
@@ -8,8 +7,7 @@ from video_mashup.value_objects.match_cut import MatchCut
 
 class FindSavedMatchCuts:
     def call(
-        self, *, db_path: str, videos, embeddings, min_similarity: float, different_dates: bool, same_name: bool,
-        refined_cuts,
+        self, *, db_path: str, videos, embeddings, min_similarity: float, same_name: bool, refined_cuts,
     ):
         embedded = []
         for video in videos:
@@ -37,11 +35,11 @@ class FindSavedMatchCuts:
             return None
         cuts = store.load_cuts(kind="embedding")
         return self._pairs(
-            videos=tuple(embedded), cuts=cuts, min_similarity=min_similarity, different_dates=different_dates,
+            videos=tuple(embedded), cuts=cuts, min_similarity=min_similarity,
             same_name=same_name, refined_cuts=refined_cuts,
         )
 
-    def _pairs(self, *, videos, cuts, min_similarity, different_dates, same_name, refined_cuts):
+    def _pairs(self, *, videos, cuts, min_similarity, same_name, refined_cuts):
         by_path = {}
         for video in videos:
             by_path[video.path] = video
@@ -50,8 +48,7 @@ class FindSavedMatchCuts:
             if cut.path_a not in by_path or cut.path_b not in by_path:
                 continue
             kept = self._kept(
-                cut=cut, videos=by_path, min_similarity=min_similarity, different_dates=different_dates,
-                same_name=same_name, refined_cuts=refined_cuts,
+                cut=cut, min_similarity=min_similarity, same_name=same_name, refined_cuts=refined_cuts,
             )
             if kept is None:
                 continue
@@ -65,13 +62,7 @@ class FindSavedMatchCuts:
             ))
         return tuple(pairs)
 
-    def _kept(self, *, cut, videos, min_similarity, different_dates, same_name, refined_cuts):
-        if different_dates is True:
-            finder = FindVideoDate()
-            left = videos[cut.path_a]
-            right = videos[cut.path_b]
-            if finder.call(path=left.path, mtime_ns=left.mtime_ns) == finder.call(path=right.path, mtime_ns=right.mtime_ns):
-                return None
+    def _kept(self, *, cut, min_similarity, same_name, refined_cuts):
         if same_name is True:
             namer = FindFilenameTokens()
             if namer.shares(path_a=cut.path_a, path_b=cut.path_b) is False:

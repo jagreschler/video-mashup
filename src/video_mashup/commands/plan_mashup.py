@@ -61,7 +61,7 @@ class PlanMashup:
             saved = FindSavedMatchCuts()
             pairs = saved.call(
                 db_path=db_path, videos=chosen, embeddings=embeddings, min_similarity=min_similarity,
-                different_dates=different_dates, same_name=same_name, refined_cuts=refined_cuts,
+                same_name=same_name, refined_cuts=refined_cuts,
             )
         planner = PlanOrientationShots()
         shots = planner.call(

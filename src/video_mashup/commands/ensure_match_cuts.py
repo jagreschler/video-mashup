@@ -28,7 +28,7 @@ class EnsureMatchCuts:
         saved = FindSavedMatchCuts()
         reused = saved.call(
             db_path=db_path, videos=tuple(embedded), embeddings=embeddings, min_similarity=min_similarity,
-            different_dates=False, same_name=False, refined_cuts=None,
+            same_name=False, refined_cuts=None,
         )
         if reused is not None:
             return
