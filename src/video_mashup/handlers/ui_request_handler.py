@@ -23,7 +23,7 @@ class UiRequestHandler(BaseHTTPRequestHandler):
             self._send(status=403, body="Forbidden")
             return
         parsed = urlparse(self.path)
-        if parsed.path != "/":
+        if parsed.path != "/" and parsed.path != "/make":
             self._send(status=404, body="Not found")
             return
         self._send(status=200, body=self._page())

@@ -75,6 +75,15 @@ def test_ui_rejects_a_wrong_host(tmp_path: Path) -> None:
         assert "beach" not in body
 
 
+def test_ui_get_make_shows_the_form(tmp_path: Path) -> None:
+    db_path = tmp_path / "fingerprints.sqlite3"
+    scan_group(folder=tmp_path / "videos", db_path=db_path, group="beach")
+    with running_ui(db_path=db_path) as (_process, address):
+        status, body = read_page(address=address, path="/make")
+        assert status == 200
+        assert "beach · 1 video" in body
+
+
 def test_ui_returns_404_for_another_path(tmp_path: Path) -> None:
     db_path = tmp_path / "fingerprints.sqlite3"
     scan_group(folder=tmp_path / "videos", db_path=db_path, group="beach")
