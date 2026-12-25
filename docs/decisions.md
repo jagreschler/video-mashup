@@ -490,6 +490,12 @@ The page can choose a whole topic or one folder inside it, then a song. A folder
 
 This snapshot is version `0.63.0`.
 
+## 2026-12-24 — The local page can leave different dates off
+
+The page has a Different dates checkbox, unchecked when the page loads. Unchecked, Make plans with different dates off, the same as `plan` without `--different-dates`. Checked, videos from the same date never play back to back. A missing field means off. Any other value returns 400 and writes nothing.
+
+This snapshot is version `0.64.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

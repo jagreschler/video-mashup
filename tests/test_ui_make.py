@@ -46,7 +46,7 @@ def test_make_matches_the_plan_command(tmp_path: Path) -> None:
     shutil.copy(db_path, copy_db)
     planned = run_cli([
         "plan", "--db", str(copy_db), "--group", "beach", "--song", "sunset", "--strategy", "variety",
-        "--orientation", "landscape", "--different-dates", "--output", str(tmp_path / "command.json"),
+        "--orientation", "landscape", "--output", str(tmp_path / "command.json"),
     ])
     assert planned.returncode == 0, planned.stderr
     with running_ui(db_path=db_path, cwd=tmp_path) as (_process, address):
