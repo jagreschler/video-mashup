@@ -514,6 +514,12 @@ When Different dates is checked and every video the page could use for the chose
 
 This snapshot is version `0.67.0`.
 
+## 2026-12-25 — Cancel keeps the song, shape and dates box
+
+On the date warning page, Cancel goes back to the main page with the song, the shape and the Different dates box still picked. No topic or folder is picked. A missing or bad value in the address falls back to the plain default for that field. Nothing is made or saved.
+
+This snapshot is version `0.68.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

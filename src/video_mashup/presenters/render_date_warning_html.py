@@ -26,6 +26,8 @@ class RenderDateWarningHtml:
         safe_choice = html.escape(encoded, quote=True)
         safe_song = html.escape(song, quote=True)
         safe_orientation = html.escape(orientation, quote=True)
+        cancel_query = urlencode({"song": song, "orientation": orientation, "different_dates": "on"})
+        cancel_href = html.escape("/?" + cancel_query, quote=True)
         return (
             "<!DOCTYPE html>\n<html>\n<head>\n"
             '<meta charset="utf-8">\n'
@@ -42,6 +44,6 @@ class RenderDateWarningHtml:
             "<input type=\"hidden\" name=\"make_anyway\" value=\"on\">\n"
             "<button type=\"submit\">Make it anyway</button>\n"
             "</form>\n"
-            "<p><a href=\"/\">Cancel</a></p>\n"
+            f"<p><a href=\"{cancel_href}\">Cancel</a></p>\n"
             "</body>\n</html>\n"
         )

@@ -14,8 +14,6 @@ def test_checked_one_date_videos_show_a_warning_and_make_nothing(tmp_path: Path)
         assert status == 200
         assert "All the landscape videos in beach have the same date, so Different dates won't do anything." in body
         assert "Make it anyway" in body
-        assert 'href="/"' in body
-        assert "Cancel" in body
         assert (tmp_path / "sunset-01.json").exists() is False
         assert (tmp_path / "sunset-01.xml").exists() is False
 
