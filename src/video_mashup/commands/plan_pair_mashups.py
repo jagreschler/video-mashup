@@ -7,6 +7,7 @@ from video_mashup.queries.build_pair_plan_path import BuildPairPlanPath
 from video_mashup.queries.find_embedding_cuts import FindEmbeddingCuts
 from video_mashup.queries.find_match_cuts import FindMatchCuts
 from video_mashup.queries.find_plan_videos import FindPlanVideos
+from video_mashup.queries.keeps_dates_apart import KeepsDatesApart
 from video_mashup.queries.rank_candidate_pairs import RankCandidatePairs
 from video_mashup.queries.rank_visual_pairs import RankVisualPairs
 from video_mashup.repositories.fingerprint_store import FingerprintStore
@@ -79,14 +80,16 @@ class PlanPairMashups:
         min_similarity: float, different_dates: bool, same_name: bool,
     ) -> tuple[CandidatePair, ...]:
         found: list[CandidatePair] = []
+        checker = KeepsDatesApart()
         for videos in groups:
             ids = set()
             for video in videos:
                 ids.add(video.id)
+            keep_dates_apart = checker.call(videos=videos, different_dates=different_dates)
             ranked = self._rank(
                 videos=videos, frames=self._frames_for(frames=frames, ids=ids), embeddings=embeddings,
                 max_distance=max_distance, top_pairs=top_pairs, min_similarity=min_similarity,
-                different_dates=different_dates, same_name=same_name,
+                different_dates=keep_dates_apart, same_name=same_name,
             )
             for pair in ranked:
                 found.append(pair)

@@ -3,6 +3,7 @@ import json
 from video_mashup.factories.shot_strategy_factory import ShotStrategyFactory
 from video_mashup.queries.find_orientation_videos import FindOrientationVideos
 from video_mashup.queries.find_video_date import FindVideoDate
+from video_mashup.queries.keeps_dates_apart import KeepsDatesApart
 
 
 class PlanOrientationShots:
@@ -59,12 +60,14 @@ class PlanOrientationShots:
         for video_id, rows in embeddings.items():
             if video_id in ids:
                 group_embeddings[video_id] = rows
-        group_pairs = self._pairs_for(pairs=pairs, paths=paths, videos=videos, different_dates=different_dates)
+        checker = KeepsDatesApart()
+        keep_dates_apart = checker.call(videos=videos, different_dates=different_dates)
+        group_pairs = self._pairs_for(pairs=pairs, paths=paths, videos=videos, different_dates=keep_dates_apart)
         factory = ShotStrategyFactory()
         chosen_strategy = factory.call(
             videos=videos, frames=tuple(group_frames), embeddings=group_embeddings, shot_durations=shot_durations,
             target_length=target_length, min_shot=min_shot, max_shot=max_shot, max_distance=max_distance,
-            different_dates=different_dates, refine=refine, min_similarity=min_similarity, same_name=same_name,
+            different_dates=keep_dates_apart, refine=refine, min_similarity=min_similarity, same_name=same_name,
             max_videos=max_videos, used_combos=used_combos, cache=cache, refined_cuts=cache.load_all(),
             pairs=group_pairs, strategy=strategy, min_visual_score=min_visual_score, pair_uses=pair_uses,
         )

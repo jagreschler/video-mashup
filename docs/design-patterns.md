@@ -71,6 +71,7 @@ A query answers a question and leaves the files alone.
 - `GroupStoredFrames` groups stored frames by video id. File: `src/video_mashup/queries/group_stored_frames.py`.
 - `ReadProjectFile` reads `mashup.json` and returns validated shots. File: `src/video_mashup/queries/read_project_file.py`.
 - `FindVideoDate` returns the calendar date of a video from its path or stored modified time. File: `src/video_mashup/queries/find_video_date.py`.
+- `KeepsDatesApart` returns whether different dates stay on for these videos. File: `src/video_mashup/queries/keeps_dates_apart.py`.
 - `FindMissingVideos` returns stored videos in scope whose files are no longer on disk. File: `src/video_mashup/queries/find_missing_videos.py`.
 - `FindGroups` counts videos in each group and includes ungrouped videos. File: `src/video_mashup/queries/find_groups.py`.
 - `FindVideoFolders` lists the folders inside every topic, with each folder's videos. File: `src/video_mashup/queries/find_video_folders.py`.

@@ -502,6 +502,12 @@ This snapshot is version `0.64.0`.
 
 This snapshot is version `0.65.0`.
 
+## 2026-12-25 — Plan ignores different dates when a shape has one date
+
+When `--different-dates` is on and every video `plan` could use for one shape shares one calendar date, `plan` and the page's Make button plan that shape as if the setting were off. Two or more dates keep the setting as before. Landscape and portrait are decided separately.
+
+This snapshot is version `0.66.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.
