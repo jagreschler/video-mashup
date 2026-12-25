@@ -538,6 +538,12 @@ The date warning page builds only its sentence. A shared warning presenter write
 
 This snapshot is version `0.71.0`.
 
+## 2026-12-25 — The page warns when the song cannot be filled
+
+When Make cannot fill the song but at least one clip fits, the page shows that there is not enough content and the shorter length. Nothing is written. Make the shorter one makes that shorter video. Cancel keeps the song, the shape and the Different dates box. If Different dates also needs a warning, that warning comes first, and the shorter form keeps Make it anyway. When not one clip fits, the old error line stays.
+
+This snapshot is version `0.72.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

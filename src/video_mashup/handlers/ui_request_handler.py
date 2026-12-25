@@ -4,8 +4,10 @@ from http.server import BaseHTTPRequestHandler
 from urllib.parse import urlparse
 
 from video_mashup.commands.make_mashup import MakeMashup
+from video_mashup.errors.not_enough_content_error import NotEnoughContentError
 from video_mashup.presenters.render_date_warning_html import RenderDateWarningHtml
 from video_mashup.presenters.render_make_result_html import RenderMakeResultHtml
+from video_mashup.presenters.render_short_warning_html import RenderShortWarningHtml
 from video_mashup.presenters.render_ui_html import RenderUiHtml
 from video_mashup.queries.find_groups import FindGroups
 from video_mashup.queries.find_video_folders import FindVideoFolders
@@ -63,7 +65,13 @@ class UiRequestHandler(BaseHTTPRequestHandler):
             made = maker.call(
                 db_path=self.db_path, output_folder=".", topic=request.topic, song_name=request.song_name,
                 orientation=request.orientation, folder=request.folder, different_dates=request.different_dates,
+                allow_shorter=request.make_shorter,
             )
+        except NotEnoughContentError as error:
+            presenter = RenderShortWarningHtml()
+            warning = presenter.call(request=request, length_seconds=error.length_seconds)
+            self._send(status=200, body=warning)
+            return
         except (RuntimeError, OSError, ValueError, sqlite3.Error) as error:
             safe_error = html.escape(str(error))
             self._answer(status=400, message_html=f"<p>{safe_error}</p>")
