@@ -1,0 +1,102 @@
+from video_mashup.queries.find_variety_video import FindVarietyVideo
+from video_mashup.value_objects.cached_video import CachedVideo
+from video_mashup.value_objects.mashup_shot import MashupShot
+from video_mashup.value_objects.shot_transition import ShotTransition
+
+
+class WalkVarietyShots:
+    def call(
+        self, *, start: CachedVideo, videos: tuple[CachedVideo, ...], shot_durations, target_length: float,
+        min_shot: float, max_shot: float, different_dates: bool, max_videos: int, prior_videos,
+        allow_partial: bool,
+    ) -> tuple[MashupShot, ...] | None:
+        shots, cursors, last_used, used = [], {}, {}, {start.path}
+        current, previous, spent, step = start, None, 0.0, 0
+        while True:
+            duration = self._duration(
+                shot_durations=shot_durations, index=len(shots), target_length=target_length,
+                spent=spent, max_shot=max_shot,
+            )
+            if duration is None:
+                break
+            cursor = cursors.get(current.path, 0.0)
+            if current.duration - cursor + 0.0005 < duration:
+                return self._stopped(shots=shots, allow_partial=allow_partial)
+            shots.append(self._shot(index=len(shots) + 1, video=current, in_seconds=cursor, duration=duration))
+            cursors[current.path] = shots[-1].out_seconds
+            spent = spent + shots[-1].duration_seconds
+            last_used[current.path] = step
+            step = step + 1
+            if shot_durations is not None and len(shots) == len(shot_durations):
+                break
+            if shot_durations is None and spent + 0.0005 >= target_length:
+                break
+            needed = self._needed(
+                shot_durations=shot_durations, index=len(shots), target_length=target_length,
+                spent=spent, min_shot=min_shot, max_shot=max_shot,
+            )
+            finder = FindVarietyVideo()
+            nxt = finder.call(
+                videos=videos, current=current, previous=previous, cursors=cursors, last_used=last_used,
+                used=used, needed=needed, different_dates=different_dates, max_videos=max_videos,
+                prior_videos=prior_videos,
+            )
+            if nxt is None:
+                return self._stopped(shots=shots, allow_partial=allow_partial)
+            used.add(nxt.path)
+            previous = current
+            current = nxt
+        if len(shots) == 0:
+            return None
+        return self._with_cuts(shots=shots)
+
+    def _stopped(self, *, shots, allow_partial: bool) -> tuple[MashupShot, ...] | None:
+        if allow_partial is False or len(shots) == 0:
+            return None
+        return self._with_cuts(shots=shots)
+
+    def _duration(self, *, shot_durations, index, target_length, spent, max_shot):
+        if shot_durations is not None:
+            if index >= len(shot_durations):
+                return None
+            return shot_durations[index]
+        remaining = target_length - spent
+        if remaining <= 0.0005:
+            return None
+        if remaining < max_shot:
+            return remaining
+        return max_shot
+
+    def _needed(self, *, shot_durations, index, target_length, spent, min_shot, max_shot):
+        duration = self._duration(
+            shot_durations=shot_durations, index=index, target_length=target_length, spent=spent, max_shot=max_shot,
+        )
+        if duration is None:
+            return min_shot
+        return duration
+
+    def _with_cuts(self, *, shots):
+        updated = []
+        for index, shot in enumerate(shots):
+            transition = None
+            if index + 1 < len(shots):
+                following = shots[index + 1]
+                transition = ShotTransition(
+                    type="variety", distance=0, from_seconds=shot.out_seconds, to_seconds=following.in_seconds,
+                )
+            updated.append(
+                MashupShot(
+                    index=shot.index, video_path=shot.video_path, in_seconds=shot.in_seconds,
+                    out_seconds=shot.out_seconds, duration_seconds=shot.duration_seconds, transition_out=transition,
+                )
+            )
+        return tuple(updated)
+
+    def _shot(self, *, index, video, in_seconds, duration):
+        rounded_in = round(in_seconds, 3)
+        rounded_duration = round(duration, 3)
+        return MashupShot(
+            index=index, video_path=video.path, in_seconds=rounded_in,
+            out_seconds=round(rounded_in + rounded_duration, 3), duration_seconds=rounded_duration,
+            transition_out=None,
+        )

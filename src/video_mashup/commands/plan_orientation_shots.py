@@ -1,5 +1,6 @@
 import json
 
+from video_mashup.errors.not_enough_content_error import NotEnoughContentError
 from video_mashup.factories.shot_strategy_factory import ShotStrategyFactory
 from video_mashup.queries.find_orientation_videos import FindOrientationVideos
 from video_mashup.queries.find_video_date import FindVideoDate
@@ -11,11 +12,12 @@ class PlanOrientationShots:
         self, *, chosen, frames, embeddings, pairs, used_combos, cache, target_length: float, min_shot: float,
         max_shot: float, max_distance: int, different_dates: bool, refine: bool, min_similarity: float,
         same_name: bool, max_videos: int, shot_durations, strategy: str, orientation: str | None,
-        min_visual_score: float = 0.55, pair_uses=None,
+        min_visual_score: float = 0.55, pair_uses=None, allow_shorter: bool = False,
     ):
         finder = FindOrientationVideos()
         groups = finder.call(videos=chosen, orientation=orientation)
         last_error = None
+        content_error = None
         fallback = None
         for group_videos in groups:
             if len(group_videos) < 2 and len(chosen) >= 2:
@@ -29,6 +31,9 @@ class PlanOrientationShots:
                     shot_durations=shot_durations, strategy=strategy, min_visual_score=min_visual_score,
                     pair_uses=pair_uses,
                 )
+            except NotEnoughContentError as error:
+                content_error = self._longer_error(current=content_error, candidate=error)
+                continue
             except (RuntimeError, ValueError) as error:
                 last_error = error
                 continue
@@ -38,6 +43,10 @@ class PlanOrientationShots:
                 return shots
         if fallback is not None:
             return fallback
+        if content_error is not None:
+            if allow_shorter is True:
+                return content_error.shots
+            raise content_error
         if last_error is not None:
             raise last_error
         raise RuntimeError("Could not build a mash-up plan from the scanned videos")
@@ -89,6 +98,13 @@ class PlanOrientationShots:
                 continue
             kept.append(pair)
         return tuple(kept)
+
+    def _longer_error(self, *, current, candidate: NotEnoughContentError) -> NotEnoughContentError:
+        if current is None:
+            return candidate
+        if candidate.length_seconds > current.length_seconds + 0.0005:
+            return candidate
+        return current
 
     def _combo_key(self, *, shots) -> str:
         paths = []

@@ -13,7 +13,7 @@ A command does one job. The class name is a verb, and the method is `call`. Call
 - `ReadVideoDimensions` reads width and height from a video header and swaps them when rotation metadata is 90 or 270 degrees. File: `src/video_mashup/commands/read_video_dimensions.py`.
 - `BackfillVideoDimensions` fills missing stored width and height from video headers without resampling frames. File: `src/video_mashup/commands/backfill_video_dimensions.py`.
 - `RankLoadedCandidates` ranks match-cut pairs inside each orientation group. File: `src/video_mashup/commands/rank_loaded_candidates.py`.
-- `PlanOrientationShots` builds mash-up shots from videos that share one orientation. File: `src/video_mashup/commands/plan_orientation_shots.py`.
+- `PlanOrientationShots` builds mash-up shots from videos that share one orientation. A full plan wins over a shorter one. When `allow_shorter` is on and no full plan exists, it returns the longest shorter plan. File: `src/video_mashup/commands/plan_orientation_shots.py`.
 - `DetectSceneCuts` runs the FFmpeg scene filter and returns cut timestamps. File: `src/video_mashup/commands/detect_scene_cuts.py`.
 - `ScanSong` detects scene cuts for one video or a folder, skips songs already saved unless forced, and saves each song. File: `src/video_mashup/commands/scan_song.py`.
 - `ScanAudio` finds audio files under a folder, saves them, and counts songs that match an indexed file. File: `src/video_mashup/commands/scan_audio.py`.
@@ -124,7 +124,8 @@ A query answers a question and leaves the files alone.
 - `PickSongRecapPieces` picks evenly spaced recap pieces, raises the count until they cover the recap length, and prefers a different video from the previous piece. File: `src/video_mashup/queries/pick_song_recap_pieces.py`.
 - `TrimSongRecapPieces` caps long pieces at one second and takes any small excess evenly off the picked pieces. File: `src/video_mashup/queries/trim_song_recap_pieces.py`.
 - `BuildSongRecapShots` picks recap clips of about one second from footage already shown in the song part, spread across that song part and kept in the order they were shown. File: `src/video_mashup/queries/build_song_recap_shots.py`.
-- `BuildVarietyShots` cycles videos forward from `0.0`, switches videos on every shot, and skips frame matching. File: `src/video_mashup/queries/build_variety_shots.py`.
+- `BuildVarietyShots` cycles videos forward from `0.0`, switches videos on every shot, and skips frame matching. When no full plan exists and at least one clip fits, it raises `NotEnoughContentError` with the longest shorter plan. File: `src/video_mashup/queries/build_variety_shots.py`.
+- `WalkVarietyShots` walks one variety start and can stop after the last whole cut that fits. File: `src/video_mashup/queries/walk_variety_shots.py`.
 - `SnapSongShots` fits each song shot to its duration, keeps the in time inside the video, and sets each cut's from time to that shot's out time and its to time to the next shot's in time. File: `src/video_mashup/queries/snap_song_shots.py`.
 
 ## Value object
@@ -240,6 +241,12 @@ A presenter turns a result into text or HTML. It does not read the database.
 - `FormatAmount` writes a count with its singular or plural word. File: `src/video_mashup/presenters/format_amount.py`.
 - `RenderMakeResultHtml` builds the success message shown after Make. File: `src/video_mashup/presenters/render_make_result_html.py`.
 - `RenderDateWarningHtml` builds the warning page shown when Different dates cannot do anything. File: `src/video_mashup/presenters/render_date_warning_html.py`.
+
+## Error
+
+An error is a failure a caller can catch. It has no `call`.
+
+- `NotEnoughContentError` means a variety plan could make at least one clip but not a full video. It keeps the shorter shots and their length. File: `src/video_mashup/errors/not_enough_content_error.py`.
 
 ## Handler
 
