@@ -4,7 +4,7 @@ from pathlib import Path
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 
 from one_date_helpers import clip, song
-from PySide6.QtWidgets import QApplication, QCheckBox, QComboBox, QLabel, QPushButton, QRadioButton
+from PySide6.QtWidgets import QApplication, QCheckBox, QComboBox, QLabel, QPushButton, QRadioButton, QTableWidget
 from short_library_helpers import full_library, scan, short_library
 from video_mashup.queries.load_ui_choices import LoadUiChoices
 from video_mashup.views.mashup_window import MashupWindow
@@ -14,13 +14,14 @@ def test_window_loads_choices_and_defaults(tmp_path: Path) -> None:
     db_path = _folder_library(tmp_path=tmp_path)
     window = _window(db_path=db_path)
     source = window.findChild(QComboBox, "source")
-    songs = window.findChild(QComboBox, "song")
+    songs = window.findChild(QTableWidget, "song_table")
     landscape = window.findChild(QRadioButton, "landscape")
     dates = window.findChild(QCheckBox, "different_dates")
     texts = _combo_texts(combo=source)
     assert "beach (2 videos)" in texts
     assert "  2024/01 (1 video)" in texts
-    assert songs.itemText(0) == "sunset (0:04)"
+    assert songs.item(0, 0).text() == "sunset"
+    assert songs.item(0, 1).text() == "0:04"
     assert landscape.isChecked() is True
     assert dates.isChecked() is False
 

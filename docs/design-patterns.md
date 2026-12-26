@@ -243,6 +243,7 @@ A presenter turns a result into text or HTML. It does not read the database.
 A view is a desktop window or dialog. It shows choices and asks before a mash-up is made.
 
 - `MashupWindow` shows the source, song, shape and Different dates choices, and makes one mash-up. File: `src/video_mashup/views/mashup_window.py`.
+- `SongPicker` searches song groups, shows one row per group, and can pick a version. File: `src/video_mashup/views/song_picker.py`.
 - `ConfirmDialog` asks with a confirm button and Cancel, and returns whether the confirm button was clicked. File: `src/video_mashup/views/confirm_dialog.py`.
 
 ## Error
