@@ -586,6 +586,12 @@ After `scan-audio` saves files, it counts distinct non-null `audio_files.song_id
 
 This snapshot is version `0.90.0`.
 
+## 2026-12-26 — Song list highlights songs that have a template
+
+The Music Video song list paints a light green row for each song group linked to a `song_templates` row. Songs with no template keep the default row colors. The green background and dark green text stay readable in light and dark window themes.
+
+This snapshot is version `0.91.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

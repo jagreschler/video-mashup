@@ -68,6 +68,22 @@ class SongTemplateStore:
             connection.close()
         return self._template(row=row, cuts=cuts)
 
+    def list_linked_song_names(self) -> frozenset[str]:
+        if self._path.is_file() is False:
+            return frozenset()
+        connection = self._connect()
+        try:
+            rows = connection.execute(
+                "SELECT DISTINCT songs.name FROM song_templates INNER JOIN songs ON songs.id = song_templates.song_id",
+            ).fetchall()
+        finally:
+            connection.close()
+        names = []
+        for row in rows:
+            names.append(row[0])
+        linked = frozenset(names)
+        return linked
+
     def list_for_song(self, *, song_id: int) -> tuple[SavedSongTemplate, ...]:
         if self._path.is_file() is False:
             return ()

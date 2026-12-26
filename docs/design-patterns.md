@@ -80,7 +80,7 @@ A query answers a question and leaves the files alone.
 - `FindMakeVideos` returns the video paths Make should use for a topic or one folder, and rejects an unknown topic or folder. File: `src/video_mashup/queries/find_make_videos.py`.
 - `NeedsDateWarning` returns whether Make should warn that Different dates cannot do anything for the chosen shape. File: `src/video_mashup/queries/needs_date_warning.py`.
 - `LoadUiChoices` reads the topics, folders and songs for the desktop window. File: `src/video_mashup/queries/load_ui_choices.py`.
-- `GroupSongs` groups scanned songs by clean title and picks a default version. File: `src/video_mashup/queries/group_songs.py`.
+- `GroupSongs` groups scanned songs by clean title, picks a default version, and marks a group when any version has a song template. File: `src/video_mashup/queries/group_songs.py`.
 - `ReadSongXml` reads a Final Cut Pro 7 song XML and returns the song segments and audio path. File: `src/video_mashup/queries/read_song_xml.py`.
 - `ReadAudioMetadata` reads an audio file's title, artist, and duration with `ffprobe`, and falls back to the file stem when tags or `ffprobe` are missing. File: `src/video_mashup/queries/read_audio_metadata.py`.
 - `ListSongXmlTracks` lists each audio track in a song XML with its clip count and audio path. File: `src/video_mashup/queries/list_song_xml_tracks.py`.
@@ -162,7 +162,7 @@ A value object is a small frozen record passed from one command to another. It h
 - `SavedMashup` holds one recorded mash-up combination, project path, and optional XML path. File: `src/video_mashup/value_objects/saved_mashup.py`.
 - `RefinedCut` holds one coarse sample cut and the refined timestamps and frame score stored for it. File: `src/video_mashup/value_objects/refined_cut.py`.
 - `SongCuts` holds one scanned song's name, artist, paths, duration, kept cut timestamps, and speaking ranges. File: `src/video_mashup/value_objects/song_cuts.py`.
-- `SongGroup` holds one clean song title, the default version, and every scanned version in that group. File: `src/video_mashup/value_objects/song_group.py`.
+- `SongGroup` holds one clean song title, the default version, every scanned version in that group, and whether any version has a song template. File: `src/video_mashup/value_objects/song_group.py`.
 - `SongSegment` holds one song slice start, end, and whether that slice is a speaking part. File: `src/video_mashup/value_objects/song_segment.py`.
 - `SavedSongTemplate` holds one saved song template id, song id, name, source path, duration, created time, and ordered cuts. File: `src/video_mashup/value_objects/saved_song_template.py`.
 - `SongTemplate` holds one song XML name, optional audio path, duration, and segments. File: `src/video_mashup/value_objects/song_template.py`.
@@ -193,7 +193,7 @@ A repository reads and writes the SQLite fingerprint database. Other code asks t
 - `MatchCutStore` creates the saved match-cut tables, replaces saved cuts and video stamps for the requested videos, and reads those rows back. File: `src/video_mashup/repositories/match_cut_store.py`.
 - `RenameGroupRows` updates every SQLite column that stores a group name. File: `src/video_mashup/repositories/rename_group_rows.py`.
 - `SongLibrary` creates the `songs` table, upserts one song by name, ensures a song exists without replacing its cuts, finds a song or its id, lists every saved song, and stores speaking ranges and artist. File: `src/video_mashup/repositories/song_library.py`.
-- `SongTemplateStore` creates the `song_templates` and `song_cuts` tables, upserts one template by name, replaces that template's cuts, finds a template, and lists templates for one song. Each cut stores start, end, and a quiet flag. File: `src/video_mashup/repositories/song_template_store.py`.
+- `SongTemplateStore` creates the `song_templates` and `song_cuts` tables, upserts one template by name, replaces that template's cuts, finds a template, lists templates for one song, and lists song names linked to a template. Each cut stores start, end, and a quiet flag. File: `src/video_mashup/repositories/song_template_store.py`.
 - `AudioLibrary` creates the `audio_files` table, upserts one audio file by path, links a filepath to a song, lists files for one song, lists every indexed file, counts songs with a linked audio file, and deletes hidden rows. File: `src/video_mashup/repositories/audio_library.py`.
 
 ## Entry point
@@ -260,7 +260,8 @@ A view is a desktop window or dialog. It shows choices and asks before a mash-up
 - `ImportSongTemplateSection` chooses a Filmora XML file, lists its audio tracks, picks a new or existing song, and imports the song template. File: `src/video_mashup/views/import_song_template_section.py`.
 - `ExistingSongPicker` lists New song and the saved songs for Import Song Template. File: `src/video_mashup/views/existing_song_picker.py`.
 - `SongXmlChooser` chooses a Filmora XML file and lists its audio tracks. File: `src/video_mashup/views/song_xml_chooser.py`.
-- `SongPicker` searches song groups, shows one row per group, can pick a version, and can reload the song groups. File: `src/video_mashup/views/song_picker.py`.
+- `SongPicker` searches song groups, shows one row per group, highlights a templated song, can pick a version, and can reload the song groups. File: `src/video_mashup/views/song_picker.py`.
+- `StyleTemplatedSongRow` paints a templated song row with a light green background and dark green text. File: `src/video_mashup/views/style_templated_song_row.py`.
 - `SourcePicker` chooses a topic or a custom list of scanned videos, and can preview the files. File: `src/video_mashup/views/source_picker.py`.
 - `AddVideosDialog` searches scanned videos and returns the checked paths. File: `src/video_mashup/views/add_videos_dialog.py`.
 - `VideoPreviewDialog` lists the video files for the current source selection. File: `src/video_mashup/views/video_preview_dialog.py`.

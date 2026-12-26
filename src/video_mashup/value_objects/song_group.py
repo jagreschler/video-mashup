@@ -8,3 +8,4 @@ class SongGroup:
     title: str
     default_song: SongCuts
     versions: tuple[SongCuts, ...]
+    has_template: bool = False
