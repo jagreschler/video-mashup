@@ -4,6 +4,7 @@ from pathlib import Path
 
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 
+from mashup_output_helpers import timestamped_outputs
 from one_date_helpers import clip
 from short_library_helpers import full_library, scan
 from PySide6.QtWidgets import QApplication, QLineEdit, QPushButton, QSpinBox
@@ -48,9 +49,9 @@ def test_music_make_writes_into_the_chosen_folder(tmp_path: Path) -> None:
     make = tab.findChild(QPushButton, "make")
     make.click()
     _wait_enabled(button=make)
-    assert (chosen / "sunset-01.json").is_file() is True
-    assert (chosen / "sunset-01.xml").is_file() is True
-    assert (tmp_path / "sunset-01.json").exists() is False
+    assert len(timestamped_outputs(folder=chosen, ending="beach-sunset", extension="json")) == 1
+    assert len(timestamped_outputs(folder=chosen, ending="beach-sunset", extension="xml")) == 1
+    assert len(timestamped_outputs(folder=tmp_path, ending="beach-sunset", extension="json")) == 0
 
 
 def test_seamless_make_writes_into_the_chosen_folder(tmp_path: Path) -> None:
@@ -65,9 +66,9 @@ def test_seamless_make_writes_into_the_chosen_folder(tmp_path: Path) -> None:
     make = tab.findChild(QPushButton, "seamless_make")
     make.click()
     _wait_enabled(button=make)
-    assert (chosen / "beach-01.json").is_file() is True
-    assert (chosen / "beach-01.xml").is_file() is True
-    assert (tmp_path / "beach-01.json").exists() is False
+    assert len(timestamped_outputs(folder=chosen, ending="beach", extension="json")) == 1
+    assert len(timestamped_outputs(folder=chosen, ending="beach", extension="xml")) == 1
+    assert len(timestamped_outputs(folder=tmp_path, ending="beach", extension="json")) == 0
 
 
 def _music(*, db_path: Path, output_folder: str = ".", choose_output_folder=None) -> MusicVideoTab:

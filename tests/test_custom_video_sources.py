@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import pytest
+from mashup_output_helpers import timestamped_outputs
 from one_date_helpers import clip, song
 from scan_helpers import run_cli
 from video_mashup.commands.make_mashup import MakeMashup
@@ -30,7 +31,7 @@ def test_make_mashup_uses_video_names_from_two_topics(tmp_path: Path) -> None:
         video_names=("clip_a.mp4", "clip_b.mp4"),
     )
     assert Path(made.output_path).is_file()
-    assert (tmp_path / "sunset-01.json").is_file()
+    assert len(timestamped_outputs(folder=tmp_path, ending="sunset", extension="json")) == 1
 
 
 def test_date_warning_for_custom_videos_on_one_date(tmp_path: Path) -> None:

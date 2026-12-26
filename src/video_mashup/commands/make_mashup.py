@@ -61,7 +61,9 @@ class MakeMashup:
         finder_durations = FindSongDurations()
         durations = finder_durations.call(db_path=db_path, song_name=song.name)
         finder = FindNextMashupPath()
-        json_path = finder.call(folder=output_folder, song_name=song.name)
+        json_path = finder.call(
+            folder=output_folder, topic=topic, artist=song.artist, song_name=song.name,
+        )
         planner = PlanMashup()
         planner.call(
             db_path=db_path, output_path=json_path, video_names=chosen_names,

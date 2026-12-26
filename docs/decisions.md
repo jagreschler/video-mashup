@@ -664,6 +664,12 @@ This snapshot is version `0.102.0`.
 
 This snapshot is version `0.103.0`.
 
+## 2026-12-26 — Make writes timestamped mash-up filenames
+
+`FindNextMashupPath` names each Music Video and Seamless Video project with a local timestamp plus the topic, artist, and song name. Missing parts are left out, a repeated artist prefix is stripped from the song name, and unsafe characters become hyphens. The old `-01` suffix is gone. A seamless make with no topic uses `seamless` as the topic part.
+
+This snapshot is version `0.104.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.
