@@ -694,6 +694,12 @@ This snapshot is version `0.108.0`.
 
 This snapshot is version `0.109.0`.
 
+## 2026-12-26 — List saved song templates from the command line
+
+`templates` prints saved song template names, one per line and sorted by name. `templates SONG` prints only that song's templates. The names can be copied into `delete-template` or `export-review --template`. An empty library prints `No song templates found.` A missing song prints `Song not found` and exits 1.
+
+This snapshot is version `0.110.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

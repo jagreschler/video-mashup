@@ -98,6 +98,11 @@ def build_parser(*, package_version: str) -> argparse.ArgumentParser:
     )
     delete_template.add_argument("name")
     delete_template.add_argument("--db", default=None)
+    templates = subcommands.add_parser(
+        "templates", help="List saved song template names, or the templates for one song.",
+    )
+    templates.add_argument("song", nargs="?", default=None)
+    templates.add_argument("--db", default=None)
     prune = subcommands.add_parser("prune", help="Remove cached videos and mash-up history whose files are no longer on disk.")
     prune.add_argument("folder", nargs="?", default=None)
     prune.add_argument("--db", default=None)
