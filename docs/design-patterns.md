@@ -38,7 +38,7 @@ A command does one job. The class name is a verb, and the method is `call`. Call
 - `EnsureMatchCuts` fills and saves a missing, stale, or mixed match-cut table before `plan` reuses it. File: `src/video_mashup/commands/ensure_match_cuts.py`.
 - `OpenDesktopUi` loads the desktop choices and opens the mash-up window. File: `src/video_mashup/commands/open_desktop_ui.py`.
 - `MakeMashup` checks the topic, folder, and song, plans one variety song mash-up, and returns the export result. File: `src/video_mashup/commands/make_mashup.py`.
-- `ImportSongXml` reads one song XML with a chosen speaking track and saves its cuts, speaking ranges, artist, and linked audio path. File: `src/video_mashup/commands/import_song_xml.py`.
+- `ImportSongXml` reads one song XML with a chosen speaking track and saves its cuts, speaking ranges, artist, linked audio path, and song template. File: `src/video_mashup/commands/import_song_xml.py`.
 - `PruneMissingMashups` deletes mash-up history rows whose project and XML files are both gone, and clears a missing XML path. File: `src/video_mashup/commands/prune_missing_mashups.py`.
 - `RefineMatchCut` searches a native-frame window and returns the tightest visual cut. The landing time stays at or after the destination video's forward cursor. File: `src/video_mashup/commands/refine_match_cut.py`.
 - `EmbedFrames` turns OpenCV frames into DINOv2 embedding bytes. File: `src/video_mashup/commands/embed_frames.py`.
@@ -162,6 +162,7 @@ A value object is a small frozen record passed from one command to another. It h
 - `SongCuts` holds one scanned song's name, artist, paths, duration, kept cut timestamps, and speaking ranges. File: `src/video_mashup/value_objects/song_cuts.py`.
 - `SongGroup` holds one clean song title, the default version, and every scanned version in that group. File: `src/video_mashup/value_objects/song_group.py`.
 - `SongSegment` holds one song slice start, end, and whether that slice is a speaking part. File: `src/video_mashup/value_objects/song_segment.py`.
+- `SavedSongTemplate` holds one saved song template id, song id, name, source path, duration, created time, and ordered cuts. File: `src/video_mashup/value_objects/saved_song_template.py`.
 - `SongTemplate` holds one song XML name, optional audio path, duration, and segments. File: `src/video_mashup/value_objects/song_template.py`.
 - `SongXmlTrack` holds one song XML audio track number, clip count, and optional audio path. File: `src/video_mashup/value_objects/song_xml_track.py`.
 - `PlanDefaults` holds the default plan lengths, match limits, and export frame rate. File: `src/video_mashup/value_objects/plan_defaults.py`.
@@ -189,6 +190,7 @@ A repository reads and writes the SQLite fingerprint database. Other code asks t
 - `MatchCutStore` creates the saved match-cut tables, replaces saved cuts and video stamps for the requested videos, and reads those rows back. File: `src/video_mashup/repositories/match_cut_store.py`.
 - `RenameGroupRows` updates every SQLite column that stores a group name. File: `src/video_mashup/repositories/rename_group_rows.py`.
 - `SongLibrary` creates the `songs` table, upserts one song by name, finds a song or its id, lists every saved song, and stores speaking ranges and artist. File: `src/video_mashup/repositories/song_library.py`.
+- `SongTemplateStore` creates the `song_templates` and `song_cuts` tables, upserts one template by name, replaces that template's cuts, finds a template, and lists templates for one song. Each cut stores start, end, and a quiet flag. File: `src/video_mashup/repositories/song_template_store.py`.
 - `AudioLibrary` creates the `audio_files` table, upserts one audio file by path, links a filepath to a song, lists files for one song, lists every indexed file, and deletes hidden rows. File: `src/video_mashup/repositories/audio_library.py`.
 
 ## Entry point
