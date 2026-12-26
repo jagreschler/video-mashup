@@ -604,6 +604,12 @@ This snapshot is version `0.92.0`.
 
 This snapshot is version `0.93.0`.
 
+## 2026-12-26 — Import Song Template searches existing songs
+
+Import Song Template searches saved songs in a short results list instead of loading every song into a dropdown. Title and artist fields show only when New song is checked. A large match list shows the first 50 songs and asks the user to type to narrow.
+
+This snapshot is version `0.94.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

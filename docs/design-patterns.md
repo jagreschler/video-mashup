@@ -276,7 +276,7 @@ A view is a desktop window or dialog. It shows choices and asks before a mash-up
 - `SeamlessVideoTab` shows the source, length, shape and Different dates choices, and makes one mash-up without a song. File: `src/video_mashup/views/seamless_video_tab.py`.
 - `ToolsTab` scans a folder of audio files and imports a Filmora song template. File: `src/video_mashup/views/tools_tab.py`.
 - `ImportSongTemplateSection` chooses a Filmora XML file, lists its audio tracks, picks a new or existing song, and imports the song template. File: `src/video_mashup/views/import_song_template_section.py`.
-- `ExistingSongPicker` lists New song and the saved songs for Import Song Template. File: `src/video_mashup/views/existing_song_picker.py`.
+- `ExistingSongPicker` searches saved songs for Import Song Template and can switch to New song. File: `src/video_mashup/views/existing_song_picker.py`.
 - `SongXmlChooser` chooses a Filmora XML file and lists its audio tracks. File: `src/video_mashup/views/song_xml_chooser.py`.
 - `SongPicker` searches song groups, shows one row per group, highlights a templated song, can pick a version, and can reload the song groups. File: `src/video_mashup/views/song_picker.py`.
 - `StyleTemplatedSongRow` paints a templated song row with a light green background and dark green text. File: `src/video_mashup/views/style_templated_song_row.py`.
