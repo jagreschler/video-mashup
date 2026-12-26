@@ -17,7 +17,7 @@ class MashupWindow(QWidget):
         super().__init__()
         self._db_path = db_path
         self.setWindowTitle("Video Mash-up")
-        self.setFixedWidth(520)
+        self.setMinimumWidth(520)
         layout = QVBoxLayout()
         layout.setContentsMargins(0, 0, 0, 0)
         self.setLayout(layout)
@@ -38,6 +38,8 @@ class MashupWindow(QWidget):
         tabs.addTab(seamless, "Seamless Video")
         tabs.addTab(self._tools_tab, "Tools")
         layout.addWidget(tabs)
+        hint = self.sizeHint()
+        self.resize(520, hint.height())
 
     def _songs_changed(self) -> None:
         loader = LoadUiChoices()
