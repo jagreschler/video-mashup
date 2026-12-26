@@ -4,6 +4,7 @@ from pathlib import Path
 from video_mashup.events.domain_event_bus import DomainEventBus
 from video_mashup.events.song_template_created import SongTemplateCreated
 from video_mashup.factories.build_event_bus import BuildEventBus
+from video_mashup.queries.extract_song_cuts import ExtractSongCuts
 from video_mashup.queries.read_song_xml import ReadSongXml
 from video_mashup.repositories.audio_library import AudioLibrary
 from video_mashup.repositories.song_library import SongLibrary
@@ -21,8 +22,8 @@ class ImportSongXml:
     ) -> SongCuts:
         reader = ReadSongXml()
         template = reader.call(xml_path=xml_path, speaking_track=speaking_track, song_tracks=song_tracks)
-        cuts = self._cuts(template=template)
-        speaking = self._speaking(template=template)
+        extractor = ExtractSongCuts()
+        cuts, speaking = extractor.call(template=template)
         song_name = template.name
         if name is not None:
             song_name = name
@@ -95,31 +96,3 @@ class ImportSongXml:
         audio = AudioFile(path=resolved_audio, name=audio_name, created_at=created_at, song_id=song_id)
         audio_library = AudioLibrary(path=db_path)
         audio_library.save(audio=audio)
-
-    def _cuts(self, *, template: SongTemplate) -> tuple[float, ...]:
-        limit = round(template.duration_seconds, 3)
-        found: set[float] = set()
-        for segment in template.segments:
-            self._add_cut(found=found, value=segment.start_seconds, limit=limit)
-            self._add_cut(found=found, value=segment.end_seconds, limit=limit)
-        ordered = list(found)
-        ordered.sort()
-        return tuple(ordered)
-
-    def _add_cut(self, *, found: set[float], value: float, limit: float) -> None:
-        stamp = round(value, 3)
-        if stamp <= 0.0:
-            return
-        if stamp >= limit:
-            return
-        found.add(stamp)
-
-    def _speaking(self, *, template: SongTemplate) -> tuple[tuple[float, float], ...]:
-        ranges = []
-        for segment in template.segments:
-            if segment.speaking is False:
-                continue
-            start = round(segment.start_seconds, 3)
-            end = round(segment.end_seconds, 3)
-            ranges.append((start, end))
-        return tuple(ranges)

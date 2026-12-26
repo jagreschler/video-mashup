@@ -70,6 +70,12 @@ When the song has no saved audio path, export uses a matching file from `scan-au
 `--fps 30` sets the sequence frame rate. The default is 30.
 `--template NAME` chooses one saved song template. The default is the first template for that song.
 
+`video-mashup replace-template SONG XML_PATH` replaces every saved template for `SONG` with one master template read from the corrected Filmora XML.
+`--db PATH` chooses the SQLite file. The default is `~/.video-mashup/fingerprints.sqlite3`.
+`--quiet-track N` chooses the XML audio track whose clips are quiet sections.
+`--song-tracks 1,2` chooses the XML audio tracks that hold the song cuts. The default is `1,2`.
+`--audio PATH` stores that audio file on the song. When it is omitted, the song keeps its current audio path.
+
 `video-mashup prune [FOLDER]` removes cached videos, and their stored frames, whose files are no longer on disk. If `FOLDER` is given, only missing videos under that folder are removed.
 Prune also deletes a saved mash-up when both its JSON project and XML timeline are gone.
 If the JSON project is still on disk and the XML file is gone, prune clears the stored XML path and keeps the mash-up.

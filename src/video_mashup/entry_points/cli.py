@@ -11,6 +11,7 @@ from video_mashup.entry_points.matches_subcommand import matches_subcommand
 from video_mashup.entry_points.plan_subcommand import plan_subcommand
 from video_mashup.entry_points.preview_subcommand import preview_subcommand
 from video_mashup.entry_points.prune_subcommand import prune_subcommand
+from video_mashup.entry_points.replace_template_subcommand import ReplaceTemplateSubcommand
 from video_mashup.entry_points.rename_group_subcommand import rename_group_subcommand
 from video_mashup.entry_points.scan_audio_subcommand import scan_audio_subcommand
 from video_mashup.entry_points.scan_song_subcommand import scan_song_subcommand
@@ -71,6 +72,13 @@ def main(argv: list[str] | None = None) -> None:
         runner.call(
             song_name=arguments.song, output_path=arguments.output, db_path=arguments.db, fps=arguments.fps,
             template_name=arguments.template,
+        )
+        return
+    if arguments.command == "replace-template":
+        runner = ReplaceTemplateSubcommand()
+        runner.call(
+            song_name=arguments.song, xml_path=arguments.xml_path, db_path=arguments.db,
+            quiet_track=arguments.quiet_track, song_tracks=arguments.song_tracks, audio_path=arguments.audio,
         )
         return
     if arguments.command == "prune":
