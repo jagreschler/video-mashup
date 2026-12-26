@@ -628,6 +628,12 @@ This snapshot is version `0.96.0`.
 
 This snapshot is version `0.97.0`.
 
+## 2026-12-26 — Music Video and Seamless Video can choose an output folder
+
+Both make tabs show the resolved output folder and a Choose Folder button. Make writes the next project and Filmora timeline into the folder currently shown.
+
+This snapshot is version `0.98.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

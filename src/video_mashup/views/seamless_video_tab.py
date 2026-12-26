@@ -1,7 +1,7 @@
 import sqlite3
 
 from PySide6.QtWidgets import (
-    QCheckBox, QHBoxLayout, QLabel, QPushButton, QRadioButton, QSpinBox, QVBoxLayout, QWidget,
+    QCheckBox, QHBoxLayout, QLabel, QPushButton, QSpinBox, QVBoxLayout, QWidget,
 )
 
 from video_mashup.commands.make_seamless_mashup import MakeSeamlessMashup
@@ -11,17 +11,20 @@ from video_mashup.presenters.format_length import FormatLength
 from video_mashup.queries.needs_date_warning import NeedsDateWarning
 from video_mashup.value_objects.ui_choices import UiChoices
 from video_mashup.views.confirm_dialog import ConfirmDialog
+from video_mashup.views.output_folder_picker import OutputFolderPicker
+from video_mashup.views.shape_choice import ShapeChoice
 from video_mashup.views.source_picker import SourcePicker
 
 
 class SeamlessVideoTab(QWidget):
     def __init__(
         self, *, db_path: str, choices: UiChoices, output_folder: str = ".",
-        confirm_dialog: ConfirmDialog | None = None,
+        confirm_dialog: ConfirmDialog | None = None, choose_output_folder=None,
     ) -> None:
         super().__init__()
         self._db_path = db_path
         self._output_folder = output_folder
+        self._choose_output_folder = choose_output_folder
         self._confirm = confirm_dialog
         if self._confirm is None:
             self._confirm = ConfirmDialog()
@@ -37,11 +40,17 @@ class SeamlessVideoTab(QWidget):
         layout.addWidget(self._source)
         length_row = self._length_row()
         layout.addLayout(length_row)
-        shape_row = self._shape_row()
-        layout.addLayout(shape_row)
+        self._shape = ShapeChoice(landscape_name="seamless_landscape", portrait_name="seamless_portrait")
+        layout.addWidget(self._shape)
         self._dates = QCheckBox("Different dates")
         self._dates.setObjectName("seamless_different_dates")
         layout.addWidget(self._dates)
+        layout.addWidget(QLabel("Output folder"))
+        self._output = OutputFolderPicker(
+            initial_folder=self._output_folder, input_name="seamless_output_folder",
+            button_name="seamless_choose_output_folder", choose_folder=self._choose_output_folder,
+        )
+        layout.addWidget(self._output)
         make = QPushButton("Make")
         make.setObjectName("seamless_make")
         make.clicked.connect(self._make)
@@ -63,28 +72,13 @@ class SeamlessVideoTab(QWidget):
         row.addStretch()
         return row
 
-    def _shape_row(self) -> QHBoxLayout:
-        row = QHBoxLayout()
-        self._landscape = QRadioButton("Landscape")
-        self._landscape.setObjectName("seamless_landscape")
-        self._landscape.setChecked(True)
-        self._portrait = QRadioButton("Portrait")
-        self._portrait.setObjectName("seamless_portrait")
-        row.addWidget(QLabel("Shape"))
-        row.addWidget(self._landscape)
-        row.addWidget(self._portrait)
-        row.addStretch()
-        return row
-
     def _make(self) -> None:
         topic = self._source.selected_topic()
         video_names = self._source.selected_video_names()
         if topic is None and len(video_names) == 0:
             self._status.setText("Choose a source before making a mash-up.")
             return
-        orientation = "landscape"
-        if self._portrait.isChecked() is True:
-            orientation = "portrait"
+        orientation = self._shape.orientation()
         different_dates = self._dates.isChecked()
         if different_dates is True:
             allowed = self._confirm_dates(topic=topic, video_names=video_names, orientation=orientation)
@@ -142,8 +136,9 @@ class SeamlessVideoTab(QWidget):
         different_dates: bool, target_length: float, allow_shorter: bool,
     ):
         maker = MakeSeamlessMashup()
+        output_folder = self._output.folder()
         return maker.call(
-            db_path=self._db_path, output_folder=self._output_folder, topic=topic,
+            db_path=self._db_path, output_folder=output_folder, topic=topic,
             orientation=orientation, different_dates=different_dates, target_length=target_length,
             allow_shorter=allow_shorter, video_names=video_names,
         )
