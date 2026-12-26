@@ -55,6 +55,32 @@ class SongLibrary:
             return None
         return self._song(row=row)
 
+    def ensure_song(self, *, name: str, artist: str, duration_seconds: float, audio_path: str, created_at: str) -> tuple[int, bool]:
+        parent = self._path.parent
+        parent.mkdir(parents=True, exist_ok=True)
+        connection = self._connect()
+        try:
+            row = connection.execute("SELECT id, artist, duration_seconds, audio_path FROM songs WHERE name = ?", (name,)).fetchone()
+            if row is None:
+                cursor = connection.execute("INSERT INTO songs (name, source_path, audio_path, duration_seconds, cuts_json, created_at, speaking_json, artist) VALUES (?, '', ?, ?, '[]', ?, '[]', ?)", (name, audio_path, duration_seconds, created_at, artist))
+                connection.commit()
+                return (cursor.lastrowid, True)
+            song_id = row[0]
+            next_artist = row[1]
+            if next_artist == "" and artist != "":
+                next_artist = artist
+            next_duration = row[2]
+            if next_duration <= 0 and duration_seconds > 0:
+                next_duration = duration_seconds
+            next_audio = row[3]
+            if next_audio is None or next_audio == "":
+                next_audio = audio_path
+            connection.execute("UPDATE songs SET artist = ?, duration_seconds = ?, audio_path = ? WHERE id = ?", (next_artist, next_duration, next_audio, song_id))
+            connection.commit()
+            return (song_id, False)
+        finally:
+            connection.close()
+
     def find_id(self, *, name: str) -> int | None:
         if self._path.is_file() is False:
             return None
@@ -104,16 +130,15 @@ class SongLibrary:
     def _connect(self) -> sqlite3.Connection:
         connection = sqlite3.connect(self._path)
         connection.execute(_SONGS)
-        self._ensure_column(connection=connection, name="speaking_json", definition="TEXT NOT NULL DEFAULT '[]'")
-        self._ensure_column(connection=connection, name="artist", definition="TEXT NOT NULL DEFAULT ''")
+        self._ensure_columns(connection=connection)
         return connection
 
-    def _ensure_column(self, *, connection: sqlite3.Connection, name: str, definition: str) -> None:
+    def _ensure_columns(self, *, connection: sqlite3.Connection) -> None:
         rows = connection.execute("PRAGMA table_info(songs)").fetchall()
-        found = False
+        names = []
         for row in rows:
-            if row[1] == name:
-                found = True
-        if found is True:
-            return
-        connection.execute(f"ALTER TABLE songs ADD COLUMN {name} {definition}")
+            names.append(row[1])
+        if "speaking_json" not in names:
+            connection.execute("ALTER TABLE songs ADD COLUMN speaking_json TEXT NOT NULL DEFAULT '[]'")
+        if "artist" not in names:
+            connection.execute("ALTER TABLE songs ADD COLUMN artist TEXT NOT NULL DEFAULT ''")

@@ -26,7 +26,10 @@ pytest
 `video-mashup scan FOLDER` samples frames from every video under `FOLDER` and stores the fingerprints in SQLite. When a new path is an exact copy of a video already stored, `scan` keeps a separate entry for that path and copies the stored frames and video facts instead of decoding the file again. The scan line reports how many duplicates were copied.
 
 `video-mashup scan-audio FOLDER` finds audio files under `FOLDER` and stores them in SQLite.
+For each file it reads the title, artist, and duration, creates a song when that title is new, and links the audio file to that song.
+An existing song keeps its cuts, source path, and speaking ranges. Empty artist, duration, or audio path can be filled in.
 Hidden files and folders whose names start with `.` are skipped, and a rerun removes old hidden rows.
+The scan prints each file as it goes, then reports how many audio files were saved and how many songs were created.
 Export matches a song to a scanned file by shared title words, ignoring dates, track numbers, and bitrate tags.
 `--db PATH` chooses the SQLite file. The default is `~/.video-mashup/fingerprints.sqlite3`.
 

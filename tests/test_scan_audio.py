@@ -32,7 +32,8 @@ def test_scan_audio_finds_nested_files_and_prints_match_summary(tmp_path: Path) 
     _song(db_path=db_path, name="2020-05-01-artist-sunset-drive-v1", source_path=str(tmp_path / "hike.mp4"))
     result = run_cli(["scan-audio", str(folder), "--db", str(db_path)])
     assert result.returncode == 0, result.stderr
-    assert f"2 audio file(s) -> {db_path} (1 matched to saved songs)" in result.stdout
+    assert f"2 audio file(s), 2 song(s) created -> {db_path}" in result.stdout
+    assert "Scanning audio 1/2:" in result.stdout
     connection = sqlite3.connect(db_path)
     rows = connection.execute("SELECT path, name FROM audio_files ORDER BY name").fetchall()
     connection.close()
@@ -53,7 +54,7 @@ def test_scan_audio_rerun_updates_rows_without_duplicates(tmp_path: Path) -> Non
     assert first.returncode == 0, first.stderr
     second = run_cli(["scan-audio", str(folder), "--db", str(db_path)])
     assert second.returncode == 0, second.stderr
-    assert f"1 audio file(s) -> {db_path} (0 matched to saved songs)" in second.stdout
+    assert f"1 audio file(s), 0 song(s) created -> {db_path} (1 matched to saved songs)" in second.stdout
     connection = sqlite3.connect(db_path)
     count = connection.execute("SELECT COUNT(*) FROM audio_files").fetchone()[0]
     connection.close()
@@ -77,7 +78,7 @@ def test_scan_audio_skips_hidden_files_and_prunes_old_hidden_rows(tmp_path: Path
     )
     result = run_cli(["scan-audio", str(folder), "--db", str(db_path)])
     assert result.returncode == 0, result.stderr
-    assert f"1 audio file(s) -> {db_path}" in result.stdout
+    assert f"1 audio file(s), 1 song(s) created -> {db_path}" in result.stdout
     connection = sqlite3.connect(db_path)
     rows = connection.execute("SELECT name FROM audio_files ORDER BY name").fetchall()
     connection.close()

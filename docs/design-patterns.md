@@ -16,7 +16,7 @@ A command does one job. The class name is a verb, and the method is `call`. Call
 - `PlanOrientationShots` builds mash-up shots from videos that share one orientation. A full plan wins over a shorter one. When `allow_shorter` is on and no full plan exists, it returns the longest shorter plan. File: `src/video_mashup/commands/plan_orientation_shots.py`.
 - `DetectSceneCuts` runs the FFmpeg scene filter and returns cut timestamps. File: `src/video_mashup/commands/detect_scene_cuts.py`.
 - `ScanSong` detects scene cuts for one video or a folder, skips songs already saved unless forced, and saves each song. File: `src/video_mashup/commands/scan_song.py`.
-- `ScanAudio` finds audio files under a folder, saves them, and counts songs that match an indexed file. File: `src/video_mashup/commands/scan_audio.py`.
+- `ScanAudio` finds audio files under a folder, reads each file's metadata, creates missing songs, links each audio file to its song, and counts songs that match an indexed file. File: `src/video_mashup/commands/scan_audio.py`.
 - `RankCandidates` reads stored fingerprints, ranks match-cut pairs, and writes the HTML report. File: `src/video_mashup/commands/rank_candidates.py`.
 - `ScoreCandidateCuts` seeks candidate frames and scores each cut with visual similarity. File: `src/video_mashup/commands/score_candidate_cuts.py`.
 - `ReadFrameThumbnail` extracts one frame, resizes it, and returns a JPEG data URI. File: `src/video_mashup/commands/read_frame_thumbnail.py`.
@@ -81,6 +81,7 @@ A query answers a question and leaves the files alone.
 - `LoadUiChoices` reads the topics, folders and songs for the desktop window. File: `src/video_mashup/queries/load_ui_choices.py`.
 - `GroupSongs` groups scanned songs by clean title and picks a default version. File: `src/video_mashup/queries/group_songs.py`.
 - `ReadSongXml` reads a Final Cut Pro 7 song XML and returns the song segments and audio path. File: `src/video_mashup/queries/read_song_xml.py`.
+- `ReadAudioMetadata` reads an audio file's title, artist, and duration with `ffprobe`, and falls back to the file stem when tags or `ffprobe` are missing. File: `src/video_mashup/queries/read_audio_metadata.py`.
 - `ListSongXmlTracks` lists each audio track in a song XML with its clip count and audio path. File: `src/video_mashup/queries/list_song_xml_tracks.py`.
 - `FindNextMashupPath` returns the next free numbered project path for a song in a folder. File: `src/video_mashup/queries/find_next_mashup_path.py`.
 - `FindGroupVideos` returns the stored paths of videos in one group, sorted. File: `src/video_mashup/queries/find_group_videos.py`.
@@ -173,7 +174,8 @@ A value object is a small frozen record passed from one command to another. It h
 - `PreviewClip` holds one preview thumbnail, clip index, source filename, and duration. File: `src/video_mashup/value_objects/preview_clip.py`.
 - `PreviewMashup` holds one mash-up card: names, optional song, clip count, duration, source videos, and shown clips. File: `src/video_mashup/value_objects/preview_mashup.py`.
 - `AudioFile` holds one indexed audio path, stem name, created time, and optional linked song id. File: `src/video_mashup/value_objects/audio_file.py`.
-- `ScanAudioResult` holds how many audio files were saved, how many songs matched, and the database path. File: `src/video_mashup/value_objects/scan_audio_result.py`.
+- `AudioMetadata` holds one audio file's title, artist, and duration. File: `src/video_mashup/value_objects/audio_metadata.py`.
+- `ScanAudioResult` holds how many audio files were saved, how many songs were created, how many songs matched, and the database path. File: `src/video_mashup/value_objects/scan_audio_result.py`.
 
 ## Repository
 
@@ -189,7 +191,7 @@ A repository reads and writes the SQLite fingerprint database. Other code asks t
 - `RefinedCutCache` creates the `refined_cuts` table, saves one refined cut, finds it by rounded coarse times, loads every cached cut, and deletes cuts that mention given video paths. File: `src/video_mashup/repositories/refined_cut_cache.py`.
 - `MatchCutStore` creates the saved match-cut tables, replaces saved cuts and video stamps for the requested videos, and reads those rows back. File: `src/video_mashup/repositories/match_cut_store.py`.
 - `RenameGroupRows` updates every SQLite column that stores a group name. File: `src/video_mashup/repositories/rename_group_rows.py`.
-- `SongLibrary` creates the `songs` table, upserts one song by name, finds a song or its id, lists every saved song, and stores speaking ranges and artist. File: `src/video_mashup/repositories/song_library.py`.
+- `SongLibrary` creates the `songs` table, upserts one song by name, ensures a song exists without replacing its cuts, finds a song or its id, lists every saved song, and stores speaking ranges and artist. File: `src/video_mashup/repositories/song_library.py`.
 - `SongTemplateStore` creates the `song_templates` and `song_cuts` tables, upserts one template by name, replaces that template's cuts, finds a template, and lists templates for one song. Each cut stores start, end, and a quiet flag. File: `src/video_mashup/repositories/song_template_store.py`.
 - `AudioLibrary` creates the `audio_files` table, upserts one audio file by path, links a filepath to a song, lists files for one song, lists every indexed file, and deletes hidden rows. File: `src/video_mashup/repositories/audio_library.py`.
 
@@ -200,7 +202,7 @@ An entry point is the command-line program. It reads the arguments and calls the
 - `cli.py` dispatches `scan`, `scan-audio`, `scan-song`, `candidates`, `plan`, `preview`, `export`, `prune`, `embed`, `groups`, `rename-group`, `matches`, `forget`, and `ui`. File: `src/video_mashup/entry_points/cli.py`.
 - `cli_parser.py` builds the argument parser for every command. File: `src/video_mashup/entry_points/cli_parser.py`.
 - `scan_subcommand.py` checks the folder and `--fps`, then calls `ScanVideos`. File: `src/video_mashup/entry_points/scan_subcommand.py`.
-- `scan_audio_subcommand.py` checks the folder, then calls `ScanAudio` and prints the saved and matched counts. File: `src/video_mashup/entry_points/scan_audio_subcommand.py`.
+- `scan_audio_subcommand.py` checks the folder, then calls `ScanAudio`, prints live progress, and prints the saved, created, and matched counts. File: `src/video_mashup/entry_points/scan_audio_subcommand.py`.
 - `scan_song_subcommand.py` checks `PATH`, `--threshold`, `--min-gap`, and `--force`, then calls `ScanSong` and prints progress. File: `src/video_mashup/entry_points/scan_song_subcommand.py`.
 - `candidates_subcommand.py` checks the database and flags, then calls `RankCandidates`. File: `src/video_mashup/entry_points/candidates_subcommand.py`.
 - `candidates_summary.py` prints the ranked plain-text summary. File: `src/video_mashup/entry_points/candidates_summary.py`.

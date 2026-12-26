@@ -550,6 +550,12 @@ A compact desktop window shows the topics, folders and songs, and Make writes th
 
 This snapshot is version `0.73.0`.
 
+## 2026-12-26 — Scan audio creates songs and links files
+
+`scan-audio` reads each audio file's title, artist, and duration with `ffprobe`. When no song has that title, it inserts a song with empty cuts and links the audio file to the new song. An existing song keeps its cuts, source path, and speaking ranges. Empty artist, duration, or audio path can be filled from the file. A missing tag, or a failed `ffprobe`, falls back to the file stem, a blank artist, and duration `0`.
+
+This snapshot is version `0.85.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.
