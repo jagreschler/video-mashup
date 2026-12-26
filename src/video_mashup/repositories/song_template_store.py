@@ -98,6 +98,20 @@ class SongTemplateStore:
         finally:
             connection.close()
 
+    def rename(self, *, old_name: str, new_name: str) -> bool:
+        if self._path.is_file() is False:
+            return False
+        connection = self._connect()
+        try:
+            cursor = connection.execute(
+                "UPDATE song_templates SET name = ? WHERE name = ?", (new_name, old_name),
+            )
+            connection.commit()
+            changed = cursor.rowcount > 0
+        finally:
+            connection.close()
+        return changed
+
     def list_for_song(self, *, song_id: int) -> tuple[SavedSongTemplate, ...]:
         query = _SELECT + "FROM song_templates WHERE song_id = ? ORDER BY name"
         listed = self._listed(query=query, parameters=(song_id,))

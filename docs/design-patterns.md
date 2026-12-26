@@ -46,6 +46,7 @@ A command does one job. The class name is a verb, and the method is `call`. Call
 - `ReplaceSongMasterTemplate` reads a corrected song XML, deletes that song's existing templates, and saves one master template named after the song. The song keeps its video source path and artist. File: `src/video_mashup/commands/replace_song_master_template.py`.
 - `LinkSongAudio` links one audio file to a saved song when an audio path is present. File: `src/video_mashup/commands/link_song_audio.py`.
 - `DeleteSongTemplate` deletes one song template by name and publishes `SongTemplateDeleted` when the template existed. File: `src/video_mashup/commands/delete_song_template.py`.
+- `RenameSongTemplate` renames one song template after checking that the new name is non-empty and unused. File: `src/video_mashup/commands/rename_song_template.py`.
 - `LinkSongTemplateToAudio` moves one song template onto a scanned MP3's song row and refreshes both template counts. File: `src/video_mashup/commands/link_song_template_to_audio.py`.
 - `RefreshSongTemplateCount` recounts one song's templates and writes `songs.song_template_count`. File: `src/video_mashup/commands/refresh_song_template_count.py`.
 - `PruneMissingMashups` deletes mash-up history rows whose project and XML files are both gone, and clears a missing XML path. File: `src/video_mashup/commands/prune_missing_mashups.py`.
@@ -309,6 +310,7 @@ A view is a desktop window or dialog. It shows choices and asks before a mash-up
 - `ToolsTab` shows Scan Audio, Import Template, and Link Templates sub-tabs. File: `src/video_mashup/views/tools_tab.py`.
 - `ScanAudioSection` chooses an audio folder and scans it in the background. File: `src/video_mashup/views/scan_audio_section.py`.
 - `LinkTemplatesSection` lists saved templates, suggests or searches scanned MP3s, and links the selected template to the chosen MP3. File: `src/video_mashup/views/link_templates_section.py`.
+- `TemplateActionButtons` shows Rename and Delete for the selected song template, asks for a new name or a delete confirmation, and runs those commands. File: `src/video_mashup/views/template_action_buttons.py`.
 - `ImportSongTemplateSection` chooses a Filmora XML file, lists its audio tracks, warns when video clips will be ignored, picks a new or existing song, and imports the song template. File: `src/video_mashup/views/import_song_template_section.py`.
 - `ExistingSongPicker` searches saved songs for Import Song Template and can switch to New song. File: `src/video_mashup/views/existing_song_picker.py`.
 - `SongXmlChooser` chooses a Filmora XML file, lists its audio tracks, and reports how many video clips the file contains. File: `src/video_mashup/views/song_xml_chooser.py`.
