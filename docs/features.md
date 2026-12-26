@@ -10,6 +10,8 @@ Detect scene cuts in a finished music video and save the song name, paths, durat
 
 Group scanned songs by a clean title and pick a default version. A leading date is dropped from the title, and version or edit suffixes are dropped from the end. Versions that share that title form one group. The default version is a name with a `v1` marker when one is present, otherwise the first name. Groups are sorted alphabetically by the clean title. Code: `src/video_mashup/presenters/clean_song_title.py`, `src/video_mashup/queries/group_songs.py`, `src/video_mashup/value_objects/song_group.py`, `src/video_mashup/queries/load_ui_choices.py`, `src/video_mashup/value_objects/ui_choices.py`. Test: `tests/test_group_songs.py`.
 
+Read a Final Cut Pro 7 song XML. Audio Track 1 clips are speaking parts, Audio Track 2 clips are the remaining song cuts, and later audio tracks are ignored. Frame numbers convert with the sequence timebase, including NTSC. The reader also returns the decoded audio path when a Track 1 or Track 2 clip has one. Code: `src/video_mashup/queries/read_song_xml.py`, `src/video_mashup/value_objects/song_template.py`, `src/video_mashup/value_objects/song_segment.py`. Test: `tests/test_read_song_xml.py`.
+
 Compute a 64-bit perceptual fingerprint for one frame. Code: `src/video_mashup/commands/compute_frame_hash.py`. Test: `tests/test_compute_frame_hash.py`.
 
 Skip re-sampling a video whose path, size, modified time, and sample rate already match the database. Code: `src/video_mashup/commands/scan_videos.py`, `src/video_mashup/repositories/fingerprint_store.py`. Test: `tests/test_scan_cache.py`.

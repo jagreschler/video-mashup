@@ -79,6 +79,7 @@ A query answers a question and leaves the files alone.
 - `NeedsDateWarning` returns whether Make should warn that Different dates cannot do anything for the chosen shape. File: `src/video_mashup/queries/needs_date_warning.py`.
 - `LoadUiChoices` reads the topics, folders and songs for the desktop window. File: `src/video_mashup/queries/load_ui_choices.py`.
 - `GroupSongs` groups scanned songs by clean title and picks a default version. File: `src/video_mashup/queries/group_songs.py`.
+- `ReadSongXml` reads a Final Cut Pro 7 song XML and returns the song segments and audio path. File: `src/video_mashup/queries/read_song_xml.py`.
 - `FindNextMashupPath` returns the next free numbered project path for a song in a folder. File: `src/video_mashup/queries/find_next_mashup_path.py`.
 - `FindGroupVideos` returns the stored paths of videos in one group, sorted. File: `src/video_mashup/queries/find_group_videos.py`.
 - `FindVideoOrientation` returns landscape, portrait, square, or unknown from width and height. File: `src/video_mashup/queries/find_video_orientation.py`.
@@ -158,6 +159,8 @@ A value object is a small frozen record passed from one command to another. It h
 - `RefinedCut` holds one coarse sample cut and the refined timestamps and frame score stored for it. File: `src/video_mashup/value_objects/refined_cut.py`.
 - `SongCuts` holds one scanned song's name, paths, duration, and kept cut timestamps. File: `src/video_mashup/value_objects/song_cuts.py`.
 - `SongGroup` holds one clean song title, the default version, and every scanned version in that group. File: `src/video_mashup/value_objects/song_group.py`.
+- `SongSegment` holds one song slice start, end, and whether that slice is a speaking part. File: `src/video_mashup/value_objects/song_segment.py`.
+- `SongTemplate` holds one song XML name, optional audio path, duration, and segments. File: `src/video_mashup/value_objects/song_template.py`.
 - `PlanDefaults` holds the default plan lengths, match limits, and export frame rate. File: `src/video_mashup/value_objects/plan_defaults.py`.
 - `VideoFolder` holds one topic folder's name and the video paths inside it. File: `src/video_mashup/value_objects/video_folder.py`.
 - `UiChoices` holds the topics, folders, songs and song groups shown in the desktop window. File: `src/video_mashup/value_objects/ui_choices.py`.
