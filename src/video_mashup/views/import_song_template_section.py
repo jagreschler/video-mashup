@@ -24,6 +24,7 @@ class ImportSongTemplateSection(QWidget):
         layout = QVBoxLayout()
         layout.setContentsMargins(0, 8, 0, 0)
         layout.setSpacing(8)
+        self._layout = layout
         self.setLayout(layout)
         layout.addWidget(QLabel("Import Song Template"))
         self._title = self._field(name="import_song_title", placeholder="Song title (e.g. Artist - Song Version 1)")
@@ -32,11 +33,10 @@ class ImportSongTemplateSection(QWidget):
         )
         layout.addWidget(self._xml)
         self._songs = ExistingSongPicker(db_path=self._db_path, on_selection_changed=self._song_chosen)
-        layout.addWidget(self._songs)
+        layout.addWidget(self._songs, 1)
         layout.addWidget(self._title)
         self._artist = self._field(name="import_song_artist", placeholder="Artist (optional)")
         layout.addWidget(self._artist)
-        self._song_chosen()
         placeholder = "Template name (optional, defaults to song title)"
         self._template_name = self._field(name="import_template_name", placeholder=placeholder)
         layout.addWidget(self._template_name)
@@ -48,6 +48,9 @@ class ImportSongTemplateSection(QWidget):
         self._status.setObjectName("import_song_status")
         self._status.setWordWrap(True)
         layout.addWidget(self._status)
+        layout.addStretch(0)
+        self._bottom_stretch = layout.count() - 1
+        self._song_chosen()
 
     def _field(self, *, name: str, placeholder: str) -> QLineEdit:
         field = QLineEdit()
@@ -62,6 +65,12 @@ class ImportSongTemplateSection(QWidget):
         new_song = self._songs.is_new_song()
         self._title.setVisible(new_song)
         self._artist.setVisible(new_song)
+        if new_song is True:
+            self._layout.setStretchFactor(self._songs, 0)
+            self._layout.setStretch(self._bottom_stretch, 1)
+            return
+        self._layout.setStretchFactor(self._songs, 1)
+        self._layout.setStretch(self._bottom_stretch, 0)
 
     def _import(self) -> None:
         xml_path = self._xml.xml_path()
