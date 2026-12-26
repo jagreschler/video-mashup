@@ -1,7 +1,10 @@
 import xml.etree.ElementTree as ET
 from pathlib import Path
-from urllib.parse import unquote, urlparse
 
+from video_mashup.queries.decode_song_xml_path import DecodeSongXmlPath
+from video_mashup.queries.find_video_linked_audio import FindVideoLinkedAudio
+from video_mashup.queries.read_song_xml_sequence import ReadSongXmlSequence
+from video_mashup.value_objects.ignored_xml_video import IgnoredXmlVideo
 from video_mashup.value_objects.song_segment import SongSegment
 from video_mashup.value_objects.song_template import SongTemplate
 
@@ -11,63 +14,33 @@ class ReadSongXml:
         self, *, xml_path: str, speaking_track: int | None = 1, song_tracks: tuple[int, ...] = (1, 2),
     ) -> SongTemplate:
         xml_file = Path(xml_path)
-        tree = ET.parse(xml_file)
-        root = tree.getroot()
-        sequence = self._sequence(root=root)
-        fps = self._fps(sequence=sequence)
-        tracks = self._audio_tracks(sequence=sequence)
+        reader = ReadSongXmlSequence()
+        sequence = reader.call(xml_path=xml_path)
+        fps = reader.fps(sequence=sequence)
+        tracks = reader.audio_tracks(sequence=sequence)
+        finder = FindVideoLinkedAudio()
+        ignored = finder.call(sequence=sequence)
         segments = self._segments(
             tracks=tracks, fps=fps, speaking_track=speaking_track, song_tracks=song_tracks,
+            ignored=ignored, finder=finder,
         )
         if len(segments) == 0:
             raise ValueError("Song XML has no valid clips on the chosen tracks.")
         ordered = list(segments)
         ordered.sort(key=self._segment_key)
-        audio_path = self._audio_path(tracks=tracks, speaking_track=speaking_track, song_tracks=song_tracks)
+        audio_path = self._audio_path(
+            tracks=tracks, speaking_track=speaking_track, song_tracks=song_tracks,
+            ignored=ignored, finder=finder,
+        )
         duration = self._duration(segments=ordered)
         return SongTemplate(
-            name=xml_file.stem, audio_path=audio_path, duration_seconds=duration, segments=tuple(ordered),
+            name=xml_file.stem, audio_path=audio_path, duration_seconds=duration,
+            segments=tuple(ordered), ignored_video_clips=ignored.video_clip_count,
         )
 
-    def _sequence(self, *, root: ET.Element) -> ET.Element:
-        if root.tag == "sequence":
-            return root
-        sequence = root.find("sequence")
-        if sequence is None:
-            raise ValueError("Song XML has no sequence.")
-        return sequence
-
-    def _fps(self, *, sequence: ET.Element) -> float:
-        rate = sequence.find("rate")
-        if rate is None:
-            raise ValueError("Song XML has no sequence rate.")
-        timebase_node = rate.find("timebase")
-        if timebase_node is None or timebase_node.text is None:
-            raise ValueError("Song XML has no sequence rate.")
-        timebase = float(timebase_node.text)
-        ntsc_node = rate.find("ntsc")
-        if ntsc_node is None or ntsc_node.text is None:
-            return timebase
-        flag = ntsc_node.text.strip()
-        upper = flag.upper()
-        if upper == "TRUE":
-            return timebase * 1000 / 1001
-        return timebase
-
-    def _audio_tracks(self, *, sequence: ET.Element) -> list[ET.Element]:
-        media = sequence.find("media")
-        if media is None:
-            raise ValueError("Song XML has no audio tracks.")
-        audio = media.find("audio")
-        if audio is None:
-            raise ValueError("Song XML has no audio tracks.")
-        tracks = audio.findall("track")
-        if len(tracks) == 0:
-            raise ValueError("Song XML has no audio tracks.")
-        return tracks
-
     def _segments(
-        self, *, tracks: list[ET.Element], fps: float, speaking_track: int | None, song_tracks: tuple[int, ...],
+        self, *, tracks: list[ET.Element], fps: float, speaking_track: int | None,
+        song_tracks: tuple[int, ...], ignored: IgnoredXmlVideo, finder: FindVideoLinkedAudio,
     ) -> list[SongSegment]:
         segments: list[SongSegment] = []
         number = 1
@@ -75,7 +48,9 @@ class ReadSongXml:
             included = self._included(number=number, speaking_track=speaking_track, song_tracks=song_tracks)
             if included is True:
                 speaking = speaking_track is not None and number == speaking_track
-                found = self._track_segments(track=track, fps=fps, speaking=speaking)
+                found = self._track_segments(
+                    track=track, fps=fps, speaking=speaking, ignored=ignored, finder=finder,
+                )
                 segments.extend(found)
             number = number + 1
         return segments
@@ -85,9 +60,15 @@ class ReadSongXml:
             return True
         return number in song_tracks
 
-    def _track_segments(self, *, track: ET.Element, fps: float, speaking: bool) -> list[SongSegment]:
+    def _track_segments(
+        self, *, track: ET.Element, fps: float, speaking: bool, ignored: IgnoredXmlVideo,
+        finder: FindVideoLinkedAudio,
+    ) -> list[SongSegment]:
         segments: list[SongSegment] = []
         for clip in track.findall("clipitem"):
+            linked = finder.is_video_linked(clip=clip, linked_audio_ids=ignored.linked_audio_ids)
+            if linked is True:
+                continue
             segment = self._clip_segment(clip=clip, fps=fps, speaking=speaking)
             if segment is None:
                 continue
@@ -109,34 +90,34 @@ class ReadSongXml:
 
     def _audio_path(
         self, *, tracks: list[ET.Element], speaking_track: int | None, song_tracks: tuple[int, ...],
+        ignored: IgnoredXmlVideo, finder: FindVideoLinkedAudio,
     ) -> str | None:
         number = 1
         for track in tracks:
             included = self._included(number=number, speaking_track=speaking_track, song_tracks=song_tracks)
             if included is True:
-                path = self._track_audio_path(track=track)
+                path = self._track_audio_path(track=track, ignored=ignored, finder=finder)
                 if path is not None:
                     return path
             number = number + 1
         return None
 
-    def _track_audio_path(self, *, track: ET.Element) -> str | None:
+    def _track_audio_path(
+        self, *, track: ET.Element, ignored: IgnoredXmlVideo, finder: FindVideoLinkedAudio,
+    ) -> str | None:
         for clip in track.findall("clipitem"):
+            linked = finder.is_video_linked(clip=clip, linked_audio_ids=ignored.linked_audio_ids)
+            if linked is True:
+                continue
             pathurl = clip.find("file/pathurl")
             if pathurl is None or pathurl.text is None:
                 continue
-            decoded = self._decode_path(url=pathurl.text)
+            decoder = DecodeSongXmlPath()
+            decoded = decoder.call(url=pathurl.text)
             if decoded is None:
                 continue
             return decoded
         return None
-
-    def _decode_path(self, *, url: str) -> str | None:
-        parsed = urlparse(url)
-        path = unquote(parsed.path)
-        if path == "":
-            return None
-        return path
 
     def _duration(self, *, segments: list[SongSegment]) -> float:
         duration = 0.0

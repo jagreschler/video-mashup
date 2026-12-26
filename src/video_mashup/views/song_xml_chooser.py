@@ -5,15 +5,20 @@ from PySide6.QtWidgets import (
     QComboBox, QFileDialog, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget,
 )
 
+from video_mashup.queries.find_video_linked_audio import FindVideoLinkedAudio
 from video_mashup.queries.list_song_xml_tracks import ListSongXmlTracks
+from video_mashup.queries.read_song_xml_sequence import ReadSongXmlSequence
 from video_mashup.value_objects.song_xml_track import SongXmlTrack
 
 
 class SongXmlChooser(QWidget):
-    def __init__(self, *, choose_xml_file=None, on_error=None, title_field: QLineEdit | None = None) -> None:
+    def __init__(
+        self, *, choose_xml_file=None, on_error=None, on_loaded=None, title_field: QLineEdit | None = None,
+    ) -> None:
         super().__init__()
         self._choose_xml_file = choose_xml_file
         self._on_error = on_error
+        self._on_loaded = on_loaded
         self._title_field = title_field
         self._song_tracks: tuple[int, ...] = (1, 2)
         self._loaded_path = ""
@@ -74,8 +79,12 @@ class SongXmlChooser(QWidget):
 
     def _load_tracks(self, *, path: str) -> bool:
         try:
+            reader = ReadSongXmlSequence()
+            sequence = reader.call(xml_path=path)
+            finder = FindVideoLinkedAudio()
+            ignored = finder.call(sequence=sequence)
             lister = ListSongXmlTracks()
-            tracks = lister.call(xml_path=path)
+            tracks = lister.from_sequence(sequence=sequence, ignored=ignored)
         except (OSError, ValueError, ET.ParseError) as error:
             if self._on_error is not None:
                 self._on_error(str(error))
@@ -93,6 +102,8 @@ class SongXmlChooser(QWidget):
             if title == "":
                 xml_file = Path(path)
                 self._title_field.setText(xml_file.stem)
+        if self._on_loaded is not None:
+            self._on_loaded(ignored.video_clip_count)
         return True
 
     def _fill_quiet(self, *, tracks: tuple[SongXmlTrack, ...]) -> None:

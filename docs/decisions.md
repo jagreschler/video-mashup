@@ -670,6 +670,12 @@ This snapshot is version `0.103.0`.
 
 This snapshot is version `0.104.0`.
 
+## 2026-12-26 — Song XML import ignores video clips and their linked audio
+
+`FindVideoLinkedAudio` counts video `clipitem` elements in a song XML and collects the audio clip ids linked to those video clips. `ReadSongXml` and `ListSongXmlTracks` skip those linked audio clips, so a Filmora export of `sunset.xml` with video on Video Track 1 does not double the song. `ListSongXmlTracks` also omits an audio track whose remaining clip count is zero, and keeps each remaining track's real number. `SongTemplate` and `ImportSongXml` report `ignored_video_clips`. Choosing an XML with video clips warns in Import Song Template, and a finished import repeats that warning.
+
+This snapshot is version `0.106.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

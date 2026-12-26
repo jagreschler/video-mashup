@@ -12,3 +12,4 @@ class SongCuts:
     speaking_ranges: tuple[tuple[float, float], ...] = ()
     artist: str = ""
     song_template_count: int = 0
+    ignored_video_clips: int = 0

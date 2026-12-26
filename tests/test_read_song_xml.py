@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import pytest
+from song_xml_video_helpers import video_linked_song_xml
 from video_mashup.queries.read_song_xml import ReadSongXml
 
 
@@ -53,6 +54,18 @@ def test_reads_track_one_only_or_track_two_only(tmp_path: Path) -> None:
     cuts = reader.call(xml_path=str(cuts_path))
     assert len(cuts.segments) == 1
     assert cuts.segments[0].speaking is False
+
+
+def test_read_song_xml_ignores_video_linked_audio_clips(tmp_path: Path) -> None:
+    xml_path = tmp_path / "sunset.xml"
+    xml_path.write_text(video_linked_song_xml())
+    reader = ReadSongXml()
+    template = reader.call(xml_path=str(xml_path), speaking_track=1, song_tracks=(1, 2, 3))
+    assert len(template.segments) == 22
+    assert template.ignored_video_clips == 4
+    assert template.duration_seconds == 78.0
+    last = template.segments[21]
+    assert last.end_seconds == 78.0
 
 
 def test_raises_when_sequence_or_clips_are_missing(tmp_path: Path) -> None:
@@ -113,3 +126,4 @@ def _track(*, clips, file_xml: str) -> str:
         items.append(f"<clipitem><start>{start}</start><end>{end}</end>{file_xml}</clipitem>")
     body = "".join(items)
     return f"<track>{body}</track>"
+
