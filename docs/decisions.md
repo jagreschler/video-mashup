@@ -592,6 +592,12 @@ The Music Video song list paints a light green row for each song group linked to
 
 This snapshot is version `0.91.0`.
 
+## 2026-12-26 — Song template count is a counter column
+
+Each song stores `song_template_count`. Saving a template publishes `SongTemplateCreated`, and deleting a template publishes `SongTemplateDeleted`. `RefreshSongTemplateCountHandler` recounts that song's templates and writes the count. The song list reads the counter and does not join `song_templates`. An older database without the column gains it and backfills the count from existing templates.
+
+This snapshot is version `0.92.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

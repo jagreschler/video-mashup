@@ -1,6 +1,9 @@
 from datetime import datetime, timezone
 from pathlib import Path
 
+from video_mashup.events.domain_event_bus import DomainEventBus
+from video_mashup.events.song_template_created import SongTemplateCreated
+from video_mashup.factories.build_event_bus import BuildEventBus
 from video_mashup.queries.read_song_xml import ReadSongXml
 from video_mashup.repositories.audio_library import AudioLibrary
 from video_mashup.repositories.song_library import SongLibrary
@@ -14,7 +17,7 @@ class ImportSongXml:
     def call(
         self, *, xml_path: str, db_path: str, speaking_track: int | None = None,
         song_tracks: tuple[int, ...] = (1, 2), name: str | None = None, audio_path: str | None = None,
-        artist: str = "", template_name: str | None = None,
+        artist: str = "", template_name: str | None = None, event_bus: DomainEventBus | None = None,
     ) -> SongCuts:
         reader = ReadSongXml()
         template = reader.call(xml_path=xml_path, speaking_track=speaking_track, song_tracks=song_tracks)
@@ -43,9 +46,13 @@ class ImportSongXml:
             speaking_ranges=speaking, artist=artist,
         )
         library.save(song=song)
+        bus = event_bus
+        if bus is None:
+            builder = BuildEventBus()
+            bus = builder.call()
         self._save_template(
             library=library, db_path=db_path, song_name=song_name, source_path=source_path,
-            template=template, created_at=created_at, template_name=template_name,
+            template=template, created_at=created_at, template_name=template_name, event_bus=bus,
         )
         self._link_audio(
             library=library, db_path=db_path, song_name=song_name,
@@ -55,7 +62,7 @@ class ImportSongXml:
 
     def _save_template(
         self, *, library: SongLibrary, db_path: str, song_name: str, source_path: str,
-        template: SongTemplate, created_at: str, template_name: str | None,
+        template: SongTemplate, created_at: str, template_name: str | None, event_bus: DomainEventBus,
     ) -> None:
         song_id = library.find_id(name=song_name)
         if song_id is None:
@@ -70,6 +77,10 @@ class ImportSongXml:
             song_id=song_id, name=resolved_template_name, source_path=source_path,
             duration_seconds=template.duration_seconds, created_at=created_at, cuts=template.segments,
         )
+        event = SongTemplateCreated(
+            db_path=db_path, song_id=song_id, template_name=resolved_template_name,
+        )
+        event_bus.publish(event=event)
 
     def _link_audio(
         self, *, library: SongLibrary, db_path: str, song_name: str,

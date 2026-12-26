@@ -8,7 +8,8 @@ _SONGS = """
 CREATE TABLE IF NOT EXISTS songs (
     id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE, source_path TEXT NOT NULL,
     audio_path TEXT, duration_seconds REAL NOT NULL, cuts_json TEXT NOT NULL, created_at TEXT NOT NULL,
-    speaking_json TEXT NOT NULL DEFAULT '[]', artist TEXT NOT NULL DEFAULT ''
+    speaking_json TEXT NOT NULL DEFAULT '[]', artist TEXT NOT NULL DEFAULT '',
+    song_template_count INTEGER NOT NULL DEFAULT 0
 )
 """
 _TEMPLATES = """
@@ -26,15 +27,11 @@ CREATE TABLE IF NOT EXISTS song_cuts (
 """
 _SELECT = "SELECT id, song_id, name, source_path, duration_seconds, created_at "
 
-
 class SongTemplateStore:
     def __init__(self, *, path: str) -> None:
         self._path = Path(path).expanduser()
 
-    def save(
-        self, *, song_id: int, name: str, source_path: str, duration_seconds: float,
-        created_at: str, cuts: tuple[SongSegment, ...],
-    ) -> int:
+    def save(self, *, song_id: int, name: str, source_path: str, duration_seconds: float, created_at: str, cuts: tuple[SongSegment, ...]) -> int:
         parent = self._path.parent
         parent.mkdir(parents=True, exist_ok=True)
         connection = self._connect()
@@ -68,30 +65,39 @@ class SongTemplateStore:
             connection.close()
         return self._template(row=row, cuts=cuts)
 
-    def list_linked_song_names(self) -> frozenset[str]:
+    def count_for_song(self, *, song_id: int) -> int:
         if self._path.is_file() is False:
-            return frozenset()
+            return 0
         connection = self._connect()
         try:
-            rows = connection.execute(
-                "SELECT DISTINCT songs.name FROM song_templates INNER JOIN songs ON songs.id = song_templates.song_id",
-            ).fetchall()
+            row = connection.execute("SELECT COUNT(*) FROM song_templates WHERE song_id = ?", (song_id,)).fetchone()
         finally:
             connection.close()
-        names = []
-        for row in rows:
-            names.append(row[0])
-        linked = frozenset(names)
-        return linked
+        counted = int(row[0])
+        return counted
+
+    def delete(self, *, name: str) -> int | None:
+        if self._path.is_file() is False:
+            return None
+        connection = self._connect()
+        try:
+            row = connection.execute("SELECT song_id FROM song_templates WHERE name = ?", (name,)).fetchone()
+            if row is None:
+                return None
+            song_id = row[0]
+            connection.execute("DELETE FROM song_templates WHERE name = ?", (name,))
+            connection.commit()
+        finally:
+            connection.close()
+        return song_id
 
     def list_for_song(self, *, song_id: int) -> tuple[SavedSongTemplate, ...]:
         if self._path.is_file() is False:
             return ()
         connection = self._connect()
         try:
-            rows = connection.execute(
-                _SELECT + "FROM song_templates WHERE song_id = ? ORDER BY name", (song_id,),
-            ).fetchall()
+            query = _SELECT + "FROM song_templates WHERE song_id = ? ORDER BY name"
+            rows = connection.execute(query, (song_id,)).fetchall()
             templates = []
             for row in rows:
                 cuts = self._cuts(connection=connection, template_id=row[0])
@@ -111,18 +117,14 @@ class SongTemplateStore:
             start = round(cut.start_seconds, 3)
             end = round(cut.end_seconds, 3)
             connection.execute(
-                "INSERT INTO song_cuts (song_template_id, position, start_seconds, end_seconds, quiet) "
-                "VALUES (?, ?, ?, ?, ?)",
+                "INSERT INTO song_cuts (song_template_id, position, start_seconds, end_seconds, quiet) VALUES (?, ?, ?, ?, ?)",
                 (template_id, position, start, end, quiet),
             )
             position = position + 1
 
     def _cuts(self, *, connection: sqlite3.Connection, template_id: int) -> tuple[SongSegment, ...]:
-        rows = connection.execute(
-            "SELECT start_seconds, end_seconds, quiet FROM song_cuts "
-            "WHERE song_template_id = ? ORDER BY position",
-            (template_id,),
-        ).fetchall()
+        query = "SELECT start_seconds, end_seconds, quiet FROM song_cuts WHERE song_template_id = ? ORDER BY position"
+        rows = connection.execute(query, (template_id,)).fetchall()
         cuts = []
         for row in rows:
             quiet = row["quiet"]
@@ -132,8 +134,8 @@ class SongTemplateStore:
 
     def _template(self, *, row, cuts: tuple[SongSegment, ...]) -> SavedSongTemplate:
         return SavedSongTemplate(
-            id=row[0], song_id=row[1], name=row[2], source_path=row[3],
-            duration_seconds=row[4], created_at=row[5], cuts=cuts,
+            id=row[0], song_id=row[1], name=row[2], source_path=row[3], duration_seconds=row[4],
+            created_at=row[5], cuts=cuts,
         )
 
     def _connect(self) -> sqlite3.Connection:

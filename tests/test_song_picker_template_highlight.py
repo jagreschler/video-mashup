@@ -5,33 +5,22 @@ os.environ["QT_QPA_PLATFORM"] = "offscreen"
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QLineEdit, QTableWidget
+from video_mashup.commands.import_song_xml import ImportSongXml
 from video_mashup.queries.load_ui_choices import LoadUiChoices
 from video_mashup.repositories.song_library import SongLibrary
-from video_mashup.repositories.song_template_store import SongTemplateStore
 from video_mashup.value_objects.song_cuts import SongCuts
 from video_mashup.value_objects.song_group import SongGroup
-from video_mashup.value_objects.song_segment import SongSegment
 from video_mashup.views.song_picker import SongPicker
 
 
-def test_list_linked_song_names_returns_only_templated_songs(tmp_path: Path) -> None:
+def test_load_ui_choices_marks_songs_with_template_count(tmp_path: Path) -> None:
+    xml_path = _write_xml(folder=tmp_path)
     db_path = tmp_path / "fingerprints.sqlite3"
-    _save_song(db_path=db_path, name="Sunset Drive")
-    _save_song(db_path=db_path, name="Ocean Waves")
-    _save_template(db_path=db_path, song_name="Sunset Drive")
-    store = SongTemplateStore(path=str(db_path))
-    names = store.list_linked_song_names()
-    assert names == frozenset({"Sunset Drive"})
-    missing = SongTemplateStore(path=str(tmp_path / "missing.sqlite3"))
-    empty = missing.list_linked_song_names()
-    assert empty == frozenset()
-
-
-def test_load_ui_choices_marks_templated_song_groups(tmp_path: Path) -> None:
-    db_path = tmp_path / "fingerprints.sqlite3"
-    _save_song(db_path=db_path, name="Sunset Drive")
-    _save_song(db_path=db_path, name="Ocean Waves")
-    _save_template(db_path=db_path, song_name="Sunset Drive")
+    library = SongLibrary(path=str(db_path))
+    ocean = _song(name="Ocean Waves")
+    library.save(song=ocean)
+    importer = ImportSongXml()
+    importer.call(xml_path=str(xml_path), db_path=str(db_path), name="Sunset Drive")
     loader = LoadUiChoices()
     choices = loader.call(db_path=str(db_path))
     marked = _group_flags(groups=choices.song_groups)
@@ -93,7 +82,7 @@ def _group_flags(*, groups: tuple[SongGroup, ...]) -> dict[str, bool]:
 
 def _picker() -> SongPicker:
     _app()
-    sunset = _song(name="Sunset Drive")
+    sunset = _song(name="Sunset Drive", song_template_count=1)
     ocean = _song(name="Ocean Waves")
     groups = (
         SongGroup(title="Ocean Waves", default_song=ocean, versions=(ocean,), has_template=False),
@@ -109,25 +98,20 @@ def _app() -> QApplication:
     return QApplication([])
 
 
-def _save_song(*, db_path: Path, name: str) -> None:
-    library = SongLibrary(path=str(db_path))
-    song = _song(name=name)
-    library.save(song=song)
-
-
-def _save_template(*, db_path: Path, song_name: str) -> None:
-    library = SongLibrary(path=str(db_path))
-    song_id = library.find_id(name=song_name)
-    store = SongTemplateStore(path=str(db_path))
-    cuts = (SongSegment(start_seconds=0.0, end_seconds=1.0, speaking=False),)
-    store.save(
-        song_id=song_id, name=song_name, source_path="sunset.xml", duration_seconds=1.0,
-        created_at="2026-01-01T00:00:00+00:00", cuts=cuts,
+def _write_xml(*, folder: Path) -> Path:
+    xml_path = folder / "sunset.xml"
+    xml_path.write_text(
+        "<xmeml version=\"5\"><sequence><rate><timebase>30</timebase>"
+        "<ntsc>FALSE</ntsc></rate><media><audio>"
+        "<track><clipitem><start>0</start><end>30</end></clipitem></track>"
+        "</audio></media></sequence></xmeml>"
     )
+    return xml_path
 
 
-def _song(*, name: str) -> SongCuts:
+def _song(*, name: str, song_template_count: int = 0) -> SongCuts:
     return SongCuts(
         name=name, source_path="", audio_path=None, duration_seconds=8.0,
         cuts=(), created_at="2026-01-01T00:00:00+00:00", artist="The Horizon",
+        song_template_count=song_template_count,
     )

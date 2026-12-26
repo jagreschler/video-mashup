@@ -8,16 +8,14 @@ _V1_MARKER = re.compile(r"(?i)(?:^|[-_ ])v1(?:$|[-_ ])")
 
 
 class GroupSongs:
-    def call(
-        self, *, songs: tuple[SongCuts, ...], templated_song_names: frozenset[str] = frozenset(),
-    ) -> tuple[SongGroup, ...]:
+    def call(self, *, songs: tuple[SongCuts, ...]) -> tuple[SongGroup, ...]:
         buckets = self._buckets(songs=songs)
         groups: list[SongGroup] = []
         keys = list(buckets)
         keys.sort()
         for key in keys:
             versions = buckets[key]
-            group = self._group(versions=versions, templated_song_names=templated_song_names)
+            group = self._group(versions=versions)
             groups.append(group)
         return tuple(groups)
 
@@ -34,7 +32,7 @@ class GroupSongs:
             current.append(song)
         return buckets
 
-    def _group(self, *, versions: list[SongCuts], templated_song_names: frozenset[str]) -> SongGroup:
+    def _group(self, *, versions: list[SongCuts]) -> SongGroup:
         ordered = list(versions)
         ordered.sort(key=self._song_name)
         default_song = self._default_song(versions=ordered)
@@ -42,7 +40,7 @@ class GroupSongs:
         title = cleaner.call(name=default_song.name)
         has_template = False
         for version in ordered:
-            if version.name in templated_song_names:
+            if version.song_template_count > 0:
                 has_template = True
         return SongGroup(
             title=title, default_song=default_song, versions=tuple(ordered), has_template=has_template,
