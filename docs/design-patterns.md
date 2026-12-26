@@ -39,7 +39,9 @@ A command does one job. The class name is a verb, and the method is `call`. Call
 - `OpenDesktopUi` loads the desktop choices and opens the mash-up window. File: `src/video_mashup/commands/open_desktop_ui.py`.
 - `MakeMashup` checks the topic, folder, and song, plans one variety song mash-up, and returns the export result. File: `src/video_mashup/commands/make_mashup.py`.
 - `MakeSeamlessMashup` checks the topic or videos, plans one smooth mash-up with no song, and returns the export result. File: `src/video_mashup/commands/make_seamless_mashup.py`.
-- `ImportSongXml` reads one song XML with a chosen speaking track and saves its cuts, speaking ranges, artist, linked audio path, and song template. An existing song keeps its artist when the import artist is empty, and keeps its audio path when the import has none. The template name defaults to the song title. File: `src/video_mashup/commands/import_song_xml.py`.
+- `ImportSongXml` reads one song XML with a chosen speaking track and saves its cuts, speaking ranges, artist, linked audio path, and song template. An existing song keeps its artist when the import artist is empty, and keeps its audio path when the import has none. The template name defaults to the song title. After the template is saved, it publishes `SongTemplateCreated`. File: `src/video_mashup/commands/import_song_xml.py`.
+- `DeleteSongTemplate` deletes one song template by name and publishes `SongTemplateDeleted` when the template existed. File: `src/video_mashup/commands/delete_song_template.py`.
+- `RefreshSongTemplateCount` recounts one song's templates and writes `songs.song_template_count`. File: `src/video_mashup/commands/refresh_song_template_count.py`.
 - `PruneMissingMashups` deletes mash-up history rows whose project and XML files are both gone, and clears a missing XML path. File: `src/video_mashup/commands/prune_missing_mashups.py`.
 - `RefineMatchCut` searches a native-frame window and returns the tightest visual cut. The landing time stays at or after the destination video's forward cursor. File: `src/video_mashup/commands/refine_match_cut.py`.
 - `EmbedFrames` turns OpenCV frames into DINOv2 embedding bytes. File: `src/video_mashup/commands/embed_frames.py`.
@@ -80,7 +82,7 @@ A query answers a question and leaves the files alone.
 - `FindMakeVideos` returns the video paths Make should use for a topic or one folder, and rejects an unknown topic or folder. File: `src/video_mashup/queries/find_make_videos.py`.
 - `NeedsDateWarning` returns whether Make should warn that Different dates cannot do anything for the chosen shape. File: `src/video_mashup/queries/needs_date_warning.py`.
 - `LoadUiChoices` reads the topics, folders and songs for the desktop window. File: `src/video_mashup/queries/load_ui_choices.py`.
-- `GroupSongs` groups scanned songs by clean title, picks a default version, and marks a group when any version has a song template. File: `src/video_mashup/queries/group_songs.py`.
+- `GroupSongs` groups scanned songs by clean title, picks a default version, and marks a group when any version has `song_template_count` above zero. File: `src/video_mashup/queries/group_songs.py`.
 - `ReadSongXml` reads a Final Cut Pro 7 song XML and returns the song segments and audio path. File: `src/video_mashup/queries/read_song_xml.py`.
 - `ReadAudioMetadata` reads an audio file's title, artist, and duration with `ffprobe`, and falls back to the file stem when tags or `ffprobe` are missing. File: `src/video_mashup/queries/read_audio_metadata.py`.
 - `ListSongXmlTracks` lists each audio track in a song XML with its clip count and audio path. File: `src/video_mashup/queries/list_song_xml_tracks.py`.
@@ -192,8 +194,9 @@ A repository reads and writes the SQLite fingerprint database. Other code asks t
 - `RefinedCutCache` creates the `refined_cuts` table, saves one refined cut, finds it by rounded coarse times, loads every cached cut, and deletes cuts that mention given video paths. File: `src/video_mashup/repositories/refined_cut_cache.py`.
 - `MatchCutStore` creates the saved match-cut tables, replaces saved cuts and video stamps for the requested videos, and reads those rows back. File: `src/video_mashup/repositories/match_cut_store.py`.
 - `RenameGroupRows` updates every SQLite column that stores a group name. File: `src/video_mashup/repositories/rename_group_rows.py`.
-- `SongLibrary` creates the `songs` table, upserts one song by name, ensures a song exists without replacing its cuts, finds a song or its id, lists every saved song, and stores speaking ranges and artist. File: `src/video_mashup/repositories/song_library.py`.
-- `SongTemplateStore` creates the `song_templates` and `song_cuts` tables, upserts one template by name, replaces that template's cuts, finds a template, lists templates for one song, and lists song names linked to a template. Each cut stores start, end, and a quiet flag. File: `src/video_mashup/repositories/song_template_store.py`.
+- `SongLibrary` creates the `songs` table, upserts one song by name, ensures a song exists without replacing its cuts, finds a song or its id, lists every saved song, stores speaking ranges and artist, and writes `song_template_count`. File: `src/video_mashup/repositories/song_library.py`.
+- `EnsureSongColumns` adds missing `songs` columns and backfills `song_template_count` from existing templates. File: `src/video_mashup/repositories/ensure_song_columns.py`.
+- `SongTemplateStore` creates the `song_templates` and `song_cuts` tables, upserts one template by name, replaces that template's cuts, finds a template, lists templates for one song, counts templates for one song, and deletes one template by name. Each cut stores start, end, and a quiet flag. File: `src/video_mashup/repositories/song_template_store.py`.
 - `AudioLibrary` creates the `audio_files` table, upserts one audio file by path, links a filepath to a song, lists files for one song, lists every indexed file, counts songs with a linked audio file, and deletes hidden rows. File: `src/video_mashup/repositories/audio_library.py`.
 
 ## Entry point
@@ -248,6 +251,21 @@ A presenter turns a result into text or HTML. It does not read the database.
 - `FormatAmount` writes a count with its singular or plural word. File: `src/video_mashup/presenters/format_amount.py`.
 - `FormatLength` writes a length in seconds as minutes and seconds. File: `src/video_mashup/presenters/format_length.py`.
 - `CleanSongTitle` turns a scanned song name into a clean display title. File: `src/video_mashup/presenters/clean_song_title.py`.
+
+## Event
+
+An event is a frozen record of something that already happened. The bus delivers it to subscribed handlers.
+
+- `DomainEventBus` keeps handlers by event name and calls each subscribed handler when that event is published. File: `src/video_mashup/events/domain_event_bus.py`.
+- `SongTemplateCreated` records that one song template was saved. File: `src/video_mashup/events/song_template_created.py`.
+- `SongTemplateDeleted` records that one song template was deleted. File: `src/video_mashup/events/song_template_deleted.py`.
+- `BuildEventBus` builds a bus and subscribes `RefreshSongTemplateCountHandler` to both song template events. File: `src/video_mashup/factories/build_event_bus.py`.
+
+## Event Handler
+
+An event handler reacts to one published event. It calls a command and does no other work.
+
+- `RefreshSongTemplateCountHandler` asks `RefreshSongTemplateCount` to refresh the song named by the event. File: `src/video_mashup/event_handlers/refresh_song_template_count_handler.py`.
 
 ## View
 

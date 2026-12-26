@@ -7,7 +7,8 @@ _SONGS = """
 CREATE TABLE IF NOT EXISTS songs (
     id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE, source_path TEXT NOT NULL,
     audio_path TEXT, duration_seconds REAL NOT NULL, cuts_json TEXT NOT NULL, created_at TEXT NOT NULL,
-    speaking_json TEXT NOT NULL DEFAULT '[]', artist TEXT NOT NULL DEFAULT ''
+    speaking_json TEXT NOT NULL DEFAULT '[]', artist TEXT NOT NULL DEFAULT '',
+    song_template_count INTEGER NOT NULL DEFAULT 0
 )
 """
 _AUDIO_FILES = """

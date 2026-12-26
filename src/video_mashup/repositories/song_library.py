@@ -2,17 +2,19 @@ import json
 import sqlite3
 from pathlib import Path
 
+from video_mashup.repositories.ensure_song_columns import EnsureSongColumns
 from video_mashup.value_objects.song_cuts import SongCuts
 
 _SONGS = """
 CREATE TABLE IF NOT EXISTS songs (
     id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE, source_path TEXT NOT NULL,
     audio_path TEXT, duration_seconds REAL NOT NULL, cuts_json TEXT NOT NULL, created_at TEXT NOT NULL,
-    speaking_json TEXT NOT NULL DEFAULT '[]', artist TEXT NOT NULL DEFAULT ''
+    speaking_json TEXT NOT NULL DEFAULT '[]', artist TEXT NOT NULL DEFAULT '',
+    song_template_count INTEGER NOT NULL DEFAULT 0
 )
 """
 _SELECT = (
-    "SELECT name, source_path, audio_path, duration_seconds, cuts_json, created_at, speaking_json, artist "
+    "SELECT name, source_path, audio_path, duration_seconds, cuts_json, created_at, speaking_json, artist, song_template_count "
 )
 
 
@@ -81,6 +83,16 @@ class SongLibrary:
         finally:
             connection.close()
 
+    def set_template_count(self, *, song_id: int, count: int) -> None:
+        if self._path.is_file() is False:
+            return
+        connection = self._connect()
+        try:
+            connection.execute("UPDATE songs SET song_template_count = ? WHERE id = ?", (count, song_id))
+            connection.commit()
+        finally:
+            connection.close()
+
     def find_id(self, *, name: str) -> int | None:
         if self._path.is_file() is False:
             return None
@@ -112,6 +124,7 @@ class SongLibrary:
         return SongCuts(
             name=row[0], source_path=row[1], audio_path=row[2], duration_seconds=row[3],
             cuts=tuple(cuts), created_at=row[5], speaking_ranges=speaking, artist=row[7],
+            song_template_count=row[8],
         )
 
     def _speaking_json(self, *, ranges: tuple[tuple[float, float], ...]) -> str:
@@ -130,15 +143,7 @@ class SongLibrary:
     def _connect(self) -> sqlite3.Connection:
         connection = sqlite3.connect(self._path)
         connection.execute(_SONGS)
-        self._ensure_columns(connection=connection)
+        ensurer = EnsureSongColumns()
+        ensurer.call(connection=connection)
+        connection.commit()
         return connection
-
-    def _ensure_columns(self, *, connection: sqlite3.Connection) -> None:
-        rows = connection.execute("PRAGMA table_info(songs)").fetchall()
-        names = []
-        for row in rows:
-            names.append(row[1])
-        if "speaking_json" not in names:
-            connection.execute("ALTER TABLE songs ADD COLUMN speaking_json TEXT NOT NULL DEFAULT '[]'")
-        if "artist" not in names:
-            connection.execute("ALTER TABLE songs ADD COLUMN artist TEXT NOT NULL DEFAULT ''")

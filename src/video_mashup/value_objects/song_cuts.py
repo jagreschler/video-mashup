@@ -11,3 +11,4 @@ class SongCuts:
     created_at: str
     speaking_ranges: tuple[tuple[float, float], ...] = ()
     artist: str = ""
+    song_template_count: int = 0

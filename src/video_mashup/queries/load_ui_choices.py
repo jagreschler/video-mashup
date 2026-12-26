@@ -3,7 +3,6 @@ from video_mashup.queries.find_video_folders import FindVideoFolders
 from video_mashup.queries.group_songs import GroupSongs
 from video_mashup.repositories.fingerprint_store import FingerprintStore
 from video_mashup.repositories.song_library import SongLibrary
-from video_mashup.repositories.song_template_store import SongTemplateStore
 from video_mashup.value_objects.cached_video import CachedVideo
 from video_mashup.value_objects.ui_choices import UiChoices
 from video_mashup.value_objects.video_folder import VideoFolder
@@ -22,10 +21,8 @@ class LoadUiChoices:
         folders = self._by_topic(topics=topics, folders=folder_rows)
         library = SongLibrary(path=db_path)
         songs = library.list_all()
-        template_store = SongTemplateStore(path=db_path)
-        templated_song_names = template_store.list_linked_song_names()
         grouper = GroupSongs()
-        song_groups = grouper.call(songs=songs, templated_song_names=templated_song_names)
+        song_groups = grouper.call(songs=songs)
         return UiChoices(
             topics=topics, folders=folders, songs=songs, song_groups=song_groups, videos=ordered,
         )
