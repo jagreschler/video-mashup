@@ -682,6 +682,12 @@ This snapshot is version `0.106.0`.
 
 This snapshot is version `0.107.0`.
 
+## 2026-12-26 — Replace a song's templates with one master XML
+
+`replace-template` reads a corrected Filmora XML and saves it as the only template for an existing song, named after the song. Older templates for that song are deleted first, so a rerun still leaves `song_template_count` at 1. The song keeps its original video `source_path`, such as `clip_a.mp4`, and its artist. Video clips and video-linked audio in the corrected XML are ignored.
+
+This snapshot is version `0.108.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

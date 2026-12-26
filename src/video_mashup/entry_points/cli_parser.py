@@ -84,6 +84,15 @@ def build_parser(*, package_version: str) -> argparse.ArgumentParser:
     export_review.add_argument("--db", default=None)
     export_review.add_argument("--fps", type=int, default=_DEFAULTS.export_fps)
     export_review.add_argument("--template", default=None)
+    replace_template = subcommands.add_parser(
+        "replace-template", help="Replace a song's templates with one master XML.",
+    )
+    replace_template.add_argument("song")
+    replace_template.add_argument("xml_path")
+    replace_template.add_argument("--db", default=None)
+    replace_template.add_argument("--quiet-track", type=int, default=None)
+    replace_template.add_argument("--song-tracks", default="1,2")
+    replace_template.add_argument("--audio", default=None)
     prune = subcommands.add_parser("prune", help="Remove cached videos and mash-up history whose files are no longer on disk.")
     prune.add_argument("folder", nargs="?", default=None)
     prune.add_argument("--db", default=None)

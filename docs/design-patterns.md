@@ -43,6 +43,8 @@ A command does one job. The class name is a verb, and the method is `call`. Call
 - `MakeMashup` checks the topic, folder, and song, plans one variety song mash-up, and returns the export result. File: `src/video_mashup/commands/make_mashup.py`.
 - `MakeSeamlessMashup` checks the topic or videos, plans one smooth mash-up with no song, and returns the export result. File: `src/video_mashup/commands/make_seamless_mashup.py`.
 - `ImportSongXml` reads one song XML with a chosen speaking track and saves its cuts, speaking ranges, artist, linked audio path, and song template. An existing song keeps its artist when the import artist is empty, and keeps its audio path when the import has none. The template name defaults to the song title. After the template is saved, it publishes `SongTemplateCreated`. File: `src/video_mashup/commands/import_song_xml.py`.
+- `ReplaceSongMasterTemplate` reads a corrected song XML, deletes that song's existing templates, and saves one master template named after the song. The song keeps its video source path and artist. File: `src/video_mashup/commands/replace_song_master_template.py`.
+- `LinkSongAudio` links one audio file to a saved song when an audio path is present. File: `src/video_mashup/commands/link_song_audio.py`.
 - `DeleteSongTemplate` deletes one song template by name and publishes `SongTemplateDeleted` when the template existed. File: `src/video_mashup/commands/delete_song_template.py`.
 - `RefreshSongTemplateCount` recounts one song's templates and writes `songs.song_template_count`. File: `src/video_mashup/commands/refresh_song_template_count.py`.
 - `PruneMissingMashups` deletes mash-up history rows whose project and XML files are both gone, and clears a missing XML path. File: `src/video_mashup/commands/prune_missing_mashups.py`.
@@ -87,6 +89,7 @@ A query answers a question and leaves the files alone.
 - `LoadUiChoices` reads the topics, folders and songs for the desktop window. File: `src/video_mashup/queries/load_ui_choices.py`.
 - `GroupSongs` groups scanned songs by clean title, picks a default version, and marks a group when any version has `song_template_count` above zero. File: `src/video_mashup/queries/group_songs.py`.
 - `ReadSongXml` reads a Final Cut Pro 7 song XML, skips video-linked audio clips, and returns the song segments, audio path, and ignored video clip count. File: `src/video_mashup/queries/read_song_xml.py`.
+- `ExtractSongCuts` turns song template segments into interior cut timestamps and quiet ranges. File: `src/video_mashup/queries/extract_song_cuts.py`.
 - `ReadSongXmlSequence` opens a song XML and returns its sequence, frame rate, and audio tracks. File: `src/video_mashup/queries/read_song_xml_sequence.py`.
 - `DecodeSongXmlPath` turns a Filmora `pathurl` into a local file path. File: `src/video_mashup/queries/decode_song_xml_path.py`.
 - `FindVideoLinkedAudio` counts video clips in a song XML and returns the audio clip ids linked to those video clips. File: `src/video_mashup/queries/find_video_linked_audio.py`.
@@ -206,14 +209,15 @@ A repository reads and writes the SQLite fingerprint database. Other code asks t
 - `EnsureSongColumns` adds missing `songs` columns, backfills `song_template_count` from existing templates, and hands a table that still has `cuts_json` or `speaking_json` to `MigrateSongJsonColumns`. File: `src/video_mashup/repositories/ensure_song_columns.py`.
 - `MigrateSongJsonColumns` copies legacy song cuts and speaking ranges into `song_templates` and `song_cuts` when a song has no template yet, then drops `cuts_json` and `speaking_json`. File: `src/video_mashup/repositories/migrate_song_json_columns.py`.
 - `EnsureAudioFileColumns` adds missing `audio_files` columns for song links, file size, and modified time. File: `src/video_mashup/repositories/ensure_audio_file_columns.py`.
-- `SongTemplateStore` creates the `song_templates` and `song_cuts` tables, upserts one template by name, replaces that template's cuts, finds a template, lists templates for one song, counts templates for one song, and deletes one template by name. Each cut stores start, end, and a quiet flag. File: `src/video_mashup/repositories/song_template_store.py`.
+- `SongTemplateStore` creates the `song_templates` and `song_cuts` tables, upserts one template by name, replaces that template's cuts, finds a template, lists templates for one song, counts templates for one song, deletes one template by name, and deletes every template for one song. Each cut stores start, end, and a quiet flag. File: `src/video_mashup/repositories/song_template_store.py`.
+- `ConnectSongTemplateStore` opens the song template SQLite connection and creates the song, template, and cut tables. File: `src/video_mashup/repositories/connect_song_template_store.py`.
 - `AudioLibrary` creates the `audio_files` table, upserts one audio file by path, links a filepath to a song, lists files for one song, lists every indexed file, counts songs with a linked audio file, and deletes hidden rows. File: `src/video_mashup/repositories/audio_library.py`.
 
 ## Entry point
 
 An entry point is the command-line program. It reads the arguments and calls the command that does the work.
 
-- `cli.py` dispatches `scan`, `scan-audio`, `scan-song`, `candidates`, `plan`, `preview`, `export`, `export-review`, `prune`, `embed`, `groups`, `rename-group`, `matches`, `forget`, and `ui`. File: `src/video_mashup/entry_points/cli.py`.
+- `cli.py` dispatches `scan`, `scan-audio`, `scan-song`, `candidates`, `plan`, `preview`, `export`, `export-review`, `replace-template`, `prune`, `embed`, `groups`, `rename-group`, `matches`, `forget`, and `ui`. File: `src/video_mashup/entry_points/cli.py`.
 - `cli_parser.py` builds the argument parser for every command. File: `src/video_mashup/entry_points/cli_parser.py`.
 - `scan_subcommand.py` checks the folder and `--fps`, then calls `ScanVideos`. File: `src/video_mashup/entry_points/scan_subcommand.py`.
 - `scan_audio_subcommand.py` checks the folder, then calls `ScanAudio`, prints live progress, and prints the saved, created, and matched counts. File: `src/video_mashup/entry_points/scan_audio_subcommand.py`.
@@ -226,6 +230,7 @@ An entry point is the command-line program. It reads the arguments and calls the
 - `preview_subcommand.py` checks the path, writes the gallery, and opens it unless `--no-open` is set. File: `src/video_mashup/entry_points/preview_subcommand.py`.
 - `export_subcommand.py` checks `--fps`, then calls `ExportTimeline`. File: `src/video_mashup/entry_points/export_subcommand.py`.
 - `ExportReviewSubcommand` checks `--fps`, then calls `ExportSongReviewXml` and prints the song name, cut count, and output path. File: `src/video_mashup/entry_points/export_review_subcommand.py`.
+- `ReplaceTemplateSubcommand` parses `--song-tracks`, calls `ReplaceSongMasterTemplate`, and prints the song name and cut count. File: `src/video_mashup/entry_points/replace_template_subcommand.py`.
 - `prune_subcommand.py` checks the database and optional folder, then calls `PruneMissingVideos` and `PruneMissingMashups`. File: `src/video_mashup/entry_points/prune_subcommand.py`.
 - `embed_subcommand.py` checks `--batch-size` and the database, then calls `EmbedVideos`. File: `src/video_mashup/entry_points/embed_subcommand.py`.
 - `groups_subcommand.py` lists groups or the videos in one group. File: `src/video_mashup/entry_points/groups_subcommand.py`.
