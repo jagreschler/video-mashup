@@ -670,6 +670,12 @@ This snapshot is version `0.103.0`.
 
 This snapshot is version `0.104.0`.
 
+## 2026-12-26 — Overlapping song clips flatten to one timeline
+
+`FlattenSongSegments` turns overlapping clips from several XML tracks into one non-overlapping timeline. Every cut boundary stays, and a slice is quiet when any covering clip is quiet. `ReadSongXml` flattens before it returns a template, and `FindSongDurations` flattens stored cuts so an older template still yields the true song length.
+
+This snapshot is version `0.105.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

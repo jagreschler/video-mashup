@@ -54,6 +54,29 @@ def test_find_song_durations_selects_a_named_template(tmp_path: Path) -> None:
     assert first_listed == (2.0, 4.0)
 
 
+def test_find_song_durations_flattens_overlapping_stored_cuts(tmp_path: Path) -> None:
+    db_path = tmp_path / "fingerprints.sqlite3"
+    song_id = _save_song(db_path=db_path, name="sunset", cuts=(), duration=78.0)
+    store = SongTemplateStore(path=str(db_path))
+    cuts = (
+        SongSegment(start_seconds=0.0, end_seconds=56.0, speaking=False),
+        SongSegment(start_seconds=0.0, end_seconds=28.0, speaking=False),
+        SongSegment(start_seconds=28.0, end_seconds=56.0, speaking=False),
+        SongSegment(start_seconds=56.0, end_seconds=78.0, speaking=True),
+    )
+    store.save(
+        song_id=song_id, name="sunset", source_path="sunset.xml", duration_seconds=78.0,
+        created_at="2026-01-01T00:00:00+00:00", cuts=cuts,
+    )
+    finder = FindSongDurations()
+    durations = finder.call(db_path=str(db_path), song_name="sunset")
+    total = 0.0
+    for length in durations:
+        total = total + length
+    assert total == 78.0
+    assert durations == (28.0, 28.0, 22.0)
+
+
 def test_find_song_durations_rejects_a_template_from_another_song(tmp_path: Path) -> None:
     db_path = tmp_path / "fingerprints.sqlite3"
     _save_song(db_path=db_path, name="sunset", cuts=(), duration=6.0)

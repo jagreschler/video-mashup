@@ -1,7 +1,8 @@
 import xml.etree.ElementTree as ET
 from pathlib import Path
-from urllib.parse import unquote, urlparse
 
+from video_mashup.queries.decode_song_xml_path import DecodeSongXmlPath
+from video_mashup.queries.flatten_song_segments import FlattenSongSegments
 from video_mashup.value_objects.song_segment import SongSegment
 from video_mashup.value_objects.song_template import SongTemplate
 
@@ -23,10 +24,12 @@ class ReadSongXml:
             raise ValueError("Song XML has no valid clips on the chosen tracks.")
         ordered = list(segments)
         ordered.sort(key=self._segment_key)
+        flattener = FlattenSongSegments()
+        flat = flattener.call(segments=tuple(ordered))
         audio_path = self._audio_path(tracks=tracks, speaking_track=speaking_track, song_tracks=song_tracks)
-        duration = self._duration(segments=ordered)
+        duration = self._duration(segments=list(flat))
         return SongTemplate(
-            name=xml_file.stem, audio_path=audio_path, duration_seconds=duration, segments=tuple(ordered),
+            name=xml_file.stem, audio_path=audio_path, duration_seconds=duration, segments=flat,
         )
 
     def _sequence(self, *, root: ET.Element) -> ET.Element:
@@ -125,18 +128,12 @@ class ReadSongXml:
             pathurl = clip.find("file/pathurl")
             if pathurl is None or pathurl.text is None:
                 continue
-            decoded = self._decode_path(url=pathurl.text)
+            decoder = DecodeSongXmlPath()
+            decoded = decoder.call(url=pathurl.text)
             if decoded is None:
                 continue
             return decoded
         return None
-
-    def _decode_path(self, *, url: str) -> str | None:
-        parsed = urlparse(url)
-        path = unquote(parsed.path)
-        if path == "":
-            return None
-        return path
 
     def _duration(self, *, segments: list[SongSegment]) -> float:
         duration = 0.0

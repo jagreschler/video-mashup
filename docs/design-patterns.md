@@ -85,7 +85,8 @@ A query answers a question and leaves the files alone.
 - `NeedsDateWarning` returns whether Make should warn that Different dates cannot do anything for the chosen shape. File: `src/video_mashup/queries/needs_date_warning.py`.
 - `LoadUiChoices` reads the topics, folders and songs for the desktop window. File: `src/video_mashup/queries/load_ui_choices.py`.
 - `GroupSongs` groups scanned songs by clean title, picks a default version, and marks a group when any version has `song_template_count` above zero. File: `src/video_mashup/queries/group_songs.py`.
-- `ReadSongXml` reads a Final Cut Pro 7 song XML and returns the song segments and audio path. File: `src/video_mashup/queries/read_song_xml.py`.
+- `ReadSongXml` reads a Final Cut Pro 7 song XML, flattens overlapping clips onto one timeline, and returns the song segments and audio path. File: `src/video_mashup/queries/read_song_xml.py`.
+- `DecodeSongXmlPath` turns a song XML `pathurl` into a local file path. File: `src/video_mashup/queries/decode_song_xml_path.py`.
 - `ReadAudioMetadata` reads an audio file's title, artist, and duration with `ffprobe`, and falls back to the file stem when tags or `ffprobe` are missing. File: `src/video_mashup/queries/read_audio_metadata.py`.
 - `ListSongXmlTracks` lists each audio track in a song XML with its clip count and audio path. File: `src/video_mashup/queries/list_song_xml_tracks.py`.
 - `FindNextMashupPath` returns a timestamped project path from the topic, artist, and song name in a folder. File: `src/video_mashup/queries/find_next_mashup_path.py`.
@@ -108,7 +109,8 @@ A query answers a question and leaves the files alone.
 - `BuildPairPlanPath` returns the JSON path for one pair, adding a numeric suffix when that name is already used. File: `src/video_mashup/queries/build_pair_plan_path.py`.
 - `FindSongByQuery` resolves a `--song` name, path, word query, or `random` to one saved song. File: `src/video_mashup/queries/find_song_by_query.py`.
 - `BuildSongSegments` turns cut timestamps, a duration, and speaking ranges into ordered song segments. File: `src/video_mashup/queries/build_song_segments.py`.
-- `FindSongDurations` reads shot lengths from a song template, or from the song duration when no template cuts exist. File: `src/video_mashup/queries/find_song_durations.py`.
+- `FlattenSongSegments` turns overlapping song segments into one non-overlapping timeline and keeps a quiet flag when any covering segment is quiet. File: `src/video_mashup/queries/flatten_song_segments.py`.
+- `FindSongDurations` reads shot lengths from a song template after flattening overlapping cuts, or from the song duration when no template cuts exist. File: `src/video_mashup/queries/find_song_durations.py`.
 - `BuildEmbeddingIndex` decodes stored embedding blobs once into per-video float64 times and normalized matrices. File: `src/video_mashup/queries/build_embedding_index.py`.
 - `FindSeamlessScoreGroup` returns the high, medium, or low seamless score group for one score. File: `src/video_mashup/queries/find_seamless_score_group.py`.
 - `FindSongEmbeddingCut` scores pre-decoded embeddings at or after each video's earliest allowed start. Any matching frames between two videos must have unique frame number pairs. It prefers a high seamless score, then a medium seamless score, then a low seamless score, then the match that skips the least footage after the video's earliest allowed start, then the frame pair that would play, used least, then the two videos with the fewest cuts so far, then the landing that overlaps the fewest earlier shots, then the best match. File: `src/video_mashup/queries/find_song_embedding_cut.py`.

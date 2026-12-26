@@ -55,6 +55,26 @@ def test_reads_track_one_only_or_track_two_only(tmp_path: Path) -> None:
     assert cuts.segments[0].speaking is False
 
 
+def test_overlapping_track_clips_flatten_to_the_song_span(tmp_path: Path) -> None:
+    xml_path = tmp_path / "sunset.xml"
+    xml_path.write_text(_xml(
+        ntsc=False, track1=[(1680, 2340)], track2=[(0, 180), (180, 360), (360, 1680)],
+        track3=[(0, 1680)], audio_url=None,
+    ))
+    reader = ReadSongXml()
+    template = reader.call(xml_path=str(xml_path), speaking_track=1, song_tracks=(2, 3))
+    total = 0.0
+    for segment in template.segments:
+        total = total + (segment.end_seconds - segment.start_seconds)
+    assert total == 78.0
+    assert template.duration_seconds == 78.0
+    assert template.segments[0].start_seconds == 0.0
+    assert template.segments[0].end_seconds == 6.0
+    assert template.segments[-1].speaking is True
+    assert template.segments[-1].start_seconds == 56.0
+    assert template.segments[-1].end_seconds == 78.0
+
+
 def test_raises_when_sequence_or_clips_are_missing(tmp_path: Path) -> None:
     reader = ReadSongXml()
     missing = tmp_path / "empty.xml"
