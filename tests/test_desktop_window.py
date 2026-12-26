@@ -4,6 +4,7 @@ from pathlib import Path
 
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 
+from mashup_output_helpers import timestamped_outputs
 from one_date_helpers import clip, song
 from PySide6.QtWidgets import QApplication, QCheckBox, QComboBox, QLabel, QPushButton, QRadioButton, QTableWidget
 from short_library_helpers import full_library, scan, short_library
@@ -32,8 +33,8 @@ def test_make_writes_files_and_updates_status(tmp_path: Path) -> None:
     window = _window(db_path=db_path)
     _click_make(window=window)
     status = window.findChild(QLabel, "status")
-    assert (tmp_path / "sunset-01.json").is_file()
-    assert (tmp_path / "sunset-01.xml").is_file()
+    assert len(timestamped_outputs(folder=tmp_path, ending="beach-sunset", extension="json")) == 1
+    assert len(timestamped_outputs(folder=tmp_path, ending="beach-sunset", extension="xml")) == 1
     assert status.text().startswith("Made sunset (")
     assert "0:04" in status.text()
 
@@ -46,13 +47,13 @@ def test_date_warning_cancel_and_confirm(tmp_path: Path) -> None:
     dates.setChecked(True)
     _click_make(window=window)
     assert cancel.buttons == ["Make it anyway"]
-    assert (tmp_path / "sunset-01.json").exists() is False
+    assert len(timestamped_outputs(folder=tmp_path, ending="beach-sunset", extension="json")) == 0
     confirm = _FakeConfirm(answers=[True])
     window = _window(db_path=db_path, confirm=confirm)
     dates = window.findChild(QCheckBox, "different_dates")
     dates.setChecked(True)
     _click_make(window=window)
-    assert (tmp_path / "sunset-01.xml").is_file()
+    assert len(timestamped_outputs(folder=tmp_path, ending="beach-sunset", extension="xml")) == 1
 
 
 def test_short_warning_cancel_and_confirm(tmp_path: Path) -> None:
@@ -62,12 +63,12 @@ def test_short_warning_cancel_and_confirm(tmp_path: Path) -> None:
     _click_make(window=window)
     assert "The shorter one would be 0:08." in cancel.messages[0]
     assert cancel.buttons == ["Make the shorter one"]
-    assert (tmp_path / "sunset-01.json").exists() is False
+    assert len(timestamped_outputs(folder=tmp_path, ending="beach-sunset", extension="json")) == 0
     confirm = _FakeConfirm(answers=[True])
     window = _window(db_path=db_path, confirm=confirm)
     _click_make(window=window)
     status = window.findChild(QLabel, "status")
-    assert (tmp_path / "sunset-01.xml").is_file()
+    assert len(timestamped_outputs(folder=tmp_path, ending="beach-sunset", extension="xml")) == 1
     assert "0:08" in status.text()
 
 
@@ -79,8 +80,8 @@ def test_both_warnings_then_make_the_shorter_video(tmp_path: Path) -> None:
     dates.setChecked(True)
     _click_make(window=window)
     assert confirm.buttons == ["Make it anyway", "Make the shorter one"]
-    assert (tmp_path / "sunset-01.json").is_file()
-    assert (tmp_path / "sunset-01.xml").is_file()
+    assert len(timestamped_outputs(folder=tmp_path, ending="beach-sunset", extension="json")) == 1
+    assert len(timestamped_outputs(folder=tmp_path, ending="beach-sunset", extension="xml")) == 1
 
 
 class _FakeConfirm:

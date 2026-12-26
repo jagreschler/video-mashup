@@ -39,7 +39,7 @@ class MakeSeamlessMashup:
         if topic is not None:
             base_name = topic
         finder = FindNextMashupPath()
-        json_path = finder.call(folder=output_folder, song_name=base_name)
+        json_path = finder.call(folder=output_folder, topic=base_name)
         planner = PlanMashup()
         planner.call(
             db_path=db_path, output_path=json_path, video_names=chosen_names,

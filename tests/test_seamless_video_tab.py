@@ -5,6 +5,7 @@ from pathlib import Path
 
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 
+from mashup_output_helpers import timestamped_outputs
 from one_date_helpers import clip
 from short_library_helpers import scan
 from PySide6.QtWidgets import (
@@ -21,10 +22,11 @@ def test_seamless_make_writes_files_without_a_song(tmp_path: Path) -> None:
     length.setValue(5)
     _click_make(window=window)
     status = window.findChild(QLabel, "seamless_status")
-    json_path = tmp_path / "beach-01.json"
-    xml_path = tmp_path / "beach-01.xml"
-    assert json_path.is_file()
-    assert xml_path.is_file()
+    json_files = timestamped_outputs(folder=tmp_path, ending="beach", extension="json")
+    xml_files = timestamped_outputs(folder=tmp_path, ending="beach", extension="xml")
+    assert len(json_files) == 1
+    assert len(xml_files) == 1
+    json_path = json_files[0]
     assert status.text().startswith("Made seamless mash-up (")
     plan = json.loads(json_path.read_text())
     assert len(plan["shots"]) > 0
@@ -36,7 +38,7 @@ def test_seamless_make_requires_a_source(tmp_path: Path) -> None:
     _click_make(window=window)
     status = window.findChild(QLabel, "seamless_status")
     assert status.text() == "Choose a source before making a mash-up."
-    assert (tmp_path / "seamless-01.json").exists() is False
+    assert len(timestamped_outputs(folder=tmp_path, ending="seamless", extension="json")) == 0
 
 
 def test_seamless_date_warning_cancel_writes_nothing(tmp_path: Path) -> None:
@@ -49,8 +51,8 @@ def test_seamless_date_warning_cancel_writes_nothing(tmp_path: Path) -> None:
     length.setValue(5)
     _click_make(window=window)
     assert confirm.buttons == ["Make it anyway"]
-    assert (tmp_path / "beach-01.json").exists() is False
-    assert (tmp_path / "beach-01.xml").exists() is False
+    assert len(timestamped_outputs(folder=tmp_path, ending="beach", extension="json")) == 0
+    assert len(timestamped_outputs(folder=tmp_path, ending="beach", extension="xml")) == 0
 
 
 class _FakeConfirm:
