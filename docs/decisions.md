@@ -706,6 +706,12 @@ When `export` writes a mash-up for a song that has template cuts, the song audio
 
 This snapshot is version `0.111.0`.
 
+## 2026-12-26 — Match and link song templates to scanned MP3s
+
+`FindAudioMatchesForTemplate` suggests scanned MP3s for a template name by shared words, ignoring dates, version tokens, and noise words such as `edit` and `mp3`. A search string filters every scanned MP3 by case-insensitive words in the name or path. `LinkSongTemplateToAudio` moves the template onto the MP3's `songs` row, refreshes `song_template_count` on both songs through `SongTemplateDeleted` and `SongTemplateCreated`, and deletes the old MP4-only song when no templates or audio files remain on it.
+
+This snapshot is version `0.112.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

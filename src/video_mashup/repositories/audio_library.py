@@ -72,10 +72,7 @@ class AudioLibrary:
             return ()
         connection = self._connect()
         try:
-            rows = connection.execute(
-                _SELECT + " WHERE song_id = ? ORDER BY name",
-                (song_id,),
-            ).fetchall()
+            rows = connection.execute(_SELECT + " WHERE song_id = ? ORDER BY name", (song_id,)).fetchall()
         finally:
             connection.close()
         files = self._files(rows=rows)
@@ -100,13 +97,24 @@ class AudioLibrary:
             return 0
         connection = self._connect()
         try:
-            row = connection.execute(
-                "SELECT COUNT(DISTINCT song_id) FROM audio_files WHERE song_id IS NOT NULL",
-            ).fetchone()
+            row = connection.execute("SELECT COUNT(DISTINCT song_id) FROM audio_files WHERE song_id IS NOT NULL").fetchone()
         finally:
             connection.close()
         counted = int(row[0])
         return counted
+
+    def find_by_path(self, *, path: str) -> AudioFile | None:
+        if self._path.is_file() is False:
+            return None
+        connection = self._connect()
+        try:
+            row = connection.execute(_SELECT + " WHERE path = ?", (path,)).fetchone()
+        finally:
+            connection.close()
+        if row is None:
+            return None
+        files = self._files(rows=(row,))
+        return files[0]
 
     def list_all(self) -> tuple[AudioFile, ...]:
         if self._path.is_file() is False:
@@ -122,11 +130,7 @@ class AudioLibrary:
     def _files(self, *, rows) -> tuple[AudioFile, ...]:
         files = []
         for row in rows:
-            audio = AudioFile(
-                path=row[0], name=row[1], created_at=row[2], song_id=row[3],
-                file_size=row[4], mtime_ns=row[5],
-            )
-            files.append(audio)
+            files.append(AudioFile(path=row[0], name=row[1], created_at=row[2], song_id=row[3], file_size=row[4], mtime_ns=row[5]))
         return tuple(files)
 
     def _hidden(self, *, stored: Path) -> bool:

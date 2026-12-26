@@ -46,6 +46,7 @@ A command does one job. The class name is a verb, and the method is `call`. Call
 - `ReplaceSongMasterTemplate` reads a corrected song XML, deletes that song's existing templates, and saves one master template named after the song. The song keeps its video source path and artist. File: `src/video_mashup/commands/replace_song_master_template.py`.
 - `LinkSongAudio` links one audio file to a saved song when an audio path is present. File: `src/video_mashup/commands/link_song_audio.py`.
 - `DeleteSongTemplate` deletes one song template by name and publishes `SongTemplateDeleted` when the template existed. File: `src/video_mashup/commands/delete_song_template.py`.
+- `LinkSongTemplateToAudio` moves one song template onto a scanned MP3's song row and refreshes both template counts. File: `src/video_mashup/commands/link_song_template_to_audio.py`.
 - `RefreshSongTemplateCount` recounts one song's templates and writes `songs.song_template_count`. File: `src/video_mashup/commands/refresh_song_template_count.py`.
 - `PruneMissingMashups` deletes mash-up history rows whose project and XML files are both gone, and clears a missing XML path. File: `src/video_mashup/commands/prune_missing_mashups.py`.
 - `RefineMatchCut` searches a native-frame window and returns the tightest visual cut. The landing time stays at or after the destination video's forward cursor. File: `src/video_mashup/commands/refine_match_cut.py`.
@@ -61,6 +62,7 @@ A query answers a question and leaves the files alone.
 - `FindVideoFiles` returns the relative paths of videos under a folder. File: `src/video_mashup/queries/find_video_files.py`.
 - `FindAudioFiles` returns the relative paths of audio files under a folder, skipping hidden names. File: `src/video_mashup/queries/find_audio_files.py`.
 - `FindAudioForSong` picks one indexed audio file whose cleaned title tokens match a song name. File: `src/video_mashup/queries/find_audio_for_song.py`.
+- `FindAudioMatchesForTemplate` suggests scanned MP3s for a template name, or searches those MP3s by text. File: `src/video_mashup/queries/find_audio_matches_for_template.py`.
 - `FindProjectFiles` returns the `.json` project files directly inside a folder, sorted by filename. File: `src/video_mashup/queries/find_project_files.py`.
 - `FindPreviewClips` returns every clip index, or 12 evenly spaced indexes when a mash-up has more than 12 clips. File: `src/video_mashup/queries/find_preview_clips.py`.
 - `DefaultDbPath` returns `~/.video-mashup/fingerprints.sqlite3`. File: `src/video_mashup/queries/default_db_path.py`.
