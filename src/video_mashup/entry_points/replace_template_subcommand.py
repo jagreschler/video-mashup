@@ -13,9 +13,9 @@ class ReplaceTemplateSubcommand:
         if chosen_db is None:
             default_db = DefaultDbPath()
             chosen_db = default_db.call()
-        tracks = self._song_tracks(text=song_tracks)
         replace_template_command = ReplaceSongMasterTemplate()
         try:
+            tracks = self._song_tracks(text=song_tracks)
             song = replace_template_command.call(
                 song_name=song_name, xml_path=xml_path, db_path=chosen_db,
                 quiet_track=quiet_track, song_tracks=tracks, audio_path=audio_path,

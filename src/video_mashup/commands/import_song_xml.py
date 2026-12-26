@@ -1,15 +1,14 @@
 from datetime import datetime, timezone
 from pathlib import Path
 
+from video_mashup.commands.link_song_audio import LinkSongAudio
 from video_mashup.events.domain_event_bus import DomainEventBus
 from video_mashup.events.song_template_created import SongTemplateCreated
 from video_mashup.factories.build_event_bus import BuildEventBus
 from video_mashup.queries.extract_song_cuts import ExtractSongCuts
 from video_mashup.queries.read_song_xml import ReadSongXml
-from video_mashup.repositories.audio_library import AudioLibrary
 from video_mashup.repositories.song_library import SongLibrary
 from video_mashup.repositories.song_template_store import SongTemplateStore
-from video_mashup.value_objects.audio_file import AudioFile
 from video_mashup.value_objects.song_cuts import SongCuts
 from video_mashup.value_objects.song_template import SongTemplate
 
@@ -56,10 +55,12 @@ class ImportSongXml:
             library=library, db_path=db_path, song_name=song_name, source_path=source_path,
             template=template, created_at=created_at, template_name=template_name, event_bus=bus,
         )
-        self._link_audio(
-            library=library, db_path=db_path, song_name=song_name,
-            resolved_audio=resolved_audio, created_at=created_at,
-        )
+        song_id = library.find_id(name=song_name)
+        if song_id is not None:
+            link_song_audio_command = LinkSongAudio()
+            link_song_audio_command.call(
+                db_path=db_path, song_id=song_id, audio_path=resolved_audio, created_at=created_at,
+            )
         return song
 
     def _save_template(
@@ -83,16 +84,3 @@ class ImportSongXml:
             db_path=db_path, song_id=song_id, template_name=resolved_template_name,
         )
         event_bus.publish(event=event)
-
-    def _link_audio(
-        self, *, library: SongLibrary, db_path: str, song_name: str,
-        resolved_audio: str | None, created_at: str,
-    ) -> None:
-        if resolved_audio is None:
-            return
-        song_id = library.find_id(name=song_name)
-        audio_file = Path(resolved_audio)
-        audio_name = audio_file.stem
-        audio = AudioFile(path=resolved_audio, name=audio_name, created_at=created_at, song_id=song_id)
-        audio_library = AudioLibrary(path=db_path)
-        audio_library.save(audio=audio)

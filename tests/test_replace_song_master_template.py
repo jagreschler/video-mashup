@@ -113,3 +113,15 @@ def test_replace_template_cli_uses_quiet_track(tmp_path: Path) -> None:
     stored = library.find(name="sunset")
     assert stored is not None
     assert stored.song_template_count == 1
+
+
+def test_replace_template_cli_rejects_invalid_song_tracks(tmp_path: Path) -> None:
+    db_path, _video = save_song_with_templates(folder=tmp_path)
+    xml_path = tmp_path / "sunset_master.xml"
+    write_master_xml(path=xml_path, quiet=(), song=((0, 30),))
+    result = run_cli([
+        "replace-template", "sunset", str(xml_path), "--db", str(db_path), "--song-tracks", "abc",
+    ])
+    assert result.returncode != 0
+    assert result.stderr != ""
+    assert "Traceback" not in result.stderr

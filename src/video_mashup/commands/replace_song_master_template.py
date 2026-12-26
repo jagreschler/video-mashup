@@ -1,15 +1,14 @@
 from datetime import datetime, timezone
 from pathlib import Path
 
+from video_mashup.commands.link_song_audio import LinkSongAudio
 from video_mashup.events.domain_event_bus import DomainEventBus
 from video_mashup.events.song_template_created import SongTemplateCreated
 from video_mashup.factories.build_event_bus import BuildEventBus
 from video_mashup.queries.extract_song_cuts import ExtractSongCuts
 from video_mashup.queries.read_song_xml import ReadSongXml
-from video_mashup.repositories.audio_library import AudioLibrary
 from video_mashup.repositories.song_library import SongLibrary
 from video_mashup.repositories.song_template_store import SongTemplateStore
-from video_mashup.value_objects.audio_file import AudioFile
 from video_mashup.value_objects.song_cuts import SongCuts
 from video_mashup.value_objects.song_template import SongTemplate
 
@@ -48,7 +47,10 @@ class ReplaceSongMasterTemplate:
             ignored_video_clips=template.ignored_video_clips,
         )
         library.save(song=song)
-        self._link_audio(song_id=song_id, db_path=db_path, resolved_audio=resolved_audio, created_at=created_at)
+        link_song_audio_command = LinkSongAudio()
+        link_song_audio_command.call(
+            db_path=db_path, song_id=song_id, audio_path=resolved_audio, created_at=created_at,
+        )
         bus = event_bus
         if bus is None:
             builder = BuildEventBus()
@@ -66,13 +68,3 @@ class ReplaceSongMasterTemplate:
             return existing.audio_path
         return template.audio_path
 
-    def _link_audio(
-        self, *, song_id: int, db_path: str, resolved_audio: str | None, created_at: str,
-    ) -> None:
-        if resolved_audio is None:
-            return
-        audio_file = Path(resolved_audio)
-        audio_name = audio_file.stem
-        audio = AudioFile(path=resolved_audio, name=audio_name, created_at=created_at, song_id=song_id)
-        audio_library = AudioLibrary(path=db_path)
-        audio_library.save(audio=audio)
