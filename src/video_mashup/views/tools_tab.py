@@ -1,12 +1,8 @@
-from pathlib import Path
+from PySide6.QtWidgets import QTabWidget, QVBoxLayout, QWidget
 
-from PySide6.QtWidgets import (
-    QFileDialog, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget,
-)
-
-from video_mashup.commands.scan_audio import ScanAudio
-from video_mashup.views.background_task_runner import BackgroundTaskRunner
 from video_mashup.views.import_song_template_section import ImportSongTemplateSection
+from video_mashup.views.link_templates_section import LinkTemplatesSection
+from video_mashup.views.scan_audio_section import ScanAudioSection
 from video_mashup.views.status_bar import StatusBar
 
 
@@ -22,7 +18,6 @@ class ToolsTab(QWidget):
         self._metadata_reader = metadata_reader
         self._choose_xml_file = choose_xml_file
         self._status_bar = status_bar
-        self._report = None
         self._build()
 
     def _build(self) -> None:
@@ -30,100 +25,30 @@ class ToolsTab(QWidget):
         layout.setContentsMargins(12, 12, 12, 12)
         layout.setSpacing(8)
         self.setLayout(layout)
-        layout.addWidget(QLabel("Scan Audio"))
-        row = QHBoxLayout()
-        self._folder = QLineEdit()
-        self._folder.setObjectName("scan_audio_folder")
-        self._folder.setPlaceholderText("Choose a folder of audio files...")
-        row.addWidget(self._folder)
-        choose = QPushButton("Choose Folder...")
-        choose.setObjectName("choose_audio_folder")
-        choose.clicked.connect(self._choose)
-        row.addWidget(choose)
-        layout.addLayout(row)
-        self._scan_button = QPushButton("Scan Audio")
-        self._scan_button.setObjectName("scan_audio_button")
-        self._scan_button.clicked.connect(self._scan)
-        layout.addWidget(self._scan_button)
-        self._status = QLabel("")
-        self._status.setObjectName("scan_audio_status")
-        self._status.setWordWrap(True)
-        layout.addWidget(self._status)
+        tabs = QTabWidget()
+        tabs.setObjectName("tools_subtabs")
+        self._scan_section = ScanAudioSection(
+            db_path=self._db_path, on_songs_changed=self._handle_songs_changed,
+            choose_folder=self._choose_folder, metadata_reader=self._metadata_reader,
+            status_bar=self._status_bar,
+        )
         self._import_section = ImportSongTemplateSection(
-            db_path=self._db_path, on_songs_changed=self._on_songs_changed,
+            db_path=self._db_path, on_songs_changed=self._handle_songs_changed,
             choose_xml_file=self._choose_xml_file,
         )
-        layout.addWidget(self._import_section, 1)
-        self._runner = BackgroundTaskRunner(parent=self)
-        self._runner.progressed.connect(self._on_progress)
-        self._runner.succeeded.connect(self._scan_done)
-        self._runner.failed.connect(self._scan_failed)
+        self._link_section = LinkTemplatesSection(
+            db_path=self._db_path, on_songs_changed=self._handle_songs_changed,
+        )
+        tabs.addTab(self._scan_section, "Scan Audio")
+        tabs.addTab(self._import_section, "Import Template")
+        tabs.addTab(self._link_section, "Link Templates")
+        layout.addWidget(tabs)
 
     def reload_songs(self) -> None:
         self._import_section.reload_songs()
+        self._link_section.reload_songs()
 
-    def _choose(self) -> None:
-        folder = ""
-        if self._choose_folder is not None:
-            folder = self._choose_folder()
-        else:
-            folder = QFileDialog.getExistingDirectory(self, "Choose audio folder")
-        if folder is None or folder == "":
-            return
-        self._folder.setText(folder)
-
-    def _scan(self) -> None:
-        raw = self._folder.text()
-        folder = raw.strip()
-        if folder == "":
-            self._status.setText("Choose a folder of audio files.")
-            return
-        folder_path = Path(folder)
-        if folder_path.is_dir() is False:
-            self._status.setText("Audio folder not found.")
-            return
-        if self._runner.is_running() is True:
-            return
-        self._scan_folder = folder
-        self._scan_button.setEnabled(False)
-        if self._status_bar is not None:
-            self._status_bar.start(label="Scanning audio...")
-        self._runner.start(work=self._scan_work)
-
-    def _scan_work(self, report):
-        self._report = report
-        scanner = ScanAudio()
-        result = scanner.call(
-            folder=self._scan_folder, db_path=self._db_path, metadata_reader=self._metadata_reader,
-            progress=self._scan_progress,
-        )
-        return result
-
-    def _scan_progress(self, index: int, total: int, name: str) -> None:
-        report = self._report
-        if report is None:
-            return
-        label = f"Scanning audio ({index}/{total}): {name}"
-        report(index, total, label)
-
-    def _on_progress(self, done: int, total: int, label: str) -> None:
-        if self._status_bar is None:
-            return
-        self._status_bar.update_progress(done=done, total=total, label=label)
-
-    def _scan_done(self, result) -> None:
-        summary = f"{result.saved} audio file(s), {result.songs_created} song(s) created ({result.matched} matched)"
-        if result.skipped > 0:
-            summary = f"{summary}, {result.skipped} unchanged skipped"
-        self._status.setText(summary)
-        self._scan_button.setEnabled(True)
-        if self._status_bar is not None:
-            self._status_bar.finish()
+    def _handle_songs_changed(self) -> None:
+        self.reload_songs()
         if self._on_songs_changed is not None:
             self._on_songs_changed()
-
-    def _scan_failed(self, error) -> None:
-        self._status.setText(str(error))
-        self._scan_button.setEnabled(True)
-        if self._status_bar is not None:
-            self._status_bar.finish()

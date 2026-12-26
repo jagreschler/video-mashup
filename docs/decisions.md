@@ -712,6 +712,12 @@ This snapshot is version `0.111.0`.
 
 This snapshot is version `0.112.0`.
 
+## 2026-12-26 — Split Tools into sub-tabs and link templates to MP3s
+
+The Tools tab has three sub-tabs: Scan Audio, Import Template, and Link Templates. Link Templates lists saved templates, shows the song and audio file currently linked to the selected template, suggests matching scanned MP3s, and can search every scanned MP3. Linking moves the template onto the chosen MP3's song row and refreshes the song lists.
+
+This snapshot is version `0.113.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.
