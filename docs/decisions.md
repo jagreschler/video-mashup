@@ -688,6 +688,12 @@ This snapshot is version `0.107.0`.
 
 This snapshot is version `0.108.0`.
 
+## 2026-12-26 — Delete a bad song template from the command line
+
+`delete-template` is Step 3 of the song-cut review workflow. It wires `DeleteSongTemplate` to the CLI so one saved template can be removed by name. The song row stays, other templates for that song stay, and `SongTemplateDeleted` refreshes `songs.song_template_count`. A missing name prints `Template not found` and exits 1.
+
+This snapshot is version `0.109.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

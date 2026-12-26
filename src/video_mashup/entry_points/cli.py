@@ -2,6 +2,7 @@ from importlib.metadata import version
 
 from video_mashup.entry_points.candidates_subcommand import candidates_subcommand
 from video_mashup.entry_points.cli_parser import build_parser
+from video_mashup.entry_points.delete_template_subcommand import DeleteTemplateSubcommand
 from video_mashup.entry_points.embed_subcommand import embed_subcommand
 from video_mashup.entry_points.export_review_subcommand import ExportReviewSubcommand
 from video_mashup.entry_points.export_subcommand import export_subcommand
@@ -80,6 +81,10 @@ def main(argv: list[str] | None = None) -> None:
             song_name=arguments.song, xml_path=arguments.xml_path, db_path=arguments.db,
             quiet_track=arguments.quiet_track, song_tracks=arguments.song_tracks, audio_path=arguments.audio,
         )
+        return
+    if arguments.command == "delete-template":
+        runner = DeleteTemplateSubcommand()
+        runner.call(name=arguments.name, db_path=arguments.db)
         return
     if arguments.command == "prune":
         prune_subcommand(folder=arguments.folder, db_path=arguments.db)

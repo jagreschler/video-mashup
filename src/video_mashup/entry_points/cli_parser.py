@@ -93,6 +93,11 @@ def build_parser(*, package_version: str) -> argparse.ArgumentParser:
     replace_template.add_argument("--quiet-track", type=int, default=None)
     replace_template.add_argument("--song-tracks", default="1,2")
     replace_template.add_argument("--audio", default=None)
+    delete_template = subcommands.add_parser(
+        "delete-template", help="Delete one saved song template by name.",
+    )
+    delete_template.add_argument("name")
+    delete_template.add_argument("--db", default=None)
     prune = subcommands.add_parser("prune", help="Remove cached videos and mash-up history whose files are no longer on disk.")
     prune.add_argument("folder", nargs="?", default=None)
     prune.add_argument("--db", default=None)
