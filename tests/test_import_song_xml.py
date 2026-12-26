@@ -85,7 +85,7 @@ def test_import_song_xml_rerun_updates_the_same_row(tmp_path: Path) -> None:
     assert len(listed) == 1
     assert updated.cuts == (1.0,)
     assert listed[0].speaking_ranges == ((0.0, 1.0),)
-    assert listed[0].audio_path is None
+    assert listed[0].audio_path == str(tmp_path / "sunset.mp3")
 
 
 def _write_song(*, folder: Path, stem: str, track1, track2, track3):

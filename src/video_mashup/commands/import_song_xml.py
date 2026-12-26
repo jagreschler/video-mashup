@@ -14,7 +14,7 @@ class ImportSongXml:
     def call(
         self, *, xml_path: str, db_path: str, speaking_track: int | None = None,
         song_tracks: tuple[int, ...] = (1, 2), name: str | None = None, audio_path: str | None = None,
-        artist: str = "",
+        artist: str = "", template_name: str | None = None,
     ) -> SongCuts:
         reader = ReadSongXml()
         template = reader.call(xml_path=xml_path, speaking_track=speaking_track, song_tracks=song_tracks)
@@ -26,6 +26,13 @@ class ImportSongXml:
         resolved_audio = template.audio_path
         if audio_path is not None:
             resolved_audio = audio_path
+        library = SongLibrary(path=db_path)
+        existing = library.find(name=song_name)
+        if existing is not None:
+            if artist == "":
+                artist = existing.artist
+            if resolved_audio is None:
+                resolved_audio = existing.audio_path
         xml_file = Path(xml_path)
         source_path = str(xml_file)
         now = datetime.now(timezone.utc)
@@ -35,11 +42,10 @@ class ImportSongXml:
             duration_seconds=template.duration_seconds, cuts=cuts, created_at=created_at,
             speaking_ranges=speaking, artist=artist,
         )
-        library = SongLibrary(path=db_path)
         library.save(song=song)
         self._save_template(
             library=library, db_path=db_path, song_name=song_name, source_path=source_path,
-            template=template, created_at=created_at,
+            template=template, created_at=created_at, template_name=template_name,
         )
         self._link_audio(
             library=library, db_path=db_path, song_name=song_name,
@@ -49,14 +55,19 @@ class ImportSongXml:
 
     def _save_template(
         self, *, library: SongLibrary, db_path: str, song_name: str, source_path: str,
-        template: SongTemplate, created_at: str,
+        template: SongTemplate, created_at: str, template_name: str | None,
     ) -> None:
         song_id = library.find_id(name=song_name)
         if song_id is None:
             return
+        resolved_template_name = song_name
+        if template_name is not None:
+            stripped = template_name.strip()
+            if stripped != "":
+                resolved_template_name = stripped
         store = SongTemplateStore(path=db_path)
         store.save(
-            song_id=song_id, name=song_name, source_path=source_path,
+            song_id=song_id, name=resolved_template_name, source_path=source_path,
             duration_seconds=template.duration_seconds, created_at=created_at, cuts=template.segments,
         )
 

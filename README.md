@@ -91,7 +91,7 @@ The window has three tabs: Music Video, Seamless Video, and Tools.
 Music Video lists scanned topics and songs. Choose a topic or one folder inside it, a song, and Landscape or Portrait, then press Make.
 Seamless Video makes a mash-up without a song. Choose a topic or specific videos, a length in seconds, and Landscape or Portrait, then press Make.
 Tools can scan a folder of audio files. Choose Folder picks the folder, and Scan Audio creates songs and refreshes the Music Video song list.
-Tools can also import a Filmora XML song template. Choose XML lists the audio tracks, Quiet track picks the track with the quiet sections, and Import Song Template saves the song and refreshes the Music Video song list.
+Tools can also import a Filmora XML song template. Choose XML lists the audio tracks, Quiet track picks the track with the quiet sections, Song picks an existing song or New song, Template name is optional and defaults to the song title, and Import Song Template saves the song and refreshes the Music Video song list.
 Different dates is off unless you check it. When it is checked and every video of that shape has the same date, the window asks before making anything. Make it anyway continues.
 When the chosen videos cannot fill the song, the window says there is not enough content and shows the shorter length. Make the shorter one makes that shorter video.
 Cancel closes the question and makes nothing.
