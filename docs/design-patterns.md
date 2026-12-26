@@ -36,7 +36,6 @@ A command does one job. The class name is a verb, and the method is `call`. Call
 - `ForgetVideos` removes matching videos, frames, and refined cuts from SQLite and leaves the files on disk. File: `src/video_mashup/commands/forget_videos.py`.
 - `SaveMatchCuts` compares videos and replaces the saved match-cut table, printing progress for each pair. File: `src/video_mashup/commands/save_match_cuts.py`.
 - `EnsureMatchCuts` fills and saves a missing, stale, or mixed match-cut table before `plan` reuses it. File: `src/video_mashup/commands/ensure_match_cuts.py`.
-- `ServeUi` starts a local page on `127.0.0.1` and stops it on Ctrl+C. File: `src/video_mashup/commands/serve_ui.py`.
 - `OpenDesktopUi` loads the desktop choices and opens the mash-up window. File: `src/video_mashup/commands/open_desktop_ui.py`.
 - `MakeMashup` checks the topic, folder, and song, plans one variety song mash-up, and returns the export result. File: `src/video_mashup/commands/make_mashup.py`.
 - `PruneMissingMashups` deletes mash-up history rows whose project and XML files are both gone, and clears a missing XML path. File: `src/video_mashup/commands/prune_missing_mashups.py`.
@@ -78,9 +77,6 @@ A query answers a question and leaves the files alone.
 - `FindVideoFolders` lists the folders inside every topic, with each folder's videos. File: `src/video_mashup/queries/find_video_folders.py`.
 - `FindMakeVideos` returns the video paths Make should use for a topic or one folder, and rejects an unknown topic or folder. File: `src/video_mashup/queries/find_make_videos.py`.
 - `NeedsDateWarning` returns whether Make should warn that Different dates cannot do anything for the chosen shape. File: `src/video_mashup/queries/needs_date_warning.py`.
-- `ReadMakeRequest` reads the Make form fields and returns the chosen topic, folder, song, shape, date setting, Make it anyway choice, and Make the shorter one choice. File: `src/video_mashup/queries/read_make_request.py`.
-- `ReadFormChoices` reads the song, shape and dates box from the page address and falls back to the plain defaults. File: `src/video_mashup/queries/read_form_choices.py`.
-- `ReadFormFields` reads the Make form body and returns nothing when the length or text cannot be read. File: `src/video_mashup/queries/read_form_fields.py`.
 - `LoadUiChoices` reads the topics, folders and songs for the desktop window. File: `src/video_mashup/queries/load_ui_choices.py`.
 - `FindNextMashupPath` returns the next free numbered project path for a song in a folder. File: `src/video_mashup/queries/find_next_mashup_path.py`.
 - `FindGroupVideos` returns the stored paths of videos in one group, sorted. File: `src/video_mashup/queries/find_group_videos.py`.
@@ -211,7 +207,7 @@ An entry point is the command-line program. It reads the arguments and calls the
 - `rename_group_subcommand.py` checks the database, then calls `RenameGroup`. File: `src/video_mashup/entry_points/rename_group_subcommand.py`.
 - `forget_subcommand.py` checks that a path or group was given, then calls `ForgetVideos`. File: `src/video_mashup/entry_points/forget_subcommand.py`.
 - `matches_subcommand.py` checks the database and flags, then calls `SaveMatchCuts` and prints each compared pair. File: `src/video_mashup/entry_points/matches_subcommand.py`.
-- `ui_subcommand.py` checks the database, then calls `ServeUi`. File: `src/video_mashup/entry_points/ui_subcommand.py`.
+- `ui_subcommand.py` checks the database, then calls `OpenDesktopUi`. File: `src/video_mashup/entry_points/ui_subcommand.py`.
 
 ## Factory
 
@@ -261,9 +257,3 @@ A view is a desktop window or dialog. It shows choices and asks before a mash-up
 An error is a failure a caller can catch. It has no `call`.
 
 - `NotEnoughContentError` means a variety plan could make at least one clip but not a full video. It keeps the shorter shots and their length. File: `src/video_mashup/errors/not_enough_content_error.py`.
-
-## Handler
-
-A handler answers one kind of request.
-
-- `UiRequestHandler` checks the Host and Origin headers, shows the form, and makes one mash-up. File: `src/video_mashup/handlers/ui_request_handler.py`.
