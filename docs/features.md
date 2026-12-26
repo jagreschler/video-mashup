@@ -12,6 +12,8 @@ Group scanned songs by a clean title and pick a default version. A leading date 
 
 Read a Final Cut Pro 7 song XML. Audio Track 1 clips are speaking parts, Audio Track 2 clips are the remaining song cuts, and later audio tracks are ignored. Frame numbers convert with the sequence timebase, including NTSC. The reader also returns the decoded audio path when a Track 1 or Track 2 clip has one. Code: `src/video_mashup/queries/read_song_xml.py`, `src/video_mashup/value_objects/song_template.py`, `src/video_mashup/value_objects/song_segment.py`. Test: `tests/test_read_song_xml.py`.
 
+Import a song XML, or every `.xml` file directly inside a folder, into the song library. Interior segment boundaries become the song cuts, Track 1 ranges are saved as speaking ranges, and a later import of the same name updates that song. An older songs table gains the speaking column and keeps its existing rows. Code: `src/video_mashup/commands/import_song_xml.py`, `src/video_mashup/commands/import_song_xml_folder.py`, `src/video_mashup/queries/read_song_xml.py`, `src/video_mashup/repositories/song_library.py`, `src/video_mashup/value_objects/song_cuts.py`. Test: `tests/test_import_song_xml.py`.
+
 Compute a 64-bit perceptual fingerprint for one frame. Code: `src/video_mashup/commands/compute_frame_hash.py`. Test: `tests/test_compute_frame_hash.py`.
 
 Skip re-sampling a video whose path, size, modified time, and sample rate already match the database. Code: `src/video_mashup/commands/scan_videos.py`, `src/video_mashup/repositories/fingerprint_store.py`. Test: `tests/test_scan_cache.py`.
