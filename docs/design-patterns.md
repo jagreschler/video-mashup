@@ -290,7 +290,9 @@ A view is a desktop window or dialog. It shows choices and asks before a mash-up
 - `ImportSongTemplateSection` chooses a Filmora XML file, lists its audio tracks, picks a new or existing song, and imports the song template. File: `src/video_mashup/views/import_song_template_section.py`.
 - `ExistingSongPicker` searches saved songs for Import Song Template and can switch to New song. File: `src/video_mashup/views/existing_song_picker.py`.
 - `SongXmlChooser` chooses a Filmora XML file and lists its audio tracks. File: `src/video_mashup/views/song_xml_chooser.py`.
-- `SongPicker` searches song groups, shows one row per group, highlights a templated song, can pick a version, and can reload the song groups. File: `src/video_mashup/views/song_picker.py`.
+- `SongPicker` searches song groups, shows a templates section above the full song table, highlights a templated song, can pick a version, and can reload the song groups. File: `src/video_mashup/views/song_picker.py`.
+- `TemplatedSongsSection` lists song groups that already have a template, shows an empty-state label when none do, and reports the selected group. File: `src/video_mashup/views/templated_songs_section.py`.
+- `SongGroupTable` builds a two-column song table and fills it from song groups. File: `src/video_mashup/views/song_group_table.py`.
 - `StyleTemplatedSongRow` paints a templated song row with a light green background and dark green text. File: `src/video_mashup/views/style_templated_song_row.py`.
 - `SourcePicker` chooses a topic or a custom list of scanned videos, and can preview the files. File: `src/video_mashup/views/source_picker.py`.
 - `AddVideosDialog` searches scanned videos and returns the checked paths. File: `src/video_mashup/views/add_videos_dialog.py`.

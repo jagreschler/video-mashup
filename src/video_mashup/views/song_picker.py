@@ -1,12 +1,11 @@
-from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QAbstractItemView, QCheckBox, QComboBox, QHeaderView, QLabel, QLineEdit,
-    QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
+    QCheckBox, QComboBox, QLabel, QLineEdit, QVBoxLayout, QWidget,
 )
 
 from video_mashup.presenters.format_length import FormatLength
 from video_mashup.value_objects.song_group import SongGroup
-from video_mashup.views.style_templated_song_row import StyleTemplatedSongRow
+from video_mashup.views.song_group_table import SongGroupTable
+from video_mashup.views.templated_songs_section import TemplatedSongsSection
 
 
 class SongPicker(QWidget):
@@ -15,6 +14,7 @@ class SongPicker(QWidget):
         self._groups = song_groups
         self._visible: tuple[SongGroup, ...] = ()
         self._build()
+        self._templated.set_song_groups(song_groups=song_groups)
         self._show_matches(query="")
 
     def selected_song_name(self) -> str | None:
@@ -23,6 +23,7 @@ class SongPicker(QWidget):
 
     def set_song_groups(self, *, song_groups: tuple[SongGroup, ...]) -> None:
         self._groups = song_groups
+        self._templated.set_song_groups(song_groups=song_groups)
         query = self._search.text()
         self._show_matches(query=query)
 
@@ -31,12 +32,17 @@ class SongPicker(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(6)
         self.setLayout(layout)
+        self._templated = TemplatedSongsSection(on_group_selected=self._on_templated)
+        layout.addWidget(self._templated)
+        layout.addWidget(QLabel("All songs"))
         self._search = QLineEdit()
         self._search.setObjectName("song_search")
         self._search.setPlaceholderText("Search songs...")
         self._search.textChanged.connect(self._on_search)
         layout.addWidget(self._search)
-        self._table = self._song_table()
+        builder = SongGroupTable()
+        self._table = builder.build(object_name="song_table", minimum_height=180)
+        self._table.itemSelectionChanged.connect(self._on_selection)
         layout.addWidget(self._table, 1)
         self._advanced_toggle = QCheckBox("Advanced")
         self._advanced_toggle.setObjectName("advanced_toggle")
@@ -44,22 +50,6 @@ class SongPicker(QWidget):
         layout.addWidget(self._advanced_toggle)
         self._panel = self._advanced_panel()
         layout.addWidget(self._panel)
-
-    def _song_table(self) -> QTableWidget:
-        table = QTableWidget(0, 2)
-        table.setObjectName("song_table")
-        table.setMinimumHeight(180)
-        table.setHorizontalHeaderLabels(["Song", "Length"])
-        table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
-        table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
-        table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
-        vertical = table.verticalHeader()
-        vertical.setVisible(False)
-        header = table.horizontalHeader()
-        header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        header.setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
-        table.itemSelectionChanged.connect(self._on_selection)
-        return table
 
     def _advanced_panel(self) -> QWidget:
         panel = QWidget()
@@ -83,8 +73,30 @@ class SongPicker(QWidget):
             return
         self._panel.setVisible(False)
 
+    def _on_templated(self) -> None:
+        group = self._templated.selected_group()
+        if group is None:
+            return
+        self._clear_table_selection()
+        self._fill_versions(group=group)
+
     def _on_selection(self) -> None:
-        self._fill_versions()
+        items = self._table.selectedItems()
+        if len(items) == 0:
+            return
+        self._templated.clear_selection()
+        row = self._table.currentRow()
+        if row < 0 or row >= len(self._visible):
+            return
+        group = self._visible[row]
+        self._fill_versions(group=group)
+
+    def _clear_table_selection(self) -> None:
+        self._table.blockSignals(True)
+        self._table.clearSelection()
+        model = self._table.selectionModel()
+        model.clearCurrentIndex()
+        self._table.blockSignals(False)
 
     def _show_matches(self, *, query: str) -> None:
         needle = query.casefold()
@@ -106,33 +118,16 @@ class SongPicker(QWidget):
         return False
 
     def _fill_table(self) -> None:
-        self._table.setRowCount(0)
-        formatter = FormatLength()
-        for group in self._visible:
-            row = self._table.rowCount()
-            self._table.insertRow(row)
-            title_item = QTableWidgetItem(group.title)
-            title_item.setTextAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
-            length = formatter.call(seconds=group.default_song.duration_seconds)
-            length_item = QTableWidgetItem(length)
-            length_item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-            self._table.setItem(row, 0, title_item)
-            self._table.setItem(row, 1, length_item)
-            if group.has_template is True:
-                styler = StyleTemplatedSongRow()
-                styler.call(title_item=title_item, length_item=length_item)
+        builder = SongGroupTable()
+        builder.fill(table=self._table, groups=self._visible)
         if len(self._visible) == 0:
             self._version.clear()
             return
         self._table.selectRow(0)
-        self._fill_versions()
+        group = self._visible[0]
+        self._fill_versions(group=group)
 
-    def _fill_versions(self) -> None:
-        row = self._table.currentRow()
-        if row < 0 or row >= len(self._visible):
-            self._version.clear()
-            return
-        group = self._visible[row]
+    def _fill_versions(self, *, group: SongGroup) -> None:
         self._version.clear()
         formatter = FormatLength()
         for version in group.versions:

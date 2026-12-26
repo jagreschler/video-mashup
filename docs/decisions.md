@@ -658,6 +658,12 @@ This snapshot is version `0.101.0`.
 
 This snapshot is version `0.102.0`.
 
+## 2026-12-26 — Music Video lists songs with templates above the full song list
+
+`SongPicker` shows a `TemplatedSongsSection` above the searchable song table. The section lists only groups whose `has_template` flag is true, which already comes from `songs.song_template_count`. Choosing a row there selects that song and clears the main table. Choosing a row in the main table clears the templates section. Reloading song groups refreshes both lists, so an imported template appears in the templates section at once.
+
+This snapshot is version `0.103.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.
