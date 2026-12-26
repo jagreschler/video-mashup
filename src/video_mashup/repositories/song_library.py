@@ -41,13 +41,7 @@ class SongLibrary:
             connection.close()
 
     def find(self, *, name: str) -> SongCuts | None:
-        if self._path.is_file() is False:
-            return None
-        connection = self._connect()
-        try:
-            row = connection.execute(_SELECT + "FROM songs WHERE name = ?", (name,)).fetchone()
-        finally:
-            connection.close()
+        row = self._song_row(query=_SELECT + "FROM songs WHERE name = ?", value=name)
         if row is None:
             return None
         return self._song(row=row)
@@ -96,16 +90,26 @@ class SongLibrary:
             connection.close()
 
     def find_id(self, *, name: str) -> int | None:
-        if self._path.is_file() is False:
-            return None
-        connection = self._connect()
-        try:
-            row = connection.execute("SELECT id FROM songs WHERE name = ?", (name,)).fetchone()
-        finally:
-            connection.close()
+        row = self._song_row(query="SELECT id FROM songs WHERE name = ?", value=name)
         if row is None:
             return None
         return row[0]
+
+    def find_by_id(self, *, song_id: int) -> SongCuts | None:
+        row = self._song_row(query=_SELECT + "FROM songs WHERE id = ?", value=song_id)
+        if row is None:
+            return None
+        return self._song(row=row)
+
+    def delete_by_id(self, *, song_id: int) -> None:
+        if self._path.is_file() is False:
+            return
+        connection = self._connect()
+        try:
+            connection.execute("DELETE FROM songs WHERE id = ?", (song_id,))
+            connection.commit()
+        finally:
+            connection.close()
 
     def list_all(self) -> tuple[SongCuts, ...]:
         if self._path.is_file() is False:
@@ -119,6 +123,16 @@ class SongLibrary:
         for row in rows:
             songs.append(self._song(row=row))
         return tuple(songs)
+
+    def _song_row(self, *, query: str, value):
+        if self._path.is_file() is False:
+            return None
+        connection = self._connect()
+        try:
+            row = connection.execute(query, (value,)).fetchone()
+        finally:
+            connection.close()
+        return row
 
     def _song(self, *, row) -> SongCuts:
         return SongCuts(
