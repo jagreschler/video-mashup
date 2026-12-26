@@ -3,6 +3,7 @@ from importlib.metadata import version
 from video_mashup.entry_points.candidates_subcommand import candidates_subcommand
 from video_mashup.entry_points.cli_parser import build_parser
 from video_mashup.entry_points.embed_subcommand import embed_subcommand
+from video_mashup.entry_points.export_review_subcommand import ExportReviewSubcommand
 from video_mashup.entry_points.export_subcommand import export_subcommand
 from video_mashup.entry_points.forget_subcommand import forget_subcommand
 from video_mashup.entry_points.groups_subcommand import groups_subcommand
@@ -63,6 +64,13 @@ def main(argv: list[str] | None = None) -> None:
         export_subcommand(
             project_path=arguments.project, output_path=arguments.output, fps=arguments.fps, name=arguments.name,
             db_path=arguments.db, audio_path=arguments.audio,
+        )
+        return
+    if arguments.command == "export-review":
+        runner = ExportReviewSubcommand()
+        runner.call(
+            song_name=arguments.song, output_path=arguments.output, db_path=arguments.db, fps=arguments.fps,
+            template_name=arguments.template,
         )
         return
     if arguments.command == "prune":

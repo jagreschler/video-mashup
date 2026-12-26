@@ -64,6 +64,12 @@ When the song has no saved audio path, export uses a matching file from `scan-au
 
 `video-mashup export FOLDER` writes one XML timeline for each `.json` project directly inside FOLDER.
 
+`video-mashup export-review SONG` writes a Filmora XML for reviewing a song's saved cuts against the source music video.
+`--output PATH` chooses the XML file to write.
+`--db PATH` chooses the SQLite file. The default is `~/.video-mashup/fingerprints.sqlite3`.
+`--fps 30` sets the sequence frame rate. The default is 30.
+`--template NAME` chooses one saved song template. The default is the first template for that song.
+
 `video-mashup prune [FOLDER]` removes cached videos, and their stored frames, whose files are no longer on disk. If `FOLDER` is given, only missing videos under that folder are removed.
 Prune also deletes a saved mash-up when both its JSON project and XML timeline are gone.
 If the JSON project is still on disk and the XML file is gone, prune clears the stored XML path and keeps the mash-up.
@@ -116,7 +122,7 @@ Make plans the mash-up and writes the Filmora timeline in the folder where `ui` 
 
 `--no-open` writes the HTML report without opening it in the default browser.
 
-`--output PATH` sets the JSON project file for `plan`, the XML timeline for `export`, or the HTML gallery for `preview`. The `plan` default is `mashup.json`. The `export` default is the project path with a `.xml` suffix. When `export` is given a folder, `--output` is the directory for the XML files.
+`--output PATH` sets the JSON project file for `plan`, the XML timeline for `export` or `export-review`, or the HTML gallery for `preview`. The `plan` default is `mashup.json`. The `export` default is the project path with a `.xml` suffix. When `export` is given a folder, `--output` is the directory for the XML files.
 
 `--target-length 30.0` sets the desired mash-up length in seconds. The default is 30.0.
 
@@ -126,7 +132,9 @@ Make plans the mash-up and writes the Filmora timeline in the folder where `ui` 
 
 `--max-videos 8` caps how many distinct source videos a `plan` mash-up may use. The default is 8. A song mash-up can use more than that when a new video has a high seamless score and none of the videos already in the mash-up does.
 
-`--fps 30` sets the export sequence frame rate. The default is 30.
+`--fps 30` sets the `export` or `export-review` sequence frame rate. The default is 30.
+
+`--template NAME` chooses the saved song template that `export-review` writes. The default is the first template for that song.
 
 `--name NAME` sets the sequence name shown in Filmora. The default is the output file stem.
 

@@ -676,6 +676,12 @@ This snapshot is version `0.104.0`.
 
 This snapshot is version `0.106.0`.
 
+## 2026-12-26 — Export a song review XML with the source video and sliced cuts
+
+`export-review` writes a Filmora XML for one saved song. Video Track 1 holds the full source music video, such as `clip_a.mp4`, so each cut can be checked against the original picture. Audio clips follow the saved template segments. Quiet segments go on Audio Track 1 and the other cuts go on Audio Track 2. When the template has no quiet segments, every cut goes on Audio Track 1. Those audio clips are not linked to the video clip, so a later Filmora export can be read back as corrected song cuts. The audio file is the song's linked audio when one is saved, otherwise the source video.
+
+This snapshot is version `0.107.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

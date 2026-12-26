@@ -76,6 +76,14 @@ def build_parser(*, package_version: str) -> argparse.ArgumentParser:
     export.add_argument("--name", default=None)
     export.add_argument("--db", default=None)
     export.add_argument("--audio", default=None)
+    export_review = subcommands.add_parser(
+        "export-review", help="Write a Filmora XML that shows a song video and its saved cuts.",
+    )
+    export_review.add_argument("song")
+    export_review.add_argument("--output", required=True)
+    export_review.add_argument("--db", default=None)
+    export_review.add_argument("--fps", type=int, default=_DEFAULTS.export_fps)
+    export_review.add_argument("--template", default=None)
     prune = subcommands.add_parser("prune", help="Remove cached videos and mash-up history whose files are no longer on disk.")
     prune.add_argument("folder", nargs="?", default=None)
     prune.add_argument("--db", default=None)
