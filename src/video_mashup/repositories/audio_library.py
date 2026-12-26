@@ -74,6 +74,19 @@ class AudioLibrary:
         finally:
             connection.close()
 
+    def count_linked_songs(self) -> int:
+        if self._path.is_file() is False:
+            return 0
+        connection = self._connect()
+        try:
+            row = connection.execute(
+                "SELECT COUNT(DISTINCT song_id) FROM audio_files WHERE song_id IS NOT NULL",
+            ).fetchone()
+        finally:
+            connection.close()
+        counted = int(row[0])
+        return counted
+
     def list_all(self) -> tuple[AudioFile, ...]:
         if self._path.is_file() is False:
             return ()
