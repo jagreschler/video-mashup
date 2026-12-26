@@ -652,6 +652,12 @@ This snapshot is version `0.100.0`.
 
 This snapshot is version `0.101.0`.
 
+## 2026-12-26 — Song cuts live only in song templates
+
+`songs` no longer stores `cuts_json` or `speaking_json`. Opening `SongLibrary` on an older database copies each song that has no template yet and has non-empty legacy JSON into `song_templates` and `song_cuts`, sets `song_template_count` to 1, and drops those two columns. A second open finds the columns already gone and leaves the templates unchanged. `ScanSong` and `ImportSongXml` keep writing templates. `FindSongDurations` reads shot lengths from those templates.
+
+This snapshot is version `0.102.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

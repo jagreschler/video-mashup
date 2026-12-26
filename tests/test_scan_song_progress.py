@@ -1,4 +1,3 @@
-import json
 import sqlite3
 from pathlib import Path
 
@@ -20,9 +19,17 @@ def _song_video(
 
 def _cuts(db_path: Path, name: str) -> list[float]:
     connection = sqlite3.connect(db_path)
-    row = connection.execute("SELECT cuts_json FROM songs WHERE name = ?", (name,)).fetchone()
+    template = connection.execute("SELECT id FROM song_templates WHERE name = ?", (name,)).fetchone()
+    rows = connection.execute(
+        "SELECT start_seconds, end_seconds FROM song_cuts WHERE song_template_id = ? ORDER BY position",
+        (template[0],),
+    ).fetchall()
     connection.close()
-    return json.loads(row[0])
+    cuts = []
+    for row in rows:
+        if row[0] > 0.0:
+            cuts.append(row[0])
+    return cuts
 
 
 def test_scan_song_prints_live_progress_for_each_video(tmp_path: Path) -> None:

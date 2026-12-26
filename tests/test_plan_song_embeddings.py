@@ -4,8 +4,8 @@ from pathlib import Path
 import numpy as np
 
 from scan_helpers import run_cli
+from song_cut_helpers import save_song_cuts
 from video_mashup.repositories.fingerprint_store import FingerprintStore
-from video_mashup.repositories.song_library import SongLibrary
 from video_mashup.value_objects.song_cuts import SongCuts
 
 
@@ -47,12 +47,12 @@ def test_plan_song_uses_embeddings_and_keeps_shots_inside_duration(tmp_path: Pat
         _insert(connection=connection, path=paths["sunset"], fingerprint="ffffffffffffffff", embedding=high)
         _insert(connection=connection, path=paths["hike"], fingerprint="aaaaaaaaaaaaaaaa", embedding=low)
         _insert(connection=connection, path=paths["city"], fingerprint="aaaaaaaaaaaaaaaa", embedding=other)
-    library = SongLibrary(path=str(db_path))
-    library.save(
+    save_song_cuts(
+        db_path=db_path,
         song=SongCuts(
             name="beach-vibe", source_path=paths["beach"], audio_path=None, duration_seconds=6.0,
             cuts=(2.0, 4.0), created_at="2026-01-01T00:00:00+00:00",
-        )
+        ),
     )
     output = tmp_path / "mashup.json"
     result = run_cli(

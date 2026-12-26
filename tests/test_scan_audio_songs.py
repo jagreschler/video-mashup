@@ -6,8 +6,10 @@ import pytest
 
 from video_mashup.commands.scan_audio import ScanAudio
 from video_mashup.queries.read_audio_metadata import ReadAudioMetadata
+from song_cut_helpers import save_song_cuts
 from video_mashup.repositories.audio_library import AudioLibrary
 from video_mashup.repositories.song_library import SongLibrary
+from video_mashup.repositories.song_template_store import SongTemplateStore
 from video_mashup.value_objects.audio_metadata import AudioMetadata
 from video_mashup.value_objects.song_cuts import SongCuts
 
@@ -48,7 +50,7 @@ def test_scan_audio_creates_songs_links_files_and_keeps_existing_cuts(tmp_path: 
         cuts=(2.0, 4.0), created_at="2026-01-01T00:00:00+00:00", speaking_ranges=((0.0, 1.0),),
         artist="",
     )
-    library.save(song=existing)
+    save_song_cuts(db_path=db_path, song=existing)
     reader = _FixedMetadata(title="Sunset Drive", artist="The Horizon", duration_seconds=12.5)
     scanner = ScanAudio()
     first = scanner.call(folder=str(folder), db_path=str(db_path), metadata_reader=reader)
@@ -57,8 +59,11 @@ def test_scan_audio_creates_songs_links_files_and_keeps_existing_cuts(tmp_path: 
     stored = library.find(name="Sunset Drive")
     assert stored is not None
     assert stored.source_path == "sunset-video.mp4"
-    assert stored.cuts == (2.0, 4.0)
-    assert stored.speaking_ranges == ((0.0, 1.0),)
+    templates = SongTemplateStore(path=str(db_path))
+    found = templates.find(name="Sunset Drive")
+    assert found is not None
+    assert found.cuts[0].end_seconds == 2.0
+    assert found.cuts[0].speaking is True
     assert stored.artist == "The Horizon"
     assert stored.duration_seconds == 12.5
     assert stored.audio_path == str(audio_path.resolve())
@@ -98,7 +103,7 @@ def test_scan_audio_creates_a_song_from_metadata_title(tmp_path: Path) -> None:
     assert stored.artist == "The Horizon"
     assert stored.duration_seconds == 8.0
     assert stored.source_path == ""
-    assert stored.cuts == ()
+    assert stored.song_template_count == 0
     song_id = library.find_id(name="Ocean Waves")
     audio = AudioLibrary(path=str(db_path))
     linked = audio.list_for_song(song_id=song_id)

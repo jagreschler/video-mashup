@@ -2,9 +2,9 @@ from pathlib import Path
 
 from scan_helpers import scan_folder
 from video_builders import write_solid_video
+from song_cut_helpers import save_song_cuts
 from video_mashup.commands.plan_mashup import PlanMashup
-from video_mashup.queries.build_song_durations import BuildSongDurations
-from video_mashup.repositories.song_library import SongLibrary
+from video_mashup.queries.build_song_segments import BuildSongSegments
 from video_mashup.value_objects.song_cuts import SongCuts
 
 CUTS = tuple(float(second) for second in range(6, 180, 6))
@@ -24,12 +24,11 @@ def library(*, tmp_path: Path, landscape: int, portrait: int, videos=None) -> Pa
     scan_folder(folder=folder, db_path=db_path)
     song_path = tmp_path / "sunset.mp4"
     write_solid_video(path=song_path, kind="stripes", frame_count=1800, fps=10.0)
-    songs = SongLibrary(path=str(db_path))
     song = SongCuts(
         name="sunset", source_path=str(song_path), audio_path=None, duration_seconds=180.0,
         cuts=CUTS, created_at="2026-12-25T00:00:00+00:00",
     )
-    songs.save(song=song)
+    save_song_cuts(db_path=db_path, song=song)
     return db_path
 
 
@@ -46,8 +45,16 @@ def song_durations(*, cuts: tuple[float, ...], duration: float) -> tuple[float, 
         name="sunset", source_path="sunset.mp4", audio_path=None, duration_seconds=duration,
         cuts=cuts, created_at="2026-12-25T00:00:00+00:00",
     )
-    builder = BuildSongDurations()
-    return builder.call(song=song)
+    builder = BuildSongSegments()
+    segments = builder.call(cuts=song.cuts, duration_seconds=song.duration_seconds)
+    intervals = []
+    for segment in segments:
+        intervals.append(round(segment.end_seconds - segment.start_seconds, 3))
+    if len(intervals) >= 2 and intervals[-1] < 0.5:
+        merged = round(intervals[-2] + intervals[-1], 3)
+        intervals[-2] = merged
+        intervals.pop()
+    return tuple(intervals)
 
 
 def plan(

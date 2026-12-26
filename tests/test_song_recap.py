@@ -5,7 +5,7 @@ from pathlib import Path
 from scan_helpers import run_cli
 from scan_helpers import scan_folder
 from video_builders import write_solid_video
-from video_mashup.repositories.song_library import SongLibrary
+from song_cut_helpers import save_song_cuts
 from video_mashup.value_objects.song_cuts import SongCuts
 
 
@@ -17,12 +17,12 @@ def _library(*, tmp_path: Path) -> Path:
         write_solid_video(path=videos / name, kind="checker", frame_count=80, fps=10.0)
     db_path = tmp_path / "fingerprints.sqlite3"
     scan_folder(folder=videos, db_path=db_path)
-    library = SongLibrary(path=str(db_path))
-    library.save(
+    save_song_cuts(
+        db_path=db_path,
         song=SongCuts(
             name="beach-vibe", source_path=str(videos / "beach.mp4"), audio_path=None,
             duration_seconds=6.0, cuts=(2.0, 4.0), created_at="2026-01-01T00:00:00+00:00",
-        )
+        ),
     )
     audio = tmp_path / "beach-vibe.wav"
     audio.write_bytes(b"RIFF")

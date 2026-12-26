@@ -1,7 +1,6 @@
 import sys
 from pathlib import Path
 
-from video_mashup.commands.backfill_song_templates import BackfillSongTemplates
 from video_mashup.commands.plan_mashup import PlanMashup
 from video_mashup.commands.plan_mashup_batch import PlanMashupBatch
 from video_mashup.commands.plan_pair_mashups import PlanPairMashups
@@ -138,8 +137,6 @@ def _song_plan(*, db_path: str, song: str):
     library = SongLibrary(path=db_path)
     finder = FindSongByQuery()
     found = finder.call(songs=library, query=song)
-    backfill = BackfillSongTemplates()
-    backfill.call(db_path=db_path)
     finder_durations = FindSongDurations()
     durations = finder_durations.call(db_path=db_path, song_name=found.name)
     return found.name, durations

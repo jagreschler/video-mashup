@@ -1,4 +1,3 @@
-import sqlite3
 from pathlib import Path
 
 import pytest
@@ -23,7 +22,6 @@ def test_find_song_durations_reads_template_cuts_when_song_cuts_are_empty(tmp_pa
         song_id=song_id, name="sunset", source_path="sunset.mp4", duration_seconds=6.0,
         created_at="2026-01-01T00:00:00+00:00", cuts=cuts,
     )
-    _clear_song_cuts(db_path=db_path, name="sunset")
     finder = FindSongDurations()
     durations = finder.call(db_path=str(db_path), song_name="sunset")
     assert durations == (2.0, 2.0, 2.0)
@@ -84,8 +82,3 @@ def _save_song(*, db_path: Path, name: str, cuts: tuple[float, ...], duration: f
     return song_id
 
 
-def _clear_song_cuts(*, db_path: Path, name: str) -> None:
-    connection = sqlite3.connect(db_path)
-    connection.execute("UPDATE songs SET cuts_json = '[]' WHERE name = ?", (name,))
-    connection.commit()
-    connection.close()

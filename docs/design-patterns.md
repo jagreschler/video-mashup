@@ -16,7 +16,6 @@ A command does one job. The class name is a verb, and the method is `call`. Call
 - `PlanOrientationShots` builds mash-up shots from videos that share one orientation. A full plan wins over a shorter one. When `allow_shorter` is on and no full plan exists, it returns the longest shorter plan. File: `src/video_mashup/commands/plan_orientation_shots.py`.
 - `DetectSceneCuts` runs the FFmpeg scene filter and returns cut timestamps. File: `src/video_mashup/commands/detect_scene_cuts.py`.
 - `ScanSong` detects scene cuts for one video or a folder, skips songs already saved unless forced, saves each song, and writes the cuts as a song template. File: `src/video_mashup/commands/scan_song.py`.
-- `BackfillSongTemplates` copies cuts from legacy `songs` rows into `song_templates` and `song_cuts` when a song has no template yet. File: `src/video_mashup/commands/backfill_song_templates.py`.
 - `SaveSongCutTemplate` turns one song's cuts and speaking ranges into template segments, saves them, and publishes `SongTemplateCreated`. File: `src/video_mashup/commands/save_song_cut_template.py`.
 - `ScanAudio` finds audio files under a folder, reads each file's metadata, creates missing songs, links each audio file to its song, and counts songs that have a linked audio file. File: `src/video_mashup/commands/scan_audio.py`.
 - `RankCandidates` reads stored fingerprints, ranks match-cut pairs, and writes the HTML report. File: `src/video_mashup/commands/rank_candidates.py`.
@@ -108,7 +107,6 @@ A query answers a question and leaves the files alone.
 - `FindFilenameTokens` returns the descriptive tokens in a filename stem and reports whether two videos share one. File: `src/video_mashup/queries/find_filename_tokens.py`.
 - `BuildPairPlanPath` returns the JSON path for one pair, adding a numeric suffix when that name is already used. File: `src/video_mashup/queries/build_pair_plan_path.py`.
 - `FindSongByQuery` resolves a `--song` name, path, word query, or `random` to one saved song. File: `src/video_mashup/queries/find_song_by_query.py`.
-- `BuildSongDurations` turns a song's cuts and duration into shot lengths, merging a short trailing sliver. File: `src/video_mashup/queries/build_song_durations.py`.
 - `BuildSongSegments` turns cut timestamps, a duration, and speaking ranges into ordered song segments. File: `src/video_mashup/queries/build_song_segments.py`.
 - `FindSongDurations` reads shot lengths from a song template, or from the song duration when no template cuts exist. File: `src/video_mashup/queries/find_song_durations.py`.
 - `BuildEmbeddingIndex` decodes stored embedding blobs once into per-video float64 times and normalized matrices. File: `src/video_mashup/queries/build_embedding_index.py`.
@@ -199,8 +197,9 @@ A repository reads and writes the SQLite fingerprint database. Other code asks t
 - `RefinedCutCache` creates the `refined_cuts` table, saves one refined cut, finds it by rounded coarse times, loads every cached cut, and deletes cuts that mention given video paths. File: `src/video_mashup/repositories/refined_cut_cache.py`.
 - `MatchCutStore` creates the saved match-cut tables, replaces saved cuts and video stamps for the requested videos, and reads those rows back. File: `src/video_mashup/repositories/match_cut_store.py`.
 - `RenameGroupRows` updates every SQLite column that stores a group name. File: `src/video_mashup/repositories/rename_group_rows.py`.
-- `SongLibrary` creates the `songs` table, upserts one song by name, ensures a song exists without replacing its cuts, finds a song or its id, lists every saved song, stores speaking ranges and artist, and writes `song_template_count`. File: `src/video_mashup/repositories/song_library.py`.
-- `EnsureSongColumns` adds missing `songs` columns and backfills `song_template_count` from existing templates. File: `src/video_mashup/repositories/ensure_song_columns.py`.
+- `SongLibrary` creates the `songs` table, upserts one song by name, ensures a song exists without replacing its source path, finds a song or its id, lists every saved song, stores the artist, and writes `song_template_count`. File: `src/video_mashup/repositories/song_library.py`.
+- `EnsureSongColumns` adds missing `songs` columns, backfills `song_template_count` from existing templates, and hands a table that still has `cuts_json` or `speaking_json` to `MigrateSongJsonColumns`. File: `src/video_mashup/repositories/ensure_song_columns.py`.
+- `MigrateSongJsonColumns` copies legacy song cuts and speaking ranges into `song_templates` and `song_cuts` when a song has no template yet, then drops `cuts_json` and `speaking_json`. File: `src/video_mashup/repositories/migrate_song_json_columns.py`.
 - `EnsureAudioFileColumns` adds missing `audio_files` columns for song links, file size, and modified time. File: `src/video_mashup/repositories/ensure_audio_file_columns.py`.
 - `SongTemplateStore` creates the `song_templates` and `song_cuts` tables, upserts one template by name, replaces that template's cuts, finds a template, lists templates for one song, counts templates for one song, and deletes one template by name. Each cut stores start, end, and a quiet flag. File: `src/video_mashup/repositories/song_template_store.py`.
 - `AudioLibrary` creates the `audio_files` table, upserts one audio file by path, links a filepath to a song, lists files for one song, lists every indexed file, counts songs with a linked audio file, and deletes hidden rows. File: `src/video_mashup/repositories/audio_library.py`.
