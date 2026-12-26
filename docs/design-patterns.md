@@ -306,7 +306,9 @@ A view is a desktop window or dialog. It shows choices and asks before a mash-up
 - `OutputFolderPicker` shows the current output folder and lets the user choose another folder. File: `src/video_mashup/views/output_folder_picker.py`.
 - `ShapeChoice` shows the Landscape and Portrait choices in an exclusive button group and returns the selected orientation. File: `src/video_mashup/views/shape_choice.py`.
 - `LengthPicker` sets a seamless target length with preset buttons and an editable seconds box. File: `src/video_mashup/views/length_picker.py`.
-- `ToolsTab` scans a folder of audio files and imports a Filmora song template. File: `src/video_mashup/views/tools_tab.py`.
+- `ToolsTab` shows Scan Audio, Import Template, and Link Templates sub-tabs. File: `src/video_mashup/views/tools_tab.py`.
+- `ScanAudioSection` chooses an audio folder and scans it in the background. File: `src/video_mashup/views/scan_audio_section.py`.
+- `LinkTemplatesSection` lists saved templates, suggests or searches scanned MP3s, and links the selected template to the chosen MP3. File: `src/video_mashup/views/link_templates_section.py`.
 - `ImportSongTemplateSection` chooses a Filmora XML file, lists its audio tracks, warns when video clips will be ignored, picks a new or existing song, and imports the song template. File: `src/video_mashup/views/import_song_template_section.py`.
 - `ExistingSongPicker` searches saved songs for Import Song Template and can switch to New song. File: `src/video_mashup/views/existing_song_picker.py`.
 - `SongXmlChooser` chooses a Filmora XML file, lists its audio tracks, and reports how many video clips the file contains. File: `src/video_mashup/views/song_xml_chooser.py`.
