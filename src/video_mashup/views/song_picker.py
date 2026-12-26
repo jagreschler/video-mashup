@@ -6,6 +6,7 @@ from PySide6.QtWidgets import (
 
 from video_mashup.presenters.format_length import FormatLength
 from video_mashup.value_objects.song_group import SongGroup
+from video_mashup.views.style_templated_song_row import StyleTemplatedSongRow
 
 
 class SongPicker(QWidget):
@@ -117,6 +118,9 @@ class SongPicker(QWidget):
             length_item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
             self._table.setItem(row, 0, title_item)
             self._table.setItem(row, 1, length_item)
+            if group.has_template is True:
+                styler = StyleTemplatedSongRow()
+                styler.call(title_item=title_item, length_item=length_item)
         if len(self._visible) == 0:
             self._version.clear()
             return
