@@ -45,6 +45,9 @@ class MashupWindow(QWidget):
         layout.addWidget(self._song)
         shape_row = self._shape_row()
         layout.addLayout(shape_row)
+        self._dates = QCheckBox("Different dates")
+        self._dates.setObjectName("different_dates")
+        layout.addWidget(self._dates)
         make = QPushButton("Make")
         make.setObjectName("make")
         make.clicked.connect(self._make)
@@ -61,12 +64,9 @@ class MashupWindow(QWidget):
         self._landscape.setChecked(True)
         self._portrait = QRadioButton("Portrait")
         self._portrait.setObjectName("portrait")
-        self._dates = QCheckBox("Different dates")
-        self._dates.setObjectName("different_dates")
         row.addWidget(QLabel("Shape"))
         row.addWidget(self._landscape)
         row.addWidget(self._portrait)
-        row.addWidget(self._dates)
         row.addStretch()
         return row
 
