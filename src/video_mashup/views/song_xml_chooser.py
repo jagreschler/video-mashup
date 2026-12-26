@@ -79,8 +79,12 @@ class SongXmlChooser(QWidget):
 
     def _load_tracks(self, *, path: str) -> bool:
         try:
+            reader = ReadSongXmlSequence()
+            sequence = reader.call(xml_path=path)
+            finder = FindVideoLinkedAudio()
+            ignored = finder.call(sequence=sequence)
             lister = ListSongXmlTracks()
-            tracks = lister.call(xml_path=path)
+            tracks = lister.from_sequence(sequence=sequence, ignored=ignored)
         except (OSError, ValueError, ET.ParseError) as error:
             if self._on_error is not None:
                 self._on_error(str(error))
@@ -98,17 +102,9 @@ class SongXmlChooser(QWidget):
             if title == "":
                 xml_file = Path(path)
                 self._title_field.setText(xml_file.stem)
-        self._report_video(path=path)
+        if self._on_loaded is not None:
+            self._on_loaded(ignored.video_clip_count)
         return True
-
-    def _report_video(self, *, path: str) -> None:
-        if self._on_loaded is None:
-            return
-        reader = ReadSongXmlSequence()
-        sequence = reader.call(xml_path=path)
-        finder = FindVideoLinkedAudio()
-        ignored = finder.call(sequence=sequence)
-        self._on_loaded(ignored.video_clip_count)
 
     def _fill_quiet(self, *, tracks: tuple[SongXmlTrack, ...]) -> None:
         self._quiet.clear()

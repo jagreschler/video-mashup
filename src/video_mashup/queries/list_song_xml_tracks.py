@@ -11,9 +11,17 @@ class ListSongXmlTracks:
     def call(self, *, xml_path: str) -> tuple[SongXmlTrack, ...]:
         reader = ReadSongXmlSequence()
         sequence = reader.call(xml_path=xml_path)
-        tracks = reader.audio_tracks(sequence=sequence)
         finder = FindVideoLinkedAudio()
         ignored = finder.call(sequence=sequence)
+        listed = self.from_sequence(sequence=sequence, ignored=ignored)
+        return listed
+
+    def from_sequence(
+        self, *, sequence: ET.Element, ignored: IgnoredXmlVideo,
+    ) -> tuple[SongXmlTrack, ...]:
+        reader = ReadSongXmlSequence()
+        tracks = reader.audio_tracks(sequence=sequence)
+        finder = FindVideoLinkedAudio()
         listed = []
         number = 1
         for track in tracks:

@@ -90,7 +90,7 @@ A query answers a question and leaves the files alone.
 - `DecodeSongXmlPath` turns a Filmora `pathurl` into a local file path. File: `src/video_mashup/queries/decode_song_xml_path.py`.
 - `FindVideoLinkedAudio` counts video clips in a song XML and returns the audio clip ids linked to those video clips. File: `src/video_mashup/queries/find_video_linked_audio.py`.
 - `ReadAudioMetadata` reads an audio file's title, artist, and duration with `ffprobe`, and falls back to the file stem when tags or `ffprobe` are missing. File: `src/video_mashup/queries/read_audio_metadata.py`.
-- `ListSongXmlTracks` lists each audio track in a song XML with its clip count and audio path, skipping video-linked audio clips and omitting a track with no remaining clips. File: `src/video_mashup/queries/list_song_xml_tracks.py`.
+- `ListSongXmlTracks` lists each audio track in a song XML with its clip count and audio path, skipping video-linked audio clips and omitting a track with no remaining clips. `from_sequence` lists those tracks from an already parsed sequence. File: `src/video_mashup/queries/list_song_xml_tracks.py`.
 - `FindNextMashupPath` returns a timestamped project path from the topic, artist, and song name in a folder. File: `src/video_mashup/queries/find_next_mashup_path.py`.
 - `FindGroupVideos` returns the stored paths of videos in one group, sorted. File: `src/video_mashup/queries/find_group_videos.py`.
 - `FindVideoOrientation` returns landscape, portrait, square, or unknown from width and height. File: `src/video_mashup/queries/find_video_orientation.py`.
