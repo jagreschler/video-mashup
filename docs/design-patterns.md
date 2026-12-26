@@ -78,6 +78,7 @@ A query answers a question and leaves the files alone.
 - `FindMakeVideos` returns the video paths Make should use for a topic or one folder, and rejects an unknown topic or folder. File: `src/video_mashup/queries/find_make_videos.py`.
 - `NeedsDateWarning` returns whether Make should warn that Different dates cannot do anything for the chosen shape. File: `src/video_mashup/queries/needs_date_warning.py`.
 - `LoadUiChoices` reads the topics, folders and songs for the desktop window. File: `src/video_mashup/queries/load_ui_choices.py`.
+- `GroupSongs` groups scanned songs by clean title and picks a default version. File: `src/video_mashup/queries/group_songs.py`.
 - `FindNextMashupPath` returns the next free numbered project path for a song in a folder. File: `src/video_mashup/queries/find_next_mashup_path.py`.
 - `FindGroupVideos` returns the stored paths of videos in one group, sorted. File: `src/video_mashup/queries/find_group_videos.py`.
 - `FindVideoOrientation` returns landscape, portrait, square, or unknown from width and height. File: `src/video_mashup/queries/find_video_orientation.py`.
@@ -156,9 +157,10 @@ A value object is a small frozen record passed from one command to another. It h
 - `SavedMashup` holds one recorded mash-up combination, project path, and optional XML path. File: `src/video_mashup/value_objects/saved_mashup.py`.
 - `RefinedCut` holds one coarse sample cut and the refined timestamps and frame score stored for it. File: `src/video_mashup/value_objects/refined_cut.py`.
 - `SongCuts` holds one scanned song's name, paths, duration, and kept cut timestamps. File: `src/video_mashup/value_objects/song_cuts.py`.
+- `SongGroup` holds one clean song title, the default version, and every scanned version in that group. File: `src/video_mashup/value_objects/song_group.py`.
 - `PlanDefaults` holds the default plan lengths, match limits, and export frame rate. File: `src/video_mashup/value_objects/plan_defaults.py`.
 - `VideoFolder` holds one topic folder's name and the video paths inside it. File: `src/video_mashup/value_objects/video_folder.py`.
-- `UiChoices` holds the topics, folders and songs shown in the desktop window. File: `src/video_mashup/value_objects/ui_choices.py`.
+- `UiChoices` holds the topics, folders, songs and song groups shown in the desktop window. File: `src/video_mashup/value_objects/ui_choices.py`.
 - `SongCutChoice` holds the video, start time, and distance chosen for one song cut. File: `src/video_mashup/value_objects/song_cut_choice.py`.
 - `SongSearchSettings` holds the videos, frames, durations, and search limits used while planning a song. One flag clears earliest starts for a single cut that is allowed to start over. File: `src/video_mashup/value_objects/song_search_settings.py`.
 - `PreviewClip` holds one preview thumbnail, clip index, source filename, and duration. File: `src/video_mashup/value_objects/preview_clip.py`.
@@ -234,6 +236,7 @@ A presenter turns a result into text or HTML. It does not read the database.
 - `RenderPreviewHtml` builds the self-contained mash-up preview page. File: `src/video_mashup/presenters/render_preview_html.py`.
 - `FormatAmount` writes a count with its singular or plural word. File: `src/video_mashup/presenters/format_amount.py`.
 - `FormatLength` writes a length in seconds as minutes and seconds. File: `src/video_mashup/presenters/format_length.py`.
+- `CleanSongTitle` turns a scanned song name into a clean display title. File: `src/video_mashup/presenters/clean_song_title.py`.
 
 ## View
 

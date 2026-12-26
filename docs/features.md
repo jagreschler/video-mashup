@@ -8,6 +8,8 @@ Index audio files under a folder in SQLite so export can attach a matching song 
 
 Detect scene cuts in a finished music video and save the song name, paths, duration, and cut timestamps in SQLite. A rerun skips songs that are already saved unless `--force` is set, and prints `[i/N]` progress as each song finishes. Code: `src/video_mashup/commands/scan_song.py`, `src/video_mashup/commands/detect_scene_cuts.py`, `src/video_mashup/repositories/song_library.py`, `src/video_mashup/value_objects/song_cuts.py`, `src/video_mashup/queries/find_video_files.py`, `src/video_mashup/entry_points/scan_song_subcommand.py`, `src/video_mashup/entry_points/cli.py`. Test: `tests/test_scan_song.py`, `tests/test_scan_song_progress.py`.
 
+Group scanned songs by a clean title and pick a default version. A leading date is dropped from the title, and version or edit suffixes are dropped from the end. Versions that share that title form one group. The default version is a name with a `v1` marker when one is present, otherwise the first name. Groups are sorted alphabetically by the clean title. Code: `src/video_mashup/presenters/clean_song_title.py`, `src/video_mashup/queries/group_songs.py`, `src/video_mashup/value_objects/song_group.py`, `src/video_mashup/queries/load_ui_choices.py`, `src/video_mashup/value_objects/ui_choices.py`. Test: `tests/test_group_songs.py`.
+
 Compute a 64-bit perceptual fingerprint for one frame. Code: `src/video_mashup/commands/compute_frame_hash.py`. Test: `tests/test_compute_frame_hash.py`.
 
 Skip re-sampling a video whose path, size, modified time, and sample rate already match the database. Code: `src/video_mashup/commands/scan_videos.py`, `src/video_mashup/repositories/fingerprint_store.py`. Test: `tests/test_scan_cache.py`.
