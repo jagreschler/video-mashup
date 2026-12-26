@@ -16,7 +16,7 @@ A command does one job. The class name is a verb, and the method is `call`. Call
 - `PlanOrientationShots` builds mash-up shots from videos that share one orientation. A full plan wins over a shorter one. When `allow_shorter` is on and no full plan exists, it returns the longest shorter plan. File: `src/video_mashup/commands/plan_orientation_shots.py`.
 - `DetectSceneCuts` runs the FFmpeg scene filter and returns cut timestamps. File: `src/video_mashup/commands/detect_scene_cuts.py`.
 - `ScanSong` detects scene cuts for one video or a folder, skips songs already saved unless forced, and saves each song. File: `src/video_mashup/commands/scan_song.py`.
-- `ScanAudio` finds audio files under a folder, reads each file's metadata, creates missing songs, links each audio file to its song, and counts songs that match an indexed file. File: `src/video_mashup/commands/scan_audio.py`.
+- `ScanAudio` finds audio files under a folder, reads each file's metadata, creates missing songs, links each audio file to its song, and counts songs that have a linked audio file. File: `src/video_mashup/commands/scan_audio.py`.
 - `RankCandidates` reads stored fingerprints, ranks match-cut pairs, and writes the HTML report. File: `src/video_mashup/commands/rank_candidates.py`.
 - `ScoreCandidateCuts` seeks candidate frames and scores each cut with visual similarity. File: `src/video_mashup/commands/score_candidate_cuts.py`.
 - `ReadFrameThumbnail` extracts one frame, resizes it, and returns a JPEG data URI. File: `src/video_mashup/commands/read_frame_thumbnail.py`.
@@ -194,7 +194,7 @@ A repository reads and writes the SQLite fingerprint database. Other code asks t
 - `RenameGroupRows` updates every SQLite column that stores a group name. File: `src/video_mashup/repositories/rename_group_rows.py`.
 - `SongLibrary` creates the `songs` table, upserts one song by name, ensures a song exists without replacing its cuts, finds a song or its id, lists every saved song, and stores speaking ranges and artist. File: `src/video_mashup/repositories/song_library.py`.
 - `SongTemplateStore` creates the `song_templates` and `song_cuts` tables, upserts one template by name, replaces that template's cuts, finds a template, and lists templates for one song. Each cut stores start, end, and a quiet flag. File: `src/video_mashup/repositories/song_template_store.py`.
-- `AudioLibrary` creates the `audio_files` table, upserts one audio file by path, links a filepath to a song, lists files for one song, lists every indexed file, and deletes hidden rows. File: `src/video_mashup/repositories/audio_library.py`.
+- `AudioLibrary` creates the `audio_files` table, upserts one audio file by path, links a filepath to a song, lists files for one song, lists every indexed file, counts songs with a linked audio file, and deletes hidden rows. File: `src/video_mashup/repositories/audio_library.py`.
 
 ## Entry point
 

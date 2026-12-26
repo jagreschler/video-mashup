@@ -580,6 +580,12 @@ Import Song Template can pick an existing song or create a new one. Choosing an 
 
 This snapshot is version `0.89.0`.
 
+## 2026-12-26 — Scan audio counts linked songs in one query
+
+After `scan-audio` saves files, it counts distinct non-null `audio_files.song_id` values in one SQLite query. Each scanned file is already linked to its song, so the count does not reopen the database and match filenames once per song. That filename match stats every audio file on disk and froze the window after the last song.
+
+This snapshot is version `0.90.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

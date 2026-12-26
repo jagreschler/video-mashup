@@ -2,7 +2,6 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from video_mashup.queries.find_audio_files import FindAudioFiles
-from video_mashup.queries.find_audio_for_song import FindAudioForSong
 from video_mashup.queries.read_audio_metadata import ReadAudioMetadata
 from video_mashup.repositories.audio_library import AudioLibrary
 from video_mashup.repositories.song_library import SongLibrary
@@ -50,18 +49,8 @@ class ScanAudio:
             if progress is not None:
                 progress(index, total, resolved.name)
         library.delete_hidden()
-        matched = self._matched(db_path=db_path, library=library)
+        matched = library.count_linked_songs()
         stored = Path(db_path).expanduser()
         return ScanAudioResult(
             saved=saved, songs_created=songs_created, matched=matched, db_path=str(stored),
         )
-
-    def _matched(self, *, db_path: str, library: AudioLibrary) -> int:
-        songs = SongLibrary(path=db_path)
-        finder = FindAudioForSong()
-        matched = 0
-        for song in songs.list_all():
-            audio = finder.call(library=library, song_name=song.name)
-            if audio is not None:
-                matched = matched + 1
-        return matched
