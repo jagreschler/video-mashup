@@ -244,6 +244,9 @@ A view is a desktop window or dialog. It shows choices and asks before a mash-up
 
 - `MashupWindow` shows the source, song, shape and Different dates choices, and makes one mash-up. File: `src/video_mashup/views/mashup_window.py`.
 - `SongPicker` searches song groups, shows one row per group, and can pick a version. File: `src/video_mashup/views/song_picker.py`.
+- `SourcePicker` chooses a topic or a custom list of scanned videos, and can preview the files. File: `src/video_mashup/views/source_picker.py`.
+- `AddVideosDialog` searches scanned videos and returns the checked paths. File: `src/video_mashup/views/add_videos_dialog.py`.
+- `VideoPreviewDialog` lists the video files for the current source selection. File: `src/video_mashup/views/video_preview_dialog.py`.
 - `ConfirmDialog` asks with a confirm button and Cancel, and returns whether the confirm button was clicked. File: `src/video_mashup/views/confirm_dialog.py`.
 
 ## Error
