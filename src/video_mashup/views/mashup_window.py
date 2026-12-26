@@ -26,7 +26,9 @@ class MashupWindow(QWidget):
         self._music_tab = MusicVideoTab(
             db_path=db_path, choices=choices, output_folder=output_folder, confirm_dialog=confirm_dialog,
         )
-        seamless = SeamlessVideoTab()
+        seamless = SeamlessVideoTab(
+            db_path=db_path, choices=choices, output_folder=output_folder, confirm_dialog=confirm_dialog,
+        )
         tools = ToolsTab(
             db_path=db_path, on_songs_changed=self._songs_changed,
             choose_folder=choose_folder, metadata_reader=metadata_reader,

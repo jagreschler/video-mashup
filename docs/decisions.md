@@ -568,6 +568,12 @@ The Tools tab can choose a Filmora XML file, list its audio tracks, and import t
 
 This snapshot is version `0.87.0`.
 
+## 2026-12-26 — Seamless Video tab makes a mash-up without a song
+
+The Seamless Video tab chooses a topic or specific videos, a target length in seconds, Landscape or Portrait, and Different dates. Make plans a smooth mash-up with no song and writes the next numbered project and Filmora timeline. A topic names the files after that topic. A custom video list names them `seamless`. Different dates and too little footage ask in a dialog before anything is written.
+
+This snapshot is version `0.88.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.
