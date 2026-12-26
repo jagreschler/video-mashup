@@ -10,14 +10,19 @@ from video_mashup.value_objects.cached_video import CachedVideo
 
 
 class NeedsDateWarning:
-    def call(self, *, db_path: str, topic: str, folder: str | None, orientation: str) -> bool:
-        lookup = FindMakeVideos()
-        names = lookup.call(db_path=db_path, topic=topic, folder=folder)
+    def call(
+        self, *, db_path: str, orientation: str, topic: str | None = None,
+        folder: str | None = None, video_names: tuple[str, ...] = (),
+    ) -> bool:
         store = FingerprintStore(path=db_path)
         with store:
             videos = store.list_videos()
             frames = store.list_frames()
-        scoped = self._in_topic(videos=videos, topic=topic)
+        names, scoped = self._scope(
+            db_path=db_path, topic=topic, folder=folder, video_names=video_names, videos=videos,
+        )
+        if names is None:
+            return False
         chosen = self._chosen(videos=scoped, frames=frames, names=names)
         if chosen is None:
             return False
@@ -30,6 +35,19 @@ class NeedsDateWarning:
         checker = KeepsDatesApart()
         apart = checker.call(videos=shaped, different_dates=True)
         return apart is False
+
+    def _scope(
+        self, *, db_path: str, topic: str | None, folder: str | None,
+        video_names: tuple[str, ...], videos: tuple[CachedVideo, ...],
+    ) -> tuple[tuple[str, ...] | None, tuple[CachedVideo, ...]]:
+        if len(video_names) > 0:
+            return video_names, videos
+        if topic is None:
+            return None, videos
+        lookup = FindMakeVideos()
+        names = lookup.call(db_path=db_path, topic=topic, folder=folder)
+        scoped = self._in_topic(videos=videos, topic=topic)
+        return names, scoped
 
     def _in_topic(self, *, videos, topic: str):
         chosen = []

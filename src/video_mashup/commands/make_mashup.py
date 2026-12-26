@@ -20,18 +20,19 @@ class MakeMashup:
         *,
         db_path: str,
         output_folder: str,
-        topic: str,
         song_name: str,
         orientation: str,
         different_dates: bool,
+        topic: str | None = None,
         folder: str | None = None,
         allow_shorter: bool = False,
+        video_names: tuple[str, ...] = (),
     ) -> ExportResult:
         with _MAKE_LOCK:
             return self._make(
                 db_path=db_path, output_folder=output_folder, topic=topic, song_name=song_name,
                 orientation=orientation, folder=folder, different_dates=different_dates,
-                allow_shorter=allow_shorter,
+                allow_shorter=allow_shorter, video_names=video_names,
             )
 
     def _make(
@@ -39,15 +40,17 @@ class MakeMashup:
         *,
         db_path: str,
         output_folder: str,
-        topic: str,
+        topic: str | None,
         song_name: str,
         orientation: str,
         folder: str | None,
         different_dates: bool,
         allow_shorter: bool,
+        video_names: tuple[str, ...],
     ) -> ExportResult:
-        finder = FindMakeVideos()
-        video_names = finder.call(db_path=db_path, topic=topic, folder=folder)
+        chosen_names, group = self._sources(
+            db_path=db_path, topic=topic, folder=folder, video_names=video_names,
+        )
         library = SongLibrary(path=db_path)
         song = library.find(name=song_name)
         if song is None:
@@ -58,10 +61,10 @@ class MakeMashup:
         json_path = finder.call(folder=output_folder, song_name=song.name)
         planner = PlanMashup()
         planner.call(
-            db_path=db_path, output_path=json_path, video_names=video_names,
+            db_path=db_path, output_path=json_path, video_names=chosen_names,
             target_length=_DEFAULTS.target_length, min_shot=_DEFAULTS.min_shot,
             max_shot=_DEFAULTS.max_shot, max_distance=_DEFAULTS.max_distance,
-            different_dates=different_dates, min_similarity=_DEFAULTS.min_similarity, group=topic,
+            different_dates=different_dates, min_similarity=_DEFAULTS.min_similarity, group=group,
             max_videos=_DEFAULTS.max_videos, song_name=song.name, shot_durations=durations,
             strategy="variety", orientation=orientation, min_visual_score=_DEFAULTS.min_visual_score,
             allow_shorter=allow_shorter,
@@ -74,3 +77,14 @@ class MakeMashup:
             project_path=json_path, output_path=xml_path, fps=_DEFAULTS.export_fps,
             name=json_file.stem, db_path=db_path,
         )
+
+    def _sources(
+        self, *, db_path: str, topic: str | None, folder: str | None, video_names: tuple[str, ...],
+    ) -> tuple[tuple[str, ...], str | None]:
+        if len(video_names) > 0:
+            return video_names, None
+        if topic is None:
+            raise ValueError("Choose a topic or at least one video.")
+        finder = FindMakeVideos()
+        chosen_names = finder.call(db_path=db_path, topic=topic, folder=folder)
+        return chosen_names, topic
