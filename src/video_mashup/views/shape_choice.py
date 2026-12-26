@@ -1,4 +1,4 @@
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QRadioButton, QWidget
+from PySide6.QtWidgets import QButtonGroup, QHBoxLayout, QLabel, QRadioButton, QWidget
 
 
 class ShapeChoice(QWidget):
@@ -12,6 +12,10 @@ class ShapeChoice(QWidget):
         self._landscape.setChecked(True)
         self._portrait = QRadioButton("Portrait")
         self._portrait.setObjectName(portrait_name)
+        self._group = QButtonGroup(self)
+        self._group.setExclusive(True)
+        self._group.addButton(self._landscape)
+        self._group.addButton(self._portrait)
         row.addWidget(QLabel("Shape"))
         row.addWidget(self._landscape)
         row.addWidget(self._portrait)
