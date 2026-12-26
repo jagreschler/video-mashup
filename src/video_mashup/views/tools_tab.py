@@ -5,15 +5,20 @@ from PySide6.QtWidgets import (
 )
 
 from video_mashup.commands.scan_audio import ScanAudio
+from video_mashup.views.import_song_template_section import ImportSongTemplateSection
 
 
 class ToolsTab(QWidget):
-    def __init__(self, *, db_path: str, on_songs_changed=None, choose_folder=None, metadata_reader=None) -> None:
+    def __init__(
+        self, *, db_path: str, on_songs_changed=None, choose_folder=None, metadata_reader=None,
+        choose_xml_file=None,
+    ) -> None:
         super().__init__()
         self._db_path = db_path
         self._on_songs_changed = on_songs_changed
         self._choose_folder = choose_folder
         self._metadata_reader = metadata_reader
+        self._choose_xml_file = choose_xml_file
         self._build()
 
     def _build(self) -> None:
@@ -40,6 +45,11 @@ class ToolsTab(QWidget):
         self._status.setObjectName("scan_audio_status")
         self._status.setWordWrap(True)
         layout.addWidget(self._status)
+        section = ImportSongTemplateSection(
+            db_path=self._db_path, on_songs_changed=self._on_songs_changed,
+            choose_xml_file=self._choose_xml_file,
+        )
+        layout.addWidget(section)
         layout.addStretch()
 
     def _choose(self) -> None:

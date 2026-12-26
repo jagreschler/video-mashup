@@ -562,6 +562,12 @@ The desktop window has three tabs: Music Video, Seamless Video, and Tools. Music
 
 This snapshot is version `0.86.0`.
 
+## 2026-12-26 — Tools can import a Filmora song template
+
+The Tools tab can choose a Filmora XML file, list its audio tracks, and import the template. The quiet track is the track whose clips are quiet sections, or none. The import saves the song, template, cuts, and audio link, then refreshes the Music Video song list.
+
+This snapshot is version `0.87.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

@@ -1,0 +1,115 @@
+import os
+import sqlite3
+from pathlib import Path
+
+os.environ["QT_QPA_PLATFORM"] = "offscreen"
+
+from PySide6.QtWidgets import QApplication, QComboBox, QLabel, QLineEdit, QPushButton, QTableWidget
+from video_mashup.queries.load_ui_choices import LoadUiChoices
+from video_mashup.repositories.song_library import SongLibrary
+from video_mashup.views.mashup_window import MashupWindow
+
+
+def test_choose_xml_lists_quiet_tracks_and_prefills_title(tmp_path: Path) -> None:
+    xml_path = _write_xml(folder=tmp_path)
+    window = _window(db_path=tmp_path / "fingerprints.sqlite3", choose_xml_file=lambda: str(xml_path))
+    choose = window.findChild(QPushButton, "choose_song_xml")
+    choose.click()
+    path_input = window.findChild(QLineEdit, "song_xml_path")
+    assert path_input.text() == str(xml_path)
+    quiet = window.findChild(QComboBox, "quiet_track")
+    assert quiet.count() == 3
+    assert quiet.itemText(0) == "None"
+    assert quiet.itemData(0) is None
+    assert quiet.itemText(1) == "Track 1: 1 clip"
+    assert quiet.itemData(1) == 1
+    assert quiet.itemText(2) == "Track 2: 2 clips"
+    assert quiet.itemData(2) == 2
+    title = window.findChild(QLineEdit, "import_song_title")
+    assert title.text() == "sunset-drive"
+
+
+def test_import_song_template_saves_quiet_cuts_and_refreshes_songs(tmp_path: Path) -> None:
+    xml_path = _write_xml(folder=tmp_path)
+    db_path = tmp_path / "fingerprints.sqlite3"
+    window = _window(db_path=db_path, choose_xml_file=lambda: str(xml_path))
+    choose = window.findChild(QPushButton, "choose_song_xml")
+    choose.click()
+    quiet = window.findChild(QComboBox, "quiet_track")
+    quiet.setCurrentIndex(1)
+    title = window.findChild(QLineEdit, "import_song_title")
+    title.setText("Sunset Drive")
+    artist = window.findChild(QLineEdit, "import_song_artist")
+    artist.setText("The Horizon")
+    button = window.findChild(QPushButton, "import_song_button")
+    button.click()
+    status = window.findChild(QLabel, "import_song_status")
+    assert status.text().startswith("Imported Sunset Drive (")
+    library = SongLibrary(path=str(db_path))
+    stored = library.find(name="Sunset Drive")
+    assert stored is not None
+    assert stored.artist == "The Horizon"
+    connection = sqlite3.connect(db_path)
+    templates = connection.execute("SELECT name FROM song_templates").fetchall()
+    cuts = connection.execute(
+        "SELECT start_seconds, end_seconds, quiet FROM song_cuts ORDER BY position",
+    ).fetchall()
+    connection.close()
+    assert templates == [("Sunset Drive",)]
+    assert len(cuts) == 3
+    assert cuts[0][2] == 1
+    assert cuts[1][2] == 0
+    assert cuts[2][2] == 0
+    table = window.findChild(QTableWidget, "song_table")
+    assert table.rowCount() == 1
+    assert table.item(0, 0).text() == "Sunset Drive"
+
+
+def test_import_song_template_reports_missing_or_invalid_xml(tmp_path: Path) -> None:
+    window = _window(db_path=tmp_path / "fingerprints.sqlite3")
+    button = window.findChild(QPushButton, "import_song_button")
+    status = window.findChild(QLabel, "import_song_status")
+    button.click()
+    assert status.text() != ""
+    path_input = window.findChild(QLineEdit, "song_xml_path")
+    missing = tmp_path / "missing.xml"
+    path_input.setText(str(missing))
+    title = window.findChild(QLineEdit, "import_song_title")
+    title.setText("Sunset Drive")
+    button.click()
+    assert status.text() != ""
+    broken = tmp_path / "broken.xml"
+    broken.write_text("<not-xml")
+    path_input.setText(str(broken))
+    button.click()
+    assert status.text() != ""
+
+
+def _window(*, db_path: Path, choose_xml_file=None) -> MashupWindow:
+    _app()
+    loader = LoadUiChoices()
+    choices = loader.call(db_path=str(db_path))
+    return MashupWindow(
+        db_path=str(db_path), choices=choices, output_folder=str(db_path.parent),
+        choose_xml_file=choose_xml_file,
+    )
+
+
+def _app() -> QApplication:
+    existing = QApplication.instance()
+    if existing is not None:
+        return existing
+    return QApplication([])
+
+
+def _write_xml(*, folder: Path) -> Path:
+    xml_path = folder / "sunset-drive.xml"
+    xml_path.write_text(
+        "<xmeml version=\"5\"><sequence><rate><timebase>30</timebase>"
+        "<ntsc>FALSE</ntsc></rate><media><audio>"
+        "<track><clipitem><start>0</start><end>30</end></clipitem></track>"
+        "<track><clipitem><start>30</start><end>60</end></clipitem>"
+        "<clipitem><start>60</start><end>90</end></clipitem></track>"
+        "</audio></media></sequence></xmeml>"
+    )
+    return xml_path

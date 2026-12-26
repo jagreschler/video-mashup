@@ -12,6 +12,7 @@ class MashupWindow(QWidget):
     def __init__(
         self, *, db_path: str, choices: UiChoices, output_folder: str = ".",
         confirm_dialog: ConfirmDialog | None = None, choose_folder=None, metadata_reader=None,
+        choose_xml_file=None,
     ) -> None:
         super().__init__()
         self._db_path = db_path
@@ -29,6 +30,7 @@ class MashupWindow(QWidget):
         tools = ToolsTab(
             db_path=db_path, on_songs_changed=self._songs_changed,
             choose_folder=choose_folder, metadata_reader=metadata_reader,
+            choose_xml_file=choose_xml_file,
         )
         tabs.addTab(self._music_tab, "Music Video")
         tabs.addTab(seamless, "Seamless Video")
