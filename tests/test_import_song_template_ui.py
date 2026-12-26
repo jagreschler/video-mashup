@@ -4,7 +4,7 @@ from pathlib import Path
 
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 
-from PySide6.QtWidgets import QApplication, QComboBox, QLabel, QLineEdit, QPushButton, QTableWidget
+from PySide6.QtWidgets import QApplication, QComboBox, QLabel, QLineEdit, QListWidget, QPushButton, QTableWidget
 from video_mashup.queries.load_ui_choices import LoadUiChoices
 from video_mashup.repositories.song_library import SongLibrary
 from video_mashup.value_objects.song_cuts import SongCuts
@@ -65,16 +65,14 @@ def test_import_links_template_to_existing_song(tmp_path: Path) -> None:
     _save_song(db_path=db_path, audio_path=audio_path)
     xml_path = _write_xml(folder=tmp_path)
     window = _window(db_path=db_path, choose_xml_file=lambda: str(xml_path))
-    picker = window.findChild(QComboBox, "import_song_picker")
-    assert picker.itemText(0) == "New song..."
-    assert picker.itemText(1) == "The Horizon - Sunset Drive"
-    picker.setCurrentIndex(1)
+    results = window.findChild(QListWidget, "import_song_results")
+    assert results.count() == 1
+    assert results.item(0).text() == "The Horizon - Sunset Drive"
+    results.setCurrentRow(0)
     title = window.findChild(QLineEdit, "import_song_title")
     artist = window.findChild(QLineEdit, "import_song_artist")
-    assert title.text() == "Sunset Drive"
-    assert artist.text() == "The Horizon"
-    assert title.isEnabled() is False
-    assert artist.isEnabled() is False
+    assert title.isHidden() is True
+    assert artist.isHidden() is True
     template_name = window.findChild(QLineEdit, "import_template_name")
     template_name.setText("Sunset Drive (Version 2)")
     choose = window.findChild(QPushButton, "choose_song_xml")

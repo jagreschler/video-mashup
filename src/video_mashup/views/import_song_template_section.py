@@ -31,13 +31,12 @@ class ImportSongTemplateSection(QWidget):
             choose_xml_file=self._choose_xml_file, on_error=self._show_error, title_field=self._title,
         )
         layout.addWidget(self._xml)
-        self._songs = ExistingSongPicker(db_path=self._db_path)
-        combo = self._songs.combo()
-        combo.currentIndexChanged.connect(self._song_chosen)
+        self._songs = ExistingSongPicker(db_path=self._db_path, on_selection_changed=self._song_chosen)
         layout.addWidget(self._songs)
         layout.addWidget(self._title)
         self._artist = self._field(name="import_song_artist", placeholder="Artist (optional)")
         layout.addWidget(self._artist)
+        self._song_chosen()
         placeholder = "Template name (optional, defaults to song title)"
         self._template_name = self._field(name="import_template_name", placeholder=placeholder)
         layout.addWidget(self._template_name)
@@ -59,20 +58,13 @@ class ImportSongTemplateSection(QWidget):
     def _show_error(self, message: str) -> None:
         self._status.setText(message)
 
-    def _song_chosen(self, _index: int = 0) -> None:
-        song = self._songs.selected_song()
-        enabled = song is None
-        self._title.setEnabled(enabled)
-        self._artist.setEnabled(enabled)
-        if song is None:
-            return
-        self._title.setText(song.name)
-        self._artist.setText(song.artist)
+    def _song_chosen(self) -> None:
+        new_song = self._songs.is_new_song()
+        self._title.setVisible(new_song)
+        self._artist.setVisible(new_song)
 
     def _import(self) -> None:
         xml_path = self._xml.xml_path()
-        raw_title = self._title.text()
-        title = raw_title.strip()
         if xml_path == "":
             self._status.setText("Choose a Filmora XML file.")
             return
@@ -80,14 +72,12 @@ class ImportSongTemplateSection(QWidget):
         if xml_file.is_file() is False:
             self._status.setText("Song XML file not found.")
             return
-        if title == "":
-            self._status.setText("Enter a song title.")
+        title, artist = self._import_song()
+        if title is None:
             return
         loaded = self._xml.ensure_loaded(xml_path=xml_path)
         if loaded is False:
             return
-        raw_artist = self._artist.text()
-        artist = raw_artist.strip()
         raw_template = self._template_name.text()
         template_name = raw_template.strip()
         quiet_track = self._xml.quiet_track()
@@ -105,3 +95,19 @@ class ImportSongTemplateSection(QWidget):
         self._status.setText(f"Imported {saved.name} ({cut_count} cuts)")
         if self._on_songs_changed is not None:
             self._on_songs_changed()
+
+    def _import_song(self) -> tuple[str | None, str]:
+        if self._songs.is_new_song() is False:
+            song = self._songs.selected_song()
+            if song is None:
+                self._status.setText("Select a song or check New song.")
+                return None, ""
+            return song.name, song.artist
+        raw_title = self._title.text()
+        title = raw_title.strip()
+        if title == "":
+            self._status.setText("Enter a song title.")
+            return None, ""
+        raw_artist = self._artist.text()
+        artist = raw_artist.strip()
+        return title, artist

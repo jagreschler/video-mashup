@@ -4,7 +4,7 @@ from pathlib import Path
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 
 from PySide6.QtWidgets import (
-    QApplication, QComboBox, QLabel, QLineEdit, QPushButton, QTabWidget, QTableWidget,
+    QApplication, QLabel, QLineEdit, QListWidget, QPushButton, QTabWidget, QTableWidget,
 )
 from video_mashup.queries.load_ui_choices import LoadUiChoices
 from video_mashup.repositories.song_library import SongLibrary
@@ -47,9 +47,9 @@ def test_scan_audio_creates_song_and_refreshes_music_video_list(tmp_path: Path) 
     assert stored.artist == "The Horizon"
     assert table.rowCount() == 1
     assert table.item(0, 0).text() == "Sunset Drive"
-    picker = window.findChild(QComboBox, "import_song_picker")
-    assert picker.count() == 2
-    assert picker.itemText(1) == "The Horizon - Sunset Drive"
+    results = window.findChild(QListWidget, "import_song_results")
+    assert results.count() == 1
+    assert results.item(0).text() == "The Horizon - Sunset Drive"
 
 
 def test_scan_audio_reports_empty_or_missing_folder(tmp_path: Path) -> None:
