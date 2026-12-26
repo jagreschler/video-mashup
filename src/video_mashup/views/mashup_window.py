@@ -11,6 +11,7 @@ from video_mashup.presenters.format_length import FormatLength
 from video_mashup.queries.needs_date_warning import NeedsDateWarning
 from video_mashup.value_objects.ui_choices import UiChoices
 from video_mashup.views.confirm_dialog import ConfirmDialog
+from video_mashup.views.song_picker import SongPicker
 
 
 class MashupWindow(QWidget):
@@ -36,9 +37,7 @@ class MashupWindow(QWidget):
         self._source = QComboBox()
         self._source.setObjectName("source")
         self._fill_sources(choices=choices)
-        self._song = QComboBox()
-        self._song.setObjectName("song")
-        self._fill_songs(choices=choices)
+        self._song = SongPicker(song_groups=choices.song_groups)
         layout.addWidget(QLabel("Source"))
         layout.addWidget(self._source)
         layout.addWidget(QLabel("Song"))
@@ -80,15 +79,9 @@ class MashupWindow(QWidget):
                 folder_videos = amount.call(count=len(folder.video_paths), singular="video", plural="videos")
                 self._source.addItem(f"  {folder.name} ({folder_videos})", (name, folder.name))
 
-    def _fill_songs(self, *, choices: UiChoices) -> None:
-        formatter = FormatLength()
-        for song in choices.songs:
-            length = formatter.call(seconds=song.duration_seconds)
-            self._song.addItem(f"{song.name} ({length})", song.name)
-
     def _make(self) -> None:
         source = self._source.currentData()
-        song_name = self._song.currentData()
+        song_name = self._song.selected_song_name()
         if source is None or song_name is None:
             self._status.setText("Scan videos and songs before making a mash-up.")
             return
