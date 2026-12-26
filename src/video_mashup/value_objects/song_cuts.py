@@ -9,3 +9,4 @@ class SongCuts:
     duration_seconds: float
     cuts: tuple[float, ...]
     created_at: str
+    speaking_ranges: tuple[tuple[float, float], ...] = ()

@@ -6,7 +6,7 @@ from video_mashup.queries.read_song_xml import ReadSongXml
 
 def test_reads_tracks_ntsc_sort_and_audio_path(tmp_path: Path) -> None:
     xml_path = tmp_path / "sunset.xml"
-    audio = tmp_path / "my song.mp3"
+    audio = tmp_path / "sunset.mp3"
     audio.write_bytes(b"")
     xml_path.write_text(_xml(
         ntsc=True, track1=[(30, 60)], track2=[(0, 30), (60, 90)],
@@ -43,12 +43,12 @@ def test_reads_non_ntsc_frames(tmp_path: Path) -> None:
 
 def test_reads_track_one_only_or_track_two_only(tmp_path: Path) -> None:
     reader = ReadSongXml()
-    speaking_path = tmp_path / "beach.xml"
+    speaking_path = tmp_path / "sunset.xml"
     speaking_path.write_text(_xml(ntsc=False, track1=[(0, 15)], track2=[], track3=[], audio_url=None))
     speaking = reader.call(xml_path=str(speaking_path))
     assert len(speaking.segments) == 1
     assert speaking.segments[0].speaking is True
-    cuts_path = tmp_path / "hike.xml"
+    cuts_path = tmp_path / "ocean.xml"
     cuts_path.write_text(_xml(ntsc=False, track1=[], track2=[(0, 15)], track3=[(0, 15)], audio_url=None))
     cuts = reader.call(xml_path=str(cuts_path))
     assert len(cuts.segments) == 1
@@ -65,6 +65,23 @@ def test_raises_when_sequence_or_clips_are_missing(tmp_path: Path) -> None:
     bare.write_text(_xml(ntsc=False, track1=[(10, 10)], track2=[], track3=[(0, 30)], audio_url=None))
     with pytest.raises(ValueError, match="no valid clips"):
         reader.call(xml_path=str(bare))
+
+
+def test_custom_speaking_track_and_no_speaking_track(tmp_path: Path) -> None:
+    xml_path = tmp_path / "sunset.xml"
+    xml_path.write_text(_xml(
+        ntsc=False, track1=[(0, 30)], track2=[(30, 60)], track3=[(60, 90)], audio_url=None,
+    ))
+    reader = ReadSongXml()
+    chosen = reader.call(xml_path=str(xml_path), speaking_track=2, song_tracks=(1, 2))
+    assert len(chosen.segments) == 2
+    assert chosen.segments[0].speaking is False
+    assert chosen.segments[1].speaking is True
+    none = reader.call(xml_path=str(xml_path), speaking_track=None, song_tracks=(1, 2))
+    assert len(none.segments) == 2
+    assert none.segments[0].speaking is False
+    assert none.segments[1].speaking is False
+    assert none.duration_seconds == 2.0
 
 
 def _file_url(*, path: Path) -> str:

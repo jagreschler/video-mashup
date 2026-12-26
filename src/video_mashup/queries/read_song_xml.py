@@ -7,27 +7,27 @@ from video_mashup.value_objects.song_template import SongTemplate
 
 
 class ReadSongXml:
-    def call(self, *, xml_path: str) -> SongTemplate:
+    def call(
+        self, *, xml_path: str, speaking_track: int | None = 1, song_tracks: tuple[int, ...] = (1, 2),
+    ) -> SongTemplate:
         xml_file = Path(xml_path)
-        root = self._root(xml_file=xml_file)
+        tree = ET.parse(xml_file)
+        root = tree.getroot()
         sequence = self._sequence(root=root)
         fps = self._fps(sequence=sequence)
         tracks = self._audio_tracks(sequence=sequence)
-        segments = self._segments(tracks=tracks, fps=fps)
+        segments = self._segments(
+            tracks=tracks, fps=fps, speaking_track=speaking_track, song_tracks=song_tracks,
+        )
         if len(segments) == 0:
-            raise ValueError("Song XML has no valid clips on Track 1 or Track 2.")
+            raise ValueError("Song XML has no valid clips on the chosen tracks.")
         ordered = list(segments)
         ordered.sort(key=self._segment_key)
-        audio_path = self._audio_path(tracks=tracks)
+        audio_path = self._audio_path(tracks=tracks, speaking_track=speaking_track, song_tracks=song_tracks)
         duration = self._duration(segments=ordered)
-        name = xml_file.stem
         return SongTemplate(
-            name=name, audio_path=audio_path, duration_seconds=duration, segments=tuple(ordered),
+            name=xml_file.stem, audio_path=audio_path, duration_seconds=duration, segments=tuple(ordered),
         )
-
-    def _root(self, *, xml_file: Path) -> ET.Element:
-        tree = ET.parse(xml_file)
-        return tree.getroot()
 
     def _sequence(self, *, root: ET.Element) -> ET.Element:
         if root.tag == "sequence":
@@ -66,15 +66,24 @@ class ReadSongXml:
             raise ValueError("Song XML has no audio tracks.")
         return tracks
 
-    def _segments(self, *, tracks: list[ET.Element], fps: float) -> list[SongSegment]:
+    def _segments(
+        self, *, tracks: list[ET.Element], fps: float, speaking_track: int | None, song_tracks: tuple[int, ...],
+    ) -> list[SongSegment]:
         segments: list[SongSegment] = []
-        if len(tracks) >= 1:
-            speaking = self._track_segments(track=tracks[0], fps=fps, speaking=True)
-            segments.extend(speaking)
-        if len(tracks) >= 2:
-            cuts = self._track_segments(track=tracks[1], fps=fps, speaking=False)
-            segments.extend(cuts)
+        number = 1
+        for track in tracks:
+            included = self._included(number=number, speaking_track=speaking_track, song_tracks=song_tracks)
+            if included is True:
+                speaking = speaking_track is not None and number == speaking_track
+                found = self._track_segments(track=track, fps=fps, speaking=speaking)
+                segments.extend(found)
+            number = number + 1
         return segments
+
+    def _included(self, *, number: int, speaking_track: int | None, song_tracks: tuple[int, ...]) -> bool:
+        if speaking_track is not None and number == speaking_track:
+            return True
+        return number in song_tracks
 
     def _track_segments(self, *, track: ET.Element, fps: float, speaking: bool) -> list[SongSegment]:
         segments: list[SongSegment] = []
@@ -96,18 +105,19 @@ class ReadSongXml:
         end = int(end_node.text)
         if end <= start:
             return None
-        start_seconds = start / fps
-        end_seconds = end / fps
-        return SongSegment(start_seconds=start_seconds, end_seconds=end_seconds, speaking=speaking)
+        return SongSegment(start_seconds=start / fps, end_seconds=end / fps, speaking=speaking)
 
-    def _audio_path(self, *, tracks: list[ET.Element]) -> str | None:
-        limit = 2
-        if len(tracks) < limit:
-            limit = len(tracks)
-        for index in range(limit):
-            path = self._track_audio_path(track=tracks[index])
-            if path is not None:
-                return path
+    def _audio_path(
+        self, *, tracks: list[ET.Element], speaking_track: int | None, song_tracks: tuple[int, ...],
+    ) -> str | None:
+        number = 1
+        for track in tracks:
+            included = self._included(number=number, speaking_track=speaking_track, song_tracks=song_tracks)
+            if included is True:
+                path = self._track_audio_path(track=track)
+                if path is not None:
+                    return path
+            number = number + 1
         return None
 
     def _track_audio_path(self, *, track: ET.Element) -> str | None:
