@@ -158,8 +158,6 @@ A value object is a small frozen record passed from one command to another. It h
 - `SongCuts` holds one scanned song's name, paths, duration, and kept cut timestamps. File: `src/video_mashup/value_objects/song_cuts.py`.
 - `PlanDefaults` holds the default plan lengths, match limits, and export frame rate. File: `src/video_mashup/value_objects/plan_defaults.py`.
 - `VideoFolder` holds one topic folder's name and the video paths inside it. File: `src/video_mashup/value_objects/video_folder.py`.
-- `MakeRequest` holds the topic, folder, song, shape, and date setting chosen on the local page. File: `src/video_mashup/value_objects/make_request.py`.
-- `FormChoices` holds the song, shape and dates box picked on the main page. File: `src/video_mashup/value_objects/form_choices.py`.
 - `UiChoices` holds the topics, folders and songs shown in the desktop window. File: `src/video_mashup/value_objects/ui_choices.py`.
 - `SongCutChoice` holds the video, start time, and distance chosen for one song cut. File: `src/video_mashup/value_objects/song_cut_choice.py`.
 - `SongSearchSettings` holds the videos, frames, durations, and search limits used while planning a song. One flag clears earliest starts for a single cut that is allowed to start over. File: `src/video_mashup/value_objects/song_search_settings.py`.
@@ -234,16 +232,8 @@ A presenter turns a result into text or HTML. It does not read the database.
 - `AppendFcpClip` adds one video or audio clipitem, including file metadata and links. File: `src/video_mashup/presenters/append_fcp_clip.py`.
 - `AppendFcpAudioClip` adds one song audio clip. The clip spans the sequence, or ends where the song ends when the project has a recap. File: `src/video_mashup/presenters/append_fcp_audio_clip.py`.
 - `RenderPreviewHtml` builds the self-contained mash-up preview page. File: `src/video_mashup/presenters/render_preview_html.py`.
-- `RenderPageHtml` wraps a local page body in the shared doctype, head, style, heading and closing tags. File: `src/video_mashup/presenters/render_page_html.py`.
-- `RenderUiHtml` builds the local topics and songs form, and can place a message above the topics. File: `src/video_mashup/presenters/render_ui_html.py`.
-- `RenderSongChoicesHtml` builds the song radios and marks the picked song. File: `src/video_mashup/presenters/render_song_choices_html.py`.
-- `RenderVideoChoicesHtml` builds the topic radios and the closed folder lists under them. File: `src/video_mashup/presenters/render_video_choices_html.py`.
 - `FormatAmount` writes a count with its singular or plural word. File: `src/video_mashup/presenters/format_amount.py`.
 - `FormatLength` writes a length in seconds as minutes and seconds. File: `src/video_mashup/presenters/format_length.py`.
-- `RenderMakeResultHtml` builds the success message shown after Make. File: `src/video_mashup/presenters/render_make_result_html.py`.
-- `RenderWarningHtml` builds a warning message, the form that posts the same choices again, the button, and the Cancel link. File: `src/video_mashup/presenters/render_warning_html.py`.
-- `RenderDateWarningHtml` builds the date warning sentence and shows it on the shared warning page. File: `src/video_mashup/presenters/render_date_warning_html.py`.
-- `RenderShortWarningHtml` builds the not enough content sentence with the shorter length and shows it on the shared warning page. File: `src/video_mashup/presenters/render_short_warning_html.py`.
 
 ## View
 
