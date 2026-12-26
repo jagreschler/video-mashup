@@ -1,7 +1,7 @@
 import xml.etree.ElementTree as ET
 
 from video_mashup.presenters.append_fcp_clip import AppendFcpClip
-from video_mashup.presenters.append_sliced_audio_track import AppendSlicedAudioTrack
+from video_mashup.presenters.append_song_audio_tracks import AppendSongAudioTracks
 from video_mashup.value_objects.project_shot import ProjectShot
 from video_mashup.value_objects.song_segment import SongSegment
 from video_mashup.value_objects.video_metadata import VideoMetadata
@@ -74,36 +74,11 @@ class RenderSongReviewXml:
         sample = ET.SubElement(fmt, "samplecharacteristics")
         self._text(parent=sample, tag="depth", value="16")
         self._text(parent=sample, tag="samplerate", value="48000")
-        quiet_segments, song_segments = self._split(segments=segments)
-        writer = AppendSlicedAudioTrack()
-        file_defined: dict[str, bool] = {}
-        if len(quiet_segments) > 0:
-            writer.call(
-                audio=audio, segments=quiet_segments, audio_path=audio_path, fps=fps,
-                total_frames=total_frames, track_index=1, file_defined=file_defined,
-            )
-            if len(song_segments) > 0:
-                writer.call(
-                    audio=audio, segments=song_segments, audio_path=audio_path, fps=fps,
-                    total_frames=total_frames, track_index=2, file_defined=file_defined,
-                )
-            return
-        writer.call(
-            audio=audio, segments=song_segments, audio_path=audio_path, fps=fps,
-            total_frames=total_frames, track_index=1, file_defined=file_defined,
+        slicer = AppendSongAudioTracks()
+        slicer.call(
+            audio=audio, segments=segments, audio_path=audio_path, fps=fps,
+            total_frames=total_frames, first_track_index=1,
         )
-
-    def _split(
-        self, *, segments: tuple[SongSegment, ...],
-    ) -> tuple[tuple[SongSegment, ...], tuple[SongSegment, ...]]:
-        quiet = []
-        song = []
-        for segment in segments:
-            if segment.speaking is True:
-                quiet.append(segment)
-            else:
-                song.append(segment)
-        return tuple(quiet), tuple(song)
 
     def duration_frames(
         self, *, video_metadata: VideoMetadata, segments: tuple[SongSegment, ...], fps: int,

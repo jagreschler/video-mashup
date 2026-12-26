@@ -87,4 +87,6 @@ def test_shorter_plan_exports_with_the_song(tmp_path: Path) -> None:
     exporter = ExportTimeline()
     exporter.call(project_path=str(output), output_path=str(xml_path), fps=30, name="sunset-01", db_path=str(db_path))
     text = xml_path.read_text()
-    assert "sunset.mp4" in text and "audio-clip-1" in text
+    assert "sunset.mp4" in text
+    assert "audio-clip-1" not in text
+    assert "audio-clip-2-0" in text

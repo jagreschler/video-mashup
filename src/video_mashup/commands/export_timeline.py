@@ -4,6 +4,7 @@ from video_mashup.commands.probe_video_metadata import ProbeVideoMetadata
 from video_mashup.commands.write_timeline_xml import WriteTimelineXml
 from video_mashup.presenters.render_fcp_xml import RenderFcpXml
 from video_mashup.queries.find_audio_for_song import FindAudioForSong
+from video_mashup.queries.find_song_export_segments import FindSongExportSegments
 from video_mashup.queries.read_project_file import ReadProjectFile
 from video_mashup.repositories.audio_library import AudioLibrary
 from video_mashup.repositories.mashup_history import MashupHistory
@@ -30,8 +31,15 @@ class ExportTimeline:
         metadata = probe.call(shots=shots, sequence_fps=fps)
         renderer = RenderFcpXml()
         audio_frames = self._audio_frames(shots=shots, fps=fps)
+        audio_segments = ()
+        if chosen_audio is not None:
+            song_name = reader.song_name(path=project_path)
+            finder = FindSongExportSegments()
+            max_seconds = audio_frames / fps
+            audio_segments = finder.call(db_path=db_path, song_name=song_name, max_seconds=max_seconds)
         xml = renderer.call(
-            shots=shots, metadata=metadata, fps=fps, name=name, audio_path=chosen_audio, audio_frames=audio_frames,
+            shots=shots, metadata=metadata, fps=fps, name=name, audio_path=chosen_audio,
+            audio_frames=audio_frames, audio_segments=audio_segments,
         )
         writer = WriteTimelineXml()
         writer.call(path=output_path, xml=xml)
