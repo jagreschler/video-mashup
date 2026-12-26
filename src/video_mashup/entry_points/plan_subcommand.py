@@ -4,7 +4,7 @@ from pathlib import Path
 from video_mashup.commands.plan_mashup import PlanMashup
 from video_mashup.commands.plan_mashup_batch import PlanMashupBatch
 from video_mashup.commands.plan_pair_mashups import PlanPairMashups
-from video_mashup.queries.build_song_durations import BuildSongDurations
+from video_mashup.queries.find_song_durations import FindSongDurations
 from video_mashup.queries.default_db_path import DefaultDbPath
 from video_mashup.entry_points.plan_summary import batch_summary
 from video_mashup.entry_points.plan_summary import plan_summary
@@ -137,5 +137,6 @@ def _song_plan(*, db_path: str, song: str):
     library = SongLibrary(path=db_path)
     finder = FindSongByQuery()
     found = finder.call(songs=library, query=song)
-    builder = BuildSongDurations()
-    return found.name, builder.call(song=found)
+    finder_durations = FindSongDurations()
+    durations = finder_durations.call(db_path=db_path, song_name=found.name)
+    return found.name, durations

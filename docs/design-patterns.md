@@ -15,7 +15,9 @@ A command does one job. The class name is a verb, and the method is `call`. Call
 - `RankLoadedCandidates` ranks match-cut pairs inside each orientation group. File: `src/video_mashup/commands/rank_loaded_candidates.py`.
 - `PlanOrientationShots` builds mash-up shots from videos that share one orientation. A full plan wins over a shorter one. When `allow_shorter` is on and no full plan exists, it returns the longest shorter plan. File: `src/video_mashup/commands/plan_orientation_shots.py`.
 - `DetectSceneCuts` runs the FFmpeg scene filter and returns cut timestamps. File: `src/video_mashup/commands/detect_scene_cuts.py`.
-- `ScanSong` detects scene cuts for one video or a folder, skips songs already saved unless forced, and saves each song. File: `src/video_mashup/commands/scan_song.py`.
+- `ScanSong` detects scene cuts for one video or a folder, skips songs already saved unless forced, saves each song, and writes the cuts as a song template. File: `src/video_mashup/commands/scan_song.py`.
+- `BackfillSongTemplates` copies cuts from legacy `songs` rows into `song_templates` and `song_cuts` when a song has no template yet. File: `src/video_mashup/commands/backfill_song_templates.py`.
+- `SaveSongCutTemplate` turns one song's cuts and speaking ranges into template segments, saves them, and publishes `SongTemplateCreated`. File: `src/video_mashup/commands/save_song_cut_template.py`.
 - `ScanAudio` finds audio files under a folder, reads each file's metadata, creates missing songs, links each audio file to its song, and counts songs that have a linked audio file. File: `src/video_mashup/commands/scan_audio.py`.
 - `RankCandidates` reads stored fingerprints, ranks match-cut pairs, and writes the HTML report. File: `src/video_mashup/commands/rank_candidates.py`.
 - `ScoreCandidateCuts` seeks candidate frames and scores each cut with visual similarity. File: `src/video_mashup/commands/score_candidate_cuts.py`.
@@ -107,6 +109,8 @@ A query answers a question and leaves the files alone.
 - `BuildPairPlanPath` returns the JSON path for one pair, adding a numeric suffix when that name is already used. File: `src/video_mashup/queries/build_pair_plan_path.py`.
 - `FindSongByQuery` resolves a `--song` name, path, word query, or `random` to one saved song. File: `src/video_mashup/queries/find_song_by_query.py`.
 - `BuildSongDurations` turns a song's cuts and duration into shot lengths, merging a short trailing sliver. File: `src/video_mashup/queries/build_song_durations.py`.
+- `BuildSongSegments` turns cut timestamps, a duration, and speaking ranges into ordered song segments. File: `src/video_mashup/queries/build_song_segments.py`.
+- `FindSongDurations` backfills missing templates, then reads shot lengths from a song template, or from the song duration when no template cuts exist. File: `src/video_mashup/queries/find_song_durations.py`.
 - `BuildEmbeddingIndex` decodes stored embedding blobs once into per-video float64 times and normalized matrices. File: `src/video_mashup/queries/build_embedding_index.py`.
 - `FindSeamlessScoreGroup` returns the high, medium, or low seamless score group for one score. File: `src/video_mashup/queries/find_seamless_score_group.py`.
 - `FindSongEmbeddingCut` scores pre-decoded embeddings at or after each video's earliest allowed start. Any matching frames between two videos must have unique frame number pairs. It prefers a high seamless score, then a medium seamless score, then a low seamless score, then the match that skips the least footage after the video's earliest allowed start, then the frame pair that would play, used least, then the two videos with the fewest cuts so far, then the landing that overlaps the fewest earlier shots, then the best match. File: `src/video_mashup/queries/find_song_embedding_cut.py`.

@@ -5,7 +5,7 @@ from video_mashup.commands.ensure_match_cuts import EnsureMatchCuts
 from video_mashup.commands.plan_mashup import PlanMashup
 from video_mashup.commands.record_mashup import RecordMashup
 from video_mashup.commands.write_project_file import WriteProjectFile
-from video_mashup.queries.build_song_durations import BuildSongDurations
+from video_mashup.queries.find_song_durations import FindSongDurations
 from video_mashup.queries.find_plan_pairs import FindPlanPairs
 from video_mashup.queries.find_song_by_query import FindSongByQuery
 from video_mashup.repositories.mashup_history import MashupHistory
@@ -80,8 +80,9 @@ class PlanMashupBatch:
         library = SongLibrary(path=db_path)
         finder = FindSongByQuery()
         found = finder.call(songs=library, query=song)
-        builder = BuildSongDurations()
-        return found.name, builder.call(song=found)
+        finder_durations = FindSongDurations()
+        durations = finder_durations.call(db_path=db_path, song_name=found.name)
+        return found.name, durations
 
     def _next_path(self, *, folder: Path) -> str:
         index = 1

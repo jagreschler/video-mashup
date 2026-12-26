@@ -646,6 +646,12 @@ Each `ShapeChoice` keeps Landscape and Portrait in its own exclusive button grou
 
 This snapshot is version `0.100.0`.
 
+## 2026-12-26 — Song plans read cuts from song templates
+
+`MakeMashup`, `PlanMashupBatch`, and `plan` read shot lengths from `song_templates` and `song_cuts`. `ScanSong` saves those template rows after it saves the song. `BackfillSongTemplates` copies cuts from a legacy `songs` row that has no template yet, and a second run leaves existing templates unchanged. `songs.cuts_json` and `songs.speaking_json` stay in place.
+
+This snapshot is version `0.101.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

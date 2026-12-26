@@ -3,6 +3,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from video_mashup.commands.detect_scene_cuts import DetectSceneCuts
+from video_mashup.commands.save_song_cut_template import SaveSongCutTemplate
+from video_mashup.factories.build_event_bus import BuildEventBus
 from video_mashup.queries.find_video_files import FindVideoFiles
 from video_mashup.repositories.song_library import SongLibrary
 from video_mashup.value_objects.song_cuts import SongCuts
@@ -17,6 +19,9 @@ class ScanSong:
         videos = self._videos(target=target)
         library = SongLibrary(path=db_path)
         detector = DetectSceneCuts()
+        builder = BuildEventBus()
+        bus = builder.call()
+        saver = SaveSongCutTemplate()
         saved = []
         total = len(videos)
         self._notify(on_progress=on_progress, event="start", total=total)
@@ -41,6 +46,7 @@ class ScanSong:
                 duration_seconds=duration, cuts=cuts, created_at=datetime.now(timezone.utc).isoformat(),
             )
             library.save(song=song)
+            saver.call(db_path=db_path, song=song, event_bus=bus)
             saved.append(song)
             self._notify(
                 on_progress=on_progress, event="scanned", index=index, total=total, name=song_name,
