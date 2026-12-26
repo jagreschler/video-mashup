@@ -14,10 +14,17 @@ def scan_audio_subcommand(*, folder: str, db_path: str | None) -> None:
     if chosen_db is None:
         default_db = DefaultDbPath()
         chosen_db = default_db.call()
+
+    def progress(index: int, total: int, name: str) -> None:
+        print(f"Scanning audio {index}/{total}: {name}", flush=True)
+
     scanner = ScanAudio()
     try:
-        result = scanner.call(folder=folder, db_path=chosen_db)
+        result = scanner.call(folder=folder, db_path=chosen_db, progress=progress)
     except (RuntimeError, OSError) as error:
         print(str(error), file=sys.stderr)
         raise SystemExit(1)
-    print(f"{result.saved} audio file(s) -> {result.db_path} ({result.matched} matched to saved songs)")
+    print(
+        f"{result.saved} audio file(s), {result.songs_created} song(s) created -> "
+        f"{result.db_path} ({result.matched} matched to saved songs)"
+    )
