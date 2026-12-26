@@ -38,8 +38,7 @@ A command does one job. The class name is a verb, and the method is `call`. Call
 - `EnsureMatchCuts` fills and saves a missing, stale, or mixed match-cut table before `plan` reuses it. File: `src/video_mashup/commands/ensure_match_cuts.py`.
 - `OpenDesktopUi` loads the desktop choices and opens the mash-up window. File: `src/video_mashup/commands/open_desktop_ui.py`.
 - `MakeMashup` checks the topic, folder, and song, plans one variety song mash-up, and returns the export result. File: `src/video_mashup/commands/make_mashup.py`.
-- `ImportSongXml` reads one song XML and saves its cuts, speaking ranges, and audio path. File: `src/video_mashup/commands/import_song_xml.py`.
-- `ImportSongXmlFolder` imports every `.xml` file directly inside a folder. File: `src/video_mashup/commands/import_song_xml_folder.py`.
+- `ImportSongXml` reads one song XML with a chosen speaking track and saves its cuts, speaking ranges, and audio path. File: `src/video_mashup/commands/import_song_xml.py`.
 - `PruneMissingMashups` deletes mash-up history rows whose project and XML files are both gone, and clears a missing XML path. File: `src/video_mashup/commands/prune_missing_mashups.py`.
 - `RefineMatchCut` searches a native-frame window and returns the tightest visual cut. The landing time stays at or after the destination video's forward cursor. File: `src/video_mashup/commands/refine_match_cut.py`.
 - `EmbedFrames` turns OpenCV frames into DINOv2 embedding bytes. File: `src/video_mashup/commands/embed_frames.py`.
@@ -82,6 +81,7 @@ A query answers a question and leaves the files alone.
 - `LoadUiChoices` reads the topics, folders and songs for the desktop window. File: `src/video_mashup/queries/load_ui_choices.py`.
 - `GroupSongs` groups scanned songs by clean title and picks a default version. File: `src/video_mashup/queries/group_songs.py`.
 - `ReadSongXml` reads a Final Cut Pro 7 song XML and returns the song segments and audio path. File: `src/video_mashup/queries/read_song_xml.py`.
+- `ListSongXmlTracks` lists each audio track in a song XML with its clip count and audio path. File: `src/video_mashup/queries/list_song_xml_tracks.py`.
 - `FindNextMashupPath` returns the next free numbered project path for a song in a folder. File: `src/video_mashup/queries/find_next_mashup_path.py`.
 - `FindGroupVideos` returns the stored paths of videos in one group, sorted. File: `src/video_mashup/queries/find_group_videos.py`.
 - `FindVideoOrientation` returns landscape, portrait, square, or unknown from width and height. File: `src/video_mashup/queries/find_video_orientation.py`.
@@ -163,6 +163,7 @@ A value object is a small frozen record passed from one command to another. It h
 - `SongGroup` holds one clean song title, the default version, and every scanned version in that group. File: `src/video_mashup/value_objects/song_group.py`.
 - `SongSegment` holds one song slice start, end, and whether that slice is a speaking part. File: `src/video_mashup/value_objects/song_segment.py`.
 - `SongTemplate` holds one song XML name, optional audio path, duration, and segments. File: `src/video_mashup/value_objects/song_template.py`.
+- `SongXmlTrack` holds one song XML audio track number, clip count, and optional audio path. File: `src/video_mashup/value_objects/song_xml_track.py`.
 - `PlanDefaults` holds the default plan lengths, match limits, and export frame rate. File: `src/video_mashup/value_objects/plan_defaults.py`.
 - `VideoFolder` holds one topic folder's name and the video paths inside it. File: `src/video_mashup/value_objects/video_folder.py`.
 - `UiChoices` holds the topics, folders, songs and song groups shown in the desktop window. File: `src/video_mashup/value_objects/ui_choices.py`.

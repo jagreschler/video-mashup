@@ -9,10 +9,11 @@ from video_mashup.value_objects.song_template import SongTemplate
 
 class ImportSongXml:
     def call(
-        self, *, xml_path: str, db_path: str, name: str | None = None, audio_path: str | None = None,
+        self, *, xml_path: str, db_path: str, speaking_track: int | None = None,
+        song_tracks: tuple[int, ...] = (1, 2), name: str | None = None, audio_path: str | None = None,
     ) -> SongCuts:
         reader = ReadSongXml()
-        template = reader.call(xml_path=xml_path)
+        template = reader.call(xml_path=xml_path, speaking_track=speaking_track, song_tracks=song_tracks)
         cuts = self._cuts(template=template)
         speaking = self._speaking(template=template)
         song_name = template.name
@@ -23,7 +24,8 @@ class ImportSongXml:
             resolved_audio = audio_path
         xml_file = Path(xml_path)
         source_path = str(xml_file)
-        created_at = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(timezone.utc)
+        created_at = now.isoformat()
         song = SongCuts(
             name=song_name, source_path=source_path, audio_path=resolved_audio,
             duration_seconds=template.duration_seconds, cuts=cuts, created_at=created_at,
