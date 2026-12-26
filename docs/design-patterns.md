@@ -96,6 +96,7 @@ A query answers a question and leaves the files alone.
 - `ReadAudioMetadata` reads an audio file's title, artist, and duration with `ffprobe`, and falls back to the file stem when tags or `ffprobe` are missing. File: `src/video_mashup/queries/read_audio_metadata.py`.
 - `ListSongXmlTracks` lists each audio track in a song XML with its clip count and audio path, skipping video-linked audio clips and omitting a track with no remaining clips. `from_sequence` lists those tracks from an already parsed sequence. File: `src/video_mashup/queries/list_song_xml_tracks.py`.
 - `ListSongTemplates` returns every saved song template, or the templates for one song, sorted by name. File: `src/video_mashup/queries/list_song_templates.py`.
+- `FindSongExportSegments` returns a song's template cuts for mash-up export, trimmed to the song portion of the timeline. File: `src/video_mashup/queries/find_song_export_segments.py`.
 - `FindNextMashupPath` returns a timestamped project path from the topic, artist, and song name in a folder. File: `src/video_mashup/queries/find_next_mashup_path.py`.
 - `FindGroupVideos` returns the stored paths of videos in one group, sorted. File: `src/video_mashup/queries/find_group_videos.py`.
 - `FindVideoOrientation` returns landscape, portrait, square, or unknown from width and height. File: `src/video_mashup/queries/find_video_orientation.py`.
@@ -266,6 +267,7 @@ A presenter turns a result into text or HTML. It does not read the database.
 - `RenderFcpXml` builds the Final Cut Pro 7 `xmeml` document. File: `src/video_mashup/presenters/render_fcp_xml.py`.
 - `AppendFcpClip` adds one video or audio clipitem, including file metadata and optional links. File: `src/video_mashup/presenters/append_fcp_clip.py`.
 - `AppendSlicedAudioTrack` adds one audio track of song-cut clipitems that share one audio file. File: `src/video_mashup/presenters/append_sliced_audio_track.py`.
+- `AppendSongAudioTracks` splits quiet and song segments onto separate audio tracks and writes them with `AppendSlicedAudioTrack`. File: `src/video_mashup/presenters/append_song_audio_tracks.py`.
 - `RenderSongReviewXml` builds a Filmora review XML with the full source video and sliced song audio. File: `src/video_mashup/presenters/render_song_review_xml.py`.
 - `AppendFcpAudioClip` adds one song audio clip. The clip spans the sequence, or ends where the song ends when the project has a recap. File: `src/video_mashup/presenters/append_fcp_audio_clip.py`.
 - `RenderPreviewHtml` builds the self-contained mash-up preview page. File: `src/video_mashup/presenters/render_preview_html.py`.

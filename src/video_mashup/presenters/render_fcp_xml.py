@@ -2,20 +2,17 @@ import xml.etree.ElementTree as ET
 
 from video_mashup.presenters.append_fcp_audio_clip import AppendFcpAudioClip
 from video_mashup.presenters.append_fcp_clip import AppendFcpClip
+from video_mashup.presenters.append_song_audio_tracks import AppendSongAudioTracks
 from video_mashup.value_objects.project_shot import ProjectShot
+from video_mashup.value_objects.song_segment import SongSegment
 from video_mashup.value_objects.video_metadata import VideoMetadata
 
 
 class RenderFcpXml:
     def call(
-        self,
-        *,
-        shots: tuple[ProjectShot, ...],
-        metadata: dict[str, VideoMetadata],
-        fps: int,
-        name: str,
-        audio_path: str | None = None,
-        audio_frames: int,
+        self, *, shots: tuple[ProjectShot, ...], metadata: dict[str, VideoMetadata], fps: int,
+        name: str, audio_path: str | None = None, audio_frames: int,
+        audio_segments: tuple[SongSegment, ...] = (),
     ) -> str:
         first = metadata[shots[0].video_path]
         root = ET.Element("xmeml", version="4")
@@ -28,29 +25,21 @@ class RenderFcpXml:
         self._timecode(parent=sequence, fps=fps)
         media = ET.SubElement(sequence, "media")
         self._video(
-            media=media,
-            shots=shots,
-            metadata=metadata,
-            clips=clips,
-            fps=fps,
-            width=first.width,
-            height=first.height,
+            media=media, shots=shots, metadata=metadata, clips=clips, fps=fps,
+            width=first.width, height=first.height,
         )
         self._audio(media=media, shots=shots, metadata=metadata, clips=clips, fps=fps)
         if audio_path is not None:
-            song_audio = AppendFcpAudioClip()
-            song_audio.call(media=media, audio_path=audio_path, fps=fps, total_frames=audio_frames)
+            self._song_audio(
+                media=media, audio_path=audio_path, fps=fps, audio_frames=audio_frames,
+                audio_segments=audio_segments,
+            )
         ET.indent(root, space="  ")
         body = ET.tostring(root, encoding="unicode")
         compact = body.replace(" />", "/>")
         return '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xmeml>\n' + compact + "\n"
 
-    def _clips(
-        self,
-        *,
-        shots: tuple[ProjectShot, ...],
-        fps: int,
-    ) -> list[tuple[int, int, int, int]]:
+    def _clips(self, *, shots: tuple[ProjectShot, ...], fps: int) -> list[tuple[int, int, int, int]]:
         cursor = 0
         clips: list[tuple[int, int, int, int]] = []
         for shot in shots:
@@ -65,15 +54,8 @@ class RenderFcpXml:
         return clips
 
     def _video(
-        self,
-        *,
-        media: ET.Element,
-        shots: tuple[ProjectShot, ...],
-        metadata: dict[str, VideoMetadata],
-        clips: list[tuple[int, int, int, int]],
-        fps: int,
-        width: int,
-        height: int,
+        self, *, media: ET.Element, shots: tuple[ProjectShot, ...], metadata: dict[str, VideoMetadata],
+        clips: list[tuple[int, int, int, int]], fps: int, width: int, height: int,
     ) -> None:
         video = ET.SubElement(media, "video")
         fmt = ET.SubElement(video, "format")
@@ -89,24 +71,13 @@ class RenderFcpXml:
         writer = AppendFcpClip()
         for index, shot in enumerate(shots):
             writer.call(
-                track=track,
-                shot=shot,
-                metadata=metadata[shot.video_path],
-                clip=clips[index],
-                fps=fps,
-                index=index + 1,
-                file_ids=file_ids,
-                audio=False,
+                track=track, shot=shot, metadata=metadata[shot.video_path], clip=clips[index],
+                fps=fps, index=index + 1, file_ids=file_ids, audio=False,
             )
 
     def _audio(
-        self,
-        *,
-        media: ET.Element,
-        shots: tuple[ProjectShot, ...],
-        metadata: dict[str, VideoMetadata],
-        clips: list[tuple[int, int, int, int]],
-        fps: int,
+        self, *, media: ET.Element, shots: tuple[ProjectShot, ...], metadata: dict[str, VideoMetadata],
+        clips: list[tuple[int, int, int, int]], fps: int,
     ) -> None:
         audio = ET.SubElement(media, "audio")
         self._text(parent=audio, tag="numOutputChannels", value="2")
@@ -121,15 +92,24 @@ class RenderFcpXml:
             if shot.video_path not in file_ids:
                 file_ids[shot.video_path] = f"file-{len(file_ids) + 1}"
             writer.call(
-                track=track,
-                shot=shot,
-                metadata=metadata[shot.video_path],
-                clip=clips[index],
-                fps=fps,
-                index=index + 1,
-                file_ids=file_ids,
-                audio=True,
+                track=track, shot=shot, metadata=metadata[shot.video_path], clip=clips[index],
+                fps=fps, index=index + 1, file_ids=file_ids, audio=True,
             )
+
+    def _song_audio(
+        self, *, media: ET.Element, audio_path: str, fps: int, audio_frames: int,
+        audio_segments: tuple[SongSegment, ...],
+    ) -> None:
+        if len(audio_segments) > 0:
+            audio = media.find("audio")
+            slicer = AppendSongAudioTracks()
+            slicer.call(
+                audio=audio, segments=audio_segments, audio_path=audio_path, fps=fps,
+                total_frames=audio_frames, first_track_index=2,
+            )
+            return
+        song_audio = AppendFcpAudioClip()
+        song_audio.call(media=media, audio_path=audio_path, fps=fps, total_frames=audio_frames)
 
     def _rate(self, *, parent: ET.Element, fps: int) -> None:
         rate = ET.SubElement(parent, "rate")

@@ -700,6 +700,12 @@ This snapshot is version `0.109.0`.
 
 This snapshot is version `0.110.0`.
 
+## 2026-12-26 — Slice exported mash-up XML audio at song template cuts
+
+When `export` writes a mash-up for a song that has template cuts, the song audio is sliced at those cuts. Quiet cuts go on their own audio track, separate from the main song cuts, matching `export-review`. Track 1 stays the video clips' audio. Sliced clips stop at the song portion when the mash-up is shorter or has a recap. A songless mash-up with `--audio` still writes one uncut song clip.
+
+This snapshot is version `0.111.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.
