@@ -83,14 +83,13 @@ A rerun rebuilds the table and drops rows for videos that are gone or were scann
 
 `video-mashup forget --group GROUP` removes that group's videos, frames, and cached cuts from SQLite and leaves the video files on disk.
 
-`video-mashup ui` starts a local page that shows topics and songs.
-- Choose a topic or one folder inside it, a song, and Landscape or Portrait, then press Make.
-- Different dates is off unless you check it. When it is checked and every video of that shape has the same date, the page warns and makes nothing, and Make it anyway continues.
-- When the chosen videos cannot fill the song, the page says there is not enough content and shows the shorter length. Make the shorter one makes that shorter video.
-- Cancel goes back to the main page with the song, the shape and the Different dates box still picked.
-- Make plans the mash-up and writes the Filmora timeline in the folder where `ui` was started. After Make, the same page shows a short message and the form again.
-- `--db PATH` chooses the SQLite file. The default is `~/.video-mashup/fingerprints.sqlite3`.
-- `--no-open` starts the page without opening the browser.
+`video-mashup ui` opens a desktop window for making a mash-up.
+The window lists scanned topics and songs. Choose a topic or one folder inside it, a song, and Landscape or Portrait, then press Make.
+Different dates is off unless you check it. When it is checked and every video of that shape has the same date, the window asks before making anything. Make it anyway continues.
+When the chosen videos cannot fill the song, the window says there is not enough content and shows the shorter length. Make the shorter one makes that shorter video.
+Cancel closes the question and makes nothing.
+Make plans the mash-up and writes the Filmora timeline in the folder where `ui` was started. After Make, the window shows a short message.
+`--db PATH` chooses the SQLite file. The default is `~/.video-mashup/fingerprints.sqlite3`.
 
 ## Options
 

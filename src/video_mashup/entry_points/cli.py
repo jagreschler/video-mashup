@@ -87,7 +87,7 @@ def main(argv: list[str] | None = None) -> None:
         forget_subcommand(path=arguments.path, group=arguments.group, db_path=arguments.db)
         return
     if arguments.command == "ui":
-        ui_subcommand(db_path=arguments.db, open_browser=arguments.no_open is False)
+        ui_subcommand(db_path=arguments.db)
         return
     parser.print_help()
 
