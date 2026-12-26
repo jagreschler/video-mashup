@@ -1,5 +1,6 @@
 from video_mashup.queries.find_groups import FindGroups
 from video_mashup.queries.find_video_folders import FindVideoFolders
+from video_mashup.queries.group_songs import GroupSongs
 from video_mashup.repositories.fingerprint_store import FingerprintStore
 from video_mashup.repositories.song_library import SongLibrary
 from video_mashup.value_objects.ui_choices import UiChoices
@@ -18,7 +19,9 @@ class LoadUiChoices:
         folders = self._by_topic(topics=topics, folders=folder_rows)
         library = SongLibrary(path=db_path)
         songs = library.list_all()
-        return UiChoices(topics=topics, folders=folders, songs=songs)
+        grouper = GroupSongs()
+        song_groups = grouper.call(songs=songs)
+        return UiChoices(topics=topics, folders=folders, songs=songs, song_groups=song_groups)
 
     def _by_topic(
         self, *, topics: tuple[tuple[str, int], ...], folders: tuple[VideoFolder, ...],
