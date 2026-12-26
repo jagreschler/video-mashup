@@ -18,6 +18,7 @@ class AppendFcpClip:
         index: int,
         file_ids: dict[str, str],
         audio: bool,
+        linked: bool = True,
     ) -> None:
         clip_id = f"clipitem-{index}"
         if audio:
@@ -45,7 +46,8 @@ class AppendFcpClip:
                 file_ids=file_ids,
                 fps=fps,
             )
-        self._links(item=item, index=index)
+        if linked is True:
+            self._links(item=item, index=index)
 
     def _file(
         self,

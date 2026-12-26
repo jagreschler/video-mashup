@@ -32,6 +32,7 @@ A command does one job. The class name is a verb, and the method is `call`. Call
 - `PreviewMashups` reads planned mash-up JSON files and writes the HTML gallery. File: `src/video_mashup/commands/preview_mashups.py`.
 - `ExportTimeline` reads a project, probes videos, and writes the XML timeline. File: `src/video_mashup/commands/export_timeline.py`.
 - `ExportTimelineFolder` exports every JSON project in a folder as its own XML timeline. File: `src/video_mashup/commands/export_timeline_folder.py`.
+- `ExportSongReviewXml` loads a saved song and template, then writes a Filmora review XML with the source video and sliced audio cuts. File: `src/video_mashup/commands/export_song_review_xml.py`.
 - `WriteTimelineXml` writes the XML file, creating parent folders when needed. File: `src/video_mashup/commands/write_timeline_xml.py`.
 - `PruneMissingVideos` finds missing cached videos and deletes them from the database. File: `src/video_mashup/commands/prune_missing_videos.py`.
 - `RenameGroup` renames one video group in SQLite. File: `src/video_mashup/commands/rename_group.py`.
@@ -212,7 +213,7 @@ A repository reads and writes the SQLite fingerprint database. Other code asks t
 
 An entry point is the command-line program. It reads the arguments and calls the command that does the work.
 
-- `cli.py` dispatches `scan`, `scan-audio`, `scan-song`, `candidates`, `plan`, `preview`, `export`, `prune`, `embed`, `groups`, `rename-group`, `matches`, `forget`, and `ui`. File: `src/video_mashup/entry_points/cli.py`.
+- `cli.py` dispatches `scan`, `scan-audio`, `scan-song`, `candidates`, `plan`, `preview`, `export`, `export-review`, `prune`, `embed`, `groups`, `rename-group`, `matches`, `forget`, and `ui`. File: `src/video_mashup/entry_points/cli.py`.
 - `cli_parser.py` builds the argument parser for every command. File: `src/video_mashup/entry_points/cli_parser.py`.
 - `scan_subcommand.py` checks the folder and `--fps`, then calls `ScanVideos`. File: `src/video_mashup/entry_points/scan_subcommand.py`.
 - `scan_audio_subcommand.py` checks the folder, then calls `ScanAudio`, prints live progress, and prints the saved, created, and matched counts. File: `src/video_mashup/entry_points/scan_audio_subcommand.py`.
@@ -224,6 +225,7 @@ An entry point is the command-line program. It reads the arguments and calls the
 - `plan_summary.py` prints the saved mash-up summary and the pair-plan batch summary. File: `src/video_mashup/entry_points/plan_summary.py`.
 - `preview_subcommand.py` checks the path, writes the gallery, and opens it unless `--no-open` is set. File: `src/video_mashup/entry_points/preview_subcommand.py`.
 - `export_subcommand.py` checks `--fps`, then calls `ExportTimeline`. File: `src/video_mashup/entry_points/export_subcommand.py`.
+- `ExportReviewSubcommand` checks `--fps`, then calls `ExportSongReviewXml` and prints the song name, cut count, and output path. File: `src/video_mashup/entry_points/export_review_subcommand.py`.
 - `prune_subcommand.py` checks the database and optional folder, then calls `PruneMissingVideos` and `PruneMissingMashups`. File: `src/video_mashup/entry_points/prune_subcommand.py`.
 - `embed_subcommand.py` checks `--batch-size` and the database, then calls `EmbedVideos`. File: `src/video_mashup/entry_points/embed_subcommand.py`.
 - `groups_subcommand.py` lists groups or the videos in one group. File: `src/video_mashup/entry_points/groups_subcommand.py`.
@@ -254,7 +256,9 @@ A presenter turns a result into text or HTML. It does not read the database.
 - `RenderCandidatesReport` builds the self-contained HTML page. File: `src/video_mashup/presenters/render_candidates_report.py`.
 - `RenderCutCard` builds one side-by-side cut, including a missing-video placeholder. File: `src/video_mashup/presenters/render_cut_card.py`.
 - `RenderFcpXml` builds the Final Cut Pro 7 `xmeml` document. File: `src/video_mashup/presenters/render_fcp_xml.py`.
-- `AppendFcpClip` adds one video or audio clipitem, including file metadata and links. File: `src/video_mashup/presenters/append_fcp_clip.py`.
+- `AppendFcpClip` adds one video or audio clipitem, including file metadata and optional links. File: `src/video_mashup/presenters/append_fcp_clip.py`.
+- `AppendSlicedAudioTrack` adds one audio track of song-cut clipitems that share one audio file. File: `src/video_mashup/presenters/append_sliced_audio_track.py`.
+- `RenderSongReviewXml` builds a Filmora review XML with the full source video and sliced song audio. File: `src/video_mashup/presenters/render_song_review_xml.py`.
 - `AppendFcpAudioClip` adds one song audio clip. The clip spans the sequence, or ends where the song ends when the project has a recap. File: `src/video_mashup/presenters/append_fcp_audio_clip.py`.
 - `RenderPreviewHtml` builds the self-contained mash-up preview page. File: `src/video_mashup/presenters/render_preview_html.py`.
 - `FormatAmount` writes a count with its singular or plural word. File: `src/video_mashup/presenters/format_amount.py`.
