@@ -37,7 +37,7 @@ class SongPicker(QWidget):
         self._search.textChanged.connect(self._on_search)
         layout.addWidget(self._search)
         self._table = self._song_table()
-        layout.addWidget(self._table)
+        layout.addWidget(self._table, 1)
         self._advanced_toggle = QCheckBox("Advanced")
         self._advanced_toggle.setObjectName("advanced_toggle")
         self._advanced_toggle.toggled.connect(self._on_advanced)
@@ -48,7 +48,7 @@ class SongPicker(QWidget):
     def _song_table(self) -> QTableWidget:
         table = QTableWidget(0, 2)
         table.setObjectName("song_table")
-        table.setFixedHeight(180)
+        table.setMinimumHeight(180)
         table.setHorizontalHeaderLabels(["Song", "Length"])
         table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)

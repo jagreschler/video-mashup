@@ -42,7 +42,7 @@ class MusicVideoTab(QWidget):
         layout.addWidget(QLabel("Source"))
         layout.addWidget(self._source)
         layout.addWidget(QLabel("Song"))
-        layout.addWidget(self._song)
+        layout.addWidget(self._song, 1)
         shape_row = self._shape_row()
         layout.addLayout(shape_row)
         self._dates = QCheckBox("Different dates")

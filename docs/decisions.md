@@ -610,6 +610,12 @@ Import Song Template searches saved songs in a short results list instead of loa
 
 This snapshot is version `0.94.0`.
 
+## 2026-12-26 — Song lists grow with the window
+
+The Music Video song table and the Tools song results list keep a minimum height and grow when the window is dragged taller. When New song is checked, Import Song Template keeps the title, artist, template name, and import button grouped at the top.
+
+This snapshot is version `0.95.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.
