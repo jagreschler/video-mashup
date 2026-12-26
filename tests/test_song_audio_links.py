@@ -25,7 +25,6 @@ def test_song_library_saves_artist_and_upgrades_an_old_table(tmp_path: Path) -> 
     stored = library.find(name="Ocean")
     assert stored is not None
     assert stored.artist == ""
-    assert stored.speaking_ranges == ()
     song = SongCuts(
         name="Sunset", source_path="sunset.xml", audio_path="sunset.mp3", duration_seconds=3.0,
         cuts=(1.0,), created_at="2026-01-01T00:00:00+00:00", artist="Ocean Band",

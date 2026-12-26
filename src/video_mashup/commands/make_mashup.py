@@ -1,7 +1,6 @@
 import threading
 from pathlib import Path
 
-from video_mashup.commands.backfill_song_templates import BackfillSongTemplates
 from video_mashup.commands.export_timeline import ExportTimeline
 from video_mashup.commands.plan_mashup import PlanMashup
 from video_mashup.queries.find_song_durations import FindSongDurations
@@ -59,8 +58,6 @@ class MakeMashup:
         song = library.find(name=song_name)
         if song is None:
             raise ValueError(f"Unknown song: {song_name}")
-        backfill = BackfillSongTemplates()
-        backfill.call(db_path=db_path)
         finder_durations = FindSongDurations()
         durations = finder_durations.call(db_path=db_path, song_name=song.name)
         finder = FindNextMashupPath()

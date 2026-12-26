@@ -7,8 +7,9 @@ import pytest
 from scan_helpers import run_cli
 from scan_helpers import scan_folder
 from video_builders import write_solid_video
-from video_mashup.queries.build_song_durations import BuildSongDurations
+from song_cut_helpers import save_song_cuts
 from video_mashup.queries.find_song_by_query import FindSongByQuery
+from video_mashup.queries.find_song_durations import FindSongDurations
 from video_mashup.repositories.song_library import SongLibrary
 from video_mashup.value_objects.song_cuts import SongCuts
 
@@ -66,14 +67,16 @@ def test_find_song_lists_ambiguous_matches_and_supports_random(tmp_path: Path) -
     assert "scan-song" in str(missing.value)
 
 
-def test_song_durations_merge_a_short_trailing_sliver() -> None:
-    builder = BuildSongDurations()
-    song = _song(name="beach-vibe", source_path="/videos/beach-vibe.mp4", cuts=(2.0, 4.0), duration=4.3)
-    assert builder.call(song=song) == (2.0, 2.3)
-    plain = _song(name="city-lights", source_path="/videos/city-lights.mp4", cuts=(2.0, 4.0), duration=6.0)
-    assert builder.call(song=plain) == (2.0, 2.0, 2.0)
-    empty = _song(name="hike", source_path="/videos/hike.mp4", cuts=(), duration=5.0)
-    assert builder.call(song=empty) == (5.0,)
+def test_song_durations_merge_a_short_trailing_sliver(tmp_path: Path) -> None:
+    db_path = tmp_path / "fingerprints.sqlite3"
+    save_song_cuts(db_path=db_path, song=_song(name="beach-vibe", source_path="/videos/beach-vibe.mp4", cuts=(2.0, 4.0), duration=4.3))
+    save_song_cuts(db_path=db_path, song=_song(name="city-lights", source_path="/videos/city-lights.mp4", cuts=(2.0, 4.0), duration=6.0))
+    library = SongLibrary(path=str(db_path))
+    library.save(song=_song(name="hike", source_path="/videos/hike.mp4", cuts=(), duration=5.0))
+    finder = FindSongDurations()
+    assert finder.call(db_path=str(db_path), song_name="beach-vibe") == (2.0, 2.3)
+    assert finder.call(db_path=str(db_path), song_name="city-lights") == (2.0, 2.0, 2.0)
+    assert finder.call(db_path=str(db_path), song_name="hike") == (5.0,)
 
 
 def test_plan_song_writes_matching_shot_durations_and_song_name(tmp_path: Path) -> None:
@@ -83,8 +86,10 @@ def test_plan_song_writes_matching_shot_durations_and_song_name(tmp_path: Path) 
         write_solid_video(path=videos / name, kind="checker", frame_count=80, fps=10.0)
     db_path = tmp_path / "fingerprints.sqlite3"
     scan_folder(folder=videos, db_path=db_path)
-    library = SongLibrary(path=str(db_path))
-    library.save(song=_song(name="beach-vibe", source_path=str(videos / "beach.mp4"), cuts=(2.0, 4.0), duration=6.0))
+    save_song_cuts(
+        db_path=db_path,
+        song=_song(name="beach-vibe", source_path=str(videos / "beach.mp4"), cuts=(2.0, 4.0), duration=6.0),
+    )
     output = tmp_path / "mashup.json"
     result = run_cli(
         ["plan", "--db", str(db_path), "--output", str(output), "--song", "beach vibe", "--no-refine", "--max-videos", "4"],

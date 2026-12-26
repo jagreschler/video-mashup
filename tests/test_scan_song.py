@@ -1,4 +1,3 @@
-import json
 import sqlite3
 from pathlib import Path
 
@@ -19,10 +18,25 @@ def _song_video(path: Path) -> None:
 def _rows(db_path: Path) -> list[tuple]:
     connection = sqlite3.connect(db_path)
     rows = connection.execute(
-        "SELECT name, source_path, audio_path, duration_seconds, cuts_json FROM songs ORDER BY name",
+        "SELECT name, source_path, audio_path, duration_seconds FROM songs ORDER BY name",
     ).fetchall()
     connection.close()
     return rows
+
+
+def _cut_times(db_path: Path, name: str) -> list[float]:
+    connection = sqlite3.connect(db_path)
+    template = connection.execute("SELECT id FROM song_templates WHERE name = ?", (name,)).fetchone()
+    rows = connection.execute(
+        "SELECT start_seconds FROM song_cuts WHERE song_template_id = ? ORDER BY position",
+        (template[0],),
+    ).fetchall()
+    connection.close()
+    times = []
+    for row in rows:
+        if row[0] > 0.0:
+            times.append(row[0])
+    return times
 
 
 def test_scan_song_saves_scene_cuts_for_one_file(tmp_path: Path) -> None:
@@ -43,7 +57,7 @@ def test_scan_song_saves_scene_cuts_for_one_file(tmp_path: Path) -> None:
     assert rows[0][0] == "sunset"
     assert rows[0][1] == str(video.resolve())
     assert rows[0][2] == str(audio)
-    cuts = json.loads(rows[0][4])
+    cuts = _cut_times(db_path, "sunset")
     assert 2.0 in cuts
     assert 4.0 in cuts
     assert rows[0][3] >= 5.9

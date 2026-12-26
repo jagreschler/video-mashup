@@ -4,6 +4,7 @@ from pathlib import Path
 from video_mashup.commands.import_song_xml import ImportSongXml
 from video_mashup.queries.list_song_xml_tracks import ListSongXmlTracks
 from video_mashup.repositories.song_library import SongLibrary
+from video_mashup.repositories.song_template_store import SongTemplateStore
 
 
 def test_list_song_xml_tracks_reports_each_audio_track(tmp_path: Path) -> None:
@@ -65,8 +66,10 @@ def test_song_library_upgrades_an_old_songs_table(tmp_path: Path) -> None:
     library = SongLibrary(path=str(db_path))
     stored = library.find(name="ocean")
     assert stored is not None
-    assert stored.cuts == (1.0,)
-    assert stored.speaking_ranges == ()
+    templates = SongTemplateStore(path=str(db_path))
+    found = templates.find(name="ocean")
+    assert found is not None
+    assert found.cuts[0].end_seconds == 1.0
     listed = library.list_all()
     assert len(listed) == 1
 
@@ -84,7 +87,11 @@ def test_import_song_xml_rerun_updates_the_same_row(tmp_path: Path) -> None:
     listed = library.list_all()
     assert len(listed) == 1
     assert updated.cuts == (1.0,)
-    assert listed[0].speaking_ranges == ((0.0, 1.0),)
+    templates = SongTemplateStore(path=str(db_path))
+    found = templates.find(name="sunset")
+    assert found is not None
+    assert found.cuts[0].speaking is True
+    assert found.cuts[0].end_seconds == 1.0
     assert listed[0].audio_path == str(tmp_path / "sunset.mp3")
 
 

@@ -9,7 +9,7 @@ from video_builders import write_solid_video
 from video_mashup.commands.record_mashup import RecordMashup
 from video_mashup.repositories.fingerprint_store import FingerprintStore
 from video_mashup.repositories.pair_use_counts import PairUseCounts
-from video_mashup.repositories.song_library import SongLibrary
+from song_cut_helpers import save_song_cuts
 from video_mashup.value_objects.frame_pair import FramePair
 from video_mashup.value_objects.mashup_plan import MashupPlan
 from video_mashup.value_objects.mashup_shot import MashupShot
@@ -57,7 +57,8 @@ def _library(tmp_path: Path) -> Path:
         write_solid_video(path=videos / name, kind="checker", frame_count=80, fps=10.0)
     db_path = tmp_path / "fingerprints.sqlite3"
     scan_folder(folder=videos, db_path=db_path)
-    SongLibrary(path=str(db_path)).save(song=SongCuts(name="beach-vibe", source_path=str(videos / "beach.mp4"), audio_path=None, duration_seconds=6.0, cuts=(2.0, 4.0), created_at="2026-01-01T00:00:00+00:00"))
+    song = SongCuts(name="beach-vibe", source_path=str(videos / "beach.mp4"), audio_path=None, duration_seconds=6.0, cuts=(2.0, 4.0), created_at="2026-01-01T00:00:00+00:00")
+    save_song_cuts(db_path=db_path, song=song)
     return db_path
 
 

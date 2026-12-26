@@ -7,7 +7,7 @@ from scan_helpers import run_cli
 from scan_helpers import scan_folder
 from video_builders import write_solid_video
 from video_mashup.repositories.fingerprint_store import FingerprintStore
-from video_mashup.repositories.song_library import SongLibrary
+from song_cut_helpers import save_song_cuts
 from video_mashup.value_objects.song_cuts import SongCuts
 
 
@@ -72,12 +72,12 @@ def test_embedding_plans_keep_each_video_moving_forward(tmp_path: Path) -> None:
         extra=["--target-length", "14", "--min-shot", "2", "--max-shot", "4", "--no-refine"],
     )
     _assert_forward(embedded["shots"])
-    library = SongLibrary(path=str(db_path))
-    library.save(
+    save_song_cuts(
+        db_path=db_path,
         song=SongCuts(
             name="summer-breeze", source_path=paths[0], audio_path=None, duration_seconds=12.0,
             cuts=(2.0, 4.0, 6.0, 8.0, 10.0), created_at="2026-01-01T00:00:00+00:00",
-        )
+        ),
     )
     song = _plan(
         db_path=db_path, output=tmp_path / "song.json",
