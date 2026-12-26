@@ -718,6 +718,12 @@ The Tools tab has three sub-tabs: Scan Audio, Import Template, and Link Template
 
 This snapshot is version `0.113.0`.
 
+## 2026-12-26 — Rename and delete templates from Link Templates
+
+Link Templates can rename the selected song template or delete it after a confirmation. Rename rejects an empty or duplicate name. Delete uses `DeleteSongTemplate`, so `songs.song_template_count` updates through `SongTemplateDeleted`.
+
+This snapshot is version `0.114.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

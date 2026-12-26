@@ -9,7 +9,8 @@ from video_mashup.views.status_bar import StatusBar
 class ToolsTab(QWidget):
     def __init__(
         self, *, db_path: str, on_songs_changed=None, choose_folder=None, metadata_reader=None,
-        choose_xml_file=None, status_bar: StatusBar | None = None,
+        choose_xml_file=None, status_bar: StatusBar | None = None, prompt_rename=None,
+        confirm_delete=None,
     ) -> None:
         super().__init__()
         self._db_path = db_path
@@ -18,6 +19,8 @@ class ToolsTab(QWidget):
         self._metadata_reader = metadata_reader
         self._choose_xml_file = choose_xml_file
         self._status_bar = status_bar
+        self._prompt_rename = prompt_rename
+        self._confirm_delete = confirm_delete
         self._build()
 
     def _build(self) -> None:
@@ -38,6 +41,7 @@ class ToolsTab(QWidget):
         )
         self._link_section = LinkTemplatesSection(
             db_path=self._db_path, on_songs_changed=self._handle_songs_changed,
+            prompt_rename=self._prompt_rename, confirm_delete=self._confirm_delete,
         )
         tabs.addTab(self._scan_section, "Scan Audio")
         tabs.addTab(self._import_section, "Import Template")

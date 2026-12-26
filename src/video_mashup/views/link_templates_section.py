@@ -1,25 +1,29 @@
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (
-    QLabel, QLineEdit, QListWidget, QListWidgetItem, QPushButton, QVBoxLayout, QWidget,
-)
+from PySide6.QtWidgets import QLabel, QLineEdit, QListWidget, QListWidgetItem, QPushButton, QVBoxLayout, QWidget
 
 from video_mashup.commands.link_song_template_to_audio import LinkSongTemplateToAudio
 from video_mashup.queries.find_audio_matches_for_template import FindAudioMatchesForTemplate
 from video_mashup.queries.list_song_templates import ListSongTemplates
 from video_mashup.repositories.song_library import SongLibrary
 from video_mashup.repositories.song_template_store import SongTemplateStore
+from video_mashup.views.link_template_fields import current_template_text, selected_audio_path, selected_template_name
+from video_mashup.views.template_action_buttons import TemplateActionButtons
 
 
 class LinkTemplatesSection(QWidget):
-    def __init__(self, *, db_path: str, on_songs_changed=None) -> None:
+    def __init__(self, *, db_path: str, on_songs_changed=None, prompt_rename=None, confirm_delete=None) -> None:
         super().__init__()
         self._db_path = db_path
         self._on_songs_changed = on_songs_changed
+        self._prompt_rename = prompt_rename
+        self._confirm_delete = confirm_delete
         self._build()
         self.reload_songs()
 
-    def reload_songs(self) -> None:
-        selected = self._selected_template_name()
+    def reload_songs(self, select_name: str | None = None) -> None:
+        selected = selected_template_name(templates=self._templates)
+        if select_name is not None:
+            selected = select_name
         self._templates.blockSignals(True)
         self._templates.clear()
         lister = ListSongTemplates()
@@ -48,6 +52,15 @@ class LinkTemplatesSection(QWidget):
         self._templates.setObjectName("link_templates_list")
         self._templates.currentRowChanged.connect(self._refresh_selection)
         layout.addWidget(self._templates, 1)
+        self._status = QLabel("")
+        self._status.setObjectName("link_template_status")
+        self._status.setWordWrap(True)
+        self._actions = TemplateActionButtons(
+            db_path=self._db_path, current_name=self._selected_template_name, set_status=self._status.setText,
+            reload_songs=self.reload_songs, on_songs_changed=self._on_songs_changed,
+            prompt_rename=self._prompt_rename, confirm_delete=self._confirm_delete,
+        )
+        layout.addWidget(self._actions)
         self._current = QLabel("")
         self._current.setObjectName("link_template_current")
         self._current.setWordWrap(True)
@@ -64,26 +77,22 @@ class LinkTemplatesSection(QWidget):
         button.setObjectName("link_template_button")
         button.clicked.connect(self._link)
         layout.addWidget(button)
-        self._status = QLabel("")
-        self._status.setObjectName("link_template_status")
-        self._status.setWordWrap(True)
         layout.addWidget(self._status)
 
     def _refresh_selection(self, _row: int = -1) -> None:
         template_name = self._selected_template_name()
-        if template_name is None:
-            self._current.setText("")
-            self._matches.clear()
-            return
-        store = SongTemplateStore(path=self._db_path)
-        template = store.find(name=template_name)
+        template = None
+        if template_name is not None:
+            store = SongTemplateStore(path=self._db_path)
+            template = store.find(name=template_name)
         if template is None:
             self._current.setText("")
             self._matches.clear()
             return
         library = SongLibrary(path=self._db_path)
         song = library.find_by_id(song_id=template.song_id)
-        self._current.setText(self._current_text(song=song))
+        current_text = current_template_text(song=song)
+        self._current.setText(current_text)
         self._refresh_matches()
 
     def _refresh_matches(self, _text: str = "") -> None:
@@ -104,7 +113,7 @@ class LinkTemplatesSection(QWidget):
 
     def _link(self) -> None:
         template_name = self._selected_template_name()
-        audio_path = self._selected_audio_path()
+        audio_path = selected_audio_path(matches=self._matches)
         if template_name is None or audio_path is None:
             self._status.setText("Select a template and an MP3.")
             return
@@ -126,24 +135,5 @@ class LinkTemplatesSection(QWidget):
             self._on_songs_changed()
 
     def _selected_template_name(self) -> str | None:
-        item = self._templates.currentItem()
-        if item is None:
-            return None
-        return item.text()
-
-    def _selected_audio_path(self) -> str | None:
-        item = self._matches.currentItem()
-        if item is None:
-            return None
-        path = item.data(Qt.ItemDataRole.UserRole)
-        if path is None:
-            return None
-        return str(path)
-
-    def _current_text(self, *, song) -> str:
-        if song is None:
-            return "Song record not found."
-        audio_text = "no audio file"
-        if song.audio_path is not None and song.audio_path != "":
-            audio_text = song.audio_path
-        return f"{song.name} — {audio_text}"
+        name = selected_template_name(templates=self._templates)
+        return name
