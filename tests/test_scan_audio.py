@@ -54,7 +54,7 @@ def test_scan_audio_rerun_updates_rows_without_duplicates(tmp_path: Path) -> Non
     assert first.returncode == 0, first.stderr
     second = run_cli(["scan-audio", str(folder), "--db", str(db_path)])
     assert second.returncode == 0, second.stderr
-    assert f"1 audio file(s), 0 song(s) created -> {db_path} (1 matched to saved songs)" in second.stdout
+    assert f"0 audio file(s), 0 song(s) created, 1 unchanged skipped -> {db_path} (1 matched to saved songs)" in second.stdout
     connection = sqlite3.connect(db_path)
     count = connection.execute("SELECT COUNT(*) FROM audio_files").fetchone()[0]
     connection.close()

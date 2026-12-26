@@ -7,3 +7,4 @@ class ScanAudioResult:
     songs_created: int
     matched: int
     db_path: str
+    skipped: int = 0
