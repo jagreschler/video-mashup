@@ -1,4 +1,5 @@
 import os
+import time
 from pathlib import Path
 
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
@@ -39,6 +40,12 @@ def test_scan_audio_creates_song_and_refreshes_music_video_list(tmp_path: Path) 
     assert folder_input.text() == str(folder)
     scan = window.findChild(QPushButton, "scan_audio_button")
     scan.click()
+    app = QApplication.instance()
+    steps = 0
+    while scan.isEnabled() is False and steps < 500:
+        app.processEvents()
+        time.sleep(0.01)
+        steps = steps + 1
     status = window.findChild(QLabel, "scan_audio_status")
     assert "1 audio file(s), 1 song(s) created" in status.text()
     library = SongLibrary(path=str(db_path))

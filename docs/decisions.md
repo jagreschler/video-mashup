@@ -634,6 +634,12 @@ Both make tabs show the resolved output folder and a Choose Folder button. Make 
 
 This snapshot is version `0.98.0`.
 
+## 2026-12-26 — Window shows a status bar and runs long work in the background
+
+`MashupWindow` has a bottom status bar with a label and a progress bar. Make and Scan Audio run on a background thread, report progress on the main thread, and leave the window responsive. Match-cut computation, planning, and export each report a short status line.
+
+This snapshot is version `0.99.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

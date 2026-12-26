@@ -273,7 +273,11 @@ An event handler reacts to one published event. It calls a command and does no o
 
 A view is a desktop window or dialog. It shows choices and asks before a mash-up is made.
 
-- `MashupWindow` holds the Music Video, Seamless Video, and Tools tabs. File: `src/video_mashup/views/mashup_window.py`.
+- `MashupWindow` holds the Music Video, Seamless Video, and Tools tabs, plus a bottom status bar. File: `src/video_mashup/views/mashup_window.py`.
+- `StatusBar` shows the current task label and a compact progress bar. File: `src/video_mashup/views/status_bar.py`.
+- `BackgroundTaskRunner` runs one callable on a worker thread and reports progress on the main thread. File: `src/video_mashup/views/background_task_runner.py`.
+- `BackgroundTaskWorker` calls the work function and emits success, failure, or progress. File: `src/video_mashup/views/background_task_worker.py`.
+- `TabMakeRunner` starts a make task, updates the status bar, and retries a shorter plan after confirmation. File: `src/video_mashup/views/tab_make_runner.py`.
 - `MusicVideoTab` shows the source, song, shape, Different dates, and output folder choices, and makes one mash-up. File: `src/video_mashup/views/music_video_tab.py`.
 - `SeamlessVideoTab` shows the source, length, shape, Different dates, and output folder choices, and makes one mash-up without a song. File: `src/video_mashup/views/seamless_video_tab.py`.
 - `OutputFolderPicker` shows the current output folder and lets the user choose another folder. File: `src/video_mashup/views/output_folder_picker.py`.
