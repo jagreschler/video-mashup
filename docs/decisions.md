@@ -640,6 +640,12 @@ This snapshot is version `0.98.0`.
 
 This snapshot is version `0.99.0`.
 
+## 2026-12-26 — Shape radios stay exclusive and Seamless Video uses length presets
+
+Each `ShapeChoice` keeps Landscape and Portrait in its own exclusive button group, so the two make tabs never share a radio selection. Seamless Video sets the target length with `30s`, `60s`, `90s`, and `120s` buttons plus an editable seconds box that has no tiny up and down arrows.
+
+This snapshot is version `0.100.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

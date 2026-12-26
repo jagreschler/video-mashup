@@ -1,6 +1,4 @@
-from PySide6.QtWidgets import (
-    QCheckBox, QHBoxLayout, QLabel, QPushButton, QSpinBox, QVBoxLayout, QWidget,
-)
+from PySide6.QtWidgets import QCheckBox, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from video_mashup.commands.make_seamless_mashup import MakeSeamlessMashup
 from video_mashup.errors.not_enough_content_error import NotEnoughContentError
@@ -9,6 +7,7 @@ from video_mashup.presenters.format_length import FormatLength
 from video_mashup.queries.needs_date_warning import NeedsDateWarning
 from video_mashup.value_objects.ui_choices import UiChoices
 from video_mashup.views.confirm_dialog import ConfirmDialog
+from video_mashup.views.length_picker import LengthPicker
 from video_mashup.views.output_folder_picker import OutputFolderPicker
 from video_mashup.views.shape_choice import ShapeChoice
 from video_mashup.views.source_picker import SourcePicker
@@ -40,8 +39,8 @@ class SeamlessVideoTab(QWidget):
         self._source = SourcePicker(topics=choices.topics, videos=choices.videos)
         layout.addWidget(QLabel("Source"))
         layout.addWidget(self._source)
-        length_row = self._length_row()
-        layout.addLayout(length_row)
+        self._length = LengthPicker()
+        layout.addWidget(self._length)
         self._shape = ShapeChoice(landscape_name="seamless_landscape", portrait_name="seamless_portrait")
         layout.addWidget(self._shape)
         self._dates = QCheckBox("Different dates")
@@ -66,18 +65,6 @@ class SeamlessVideoTab(QWidget):
             confirm_short=self._confirm_short, parent=self,
         )
 
-    def _length_row(self) -> QHBoxLayout:
-        row = QHBoxLayout()
-        self._length = QSpinBox()
-        self._length.setObjectName("seamless_length")
-        self._length.setRange(5, 3600)
-        self._length.setValue(30)
-        self._length.setSuffix(" s")
-        row.addWidget(QLabel("Length"))
-        row.addWidget(self._length)
-        row.addStretch()
-        return row
-
     def _make(self) -> None:
         topic = self._source.selected_topic()
         video_names = self._source.selected_video_names()
@@ -94,7 +81,7 @@ class SeamlessVideoTab(QWidget):
         self._video_names = video_names
         self._orientation = orientation
         self._different_dates = different_dates
-        self._target_length = float(self._length.value())
+        self._target_length = self._length.seconds()
         self._chosen_output = self._output.folder()
         self._runner.start(
             label="Preparing seamless video...", work=self._run_make, on_done=self._show_made,
