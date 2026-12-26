@@ -20,6 +20,11 @@ class SongPicker(QWidget):
         name = self._version.currentData()
         return name
 
+    def set_song_groups(self, *, song_groups: tuple[SongGroup, ...]) -> None:
+        self._groups = song_groups
+        query = self._search.text()
+        self._show_matches(query=query)
+
     def _build(self) -> None:
         layout = QVBoxLayout()
         layout.setContentsMargins(0, 0, 0, 0)
