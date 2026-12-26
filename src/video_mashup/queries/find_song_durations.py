@@ -1,4 +1,3 @@
-from video_mashup.commands.backfill_song_templates import BackfillSongTemplates
 from video_mashup.repositories.song_library import SongLibrary
 from video_mashup.repositories.song_template_store import SongTemplateStore
 from video_mashup.value_objects.saved_song_template import SavedSongTemplate
@@ -10,8 +9,6 @@ class FindSongDurations:
     def call(
         self, *, db_path: str, song_name: str, template_name: str | None = None,
     ) -> tuple[float, ...]:
-        backfill = BackfillSongTemplates()
-        backfill.call(db_path=db_path)
         library = SongLibrary(path=db_path)
         song = library.find(name=song_name)
         if song is None:
@@ -32,7 +29,7 @@ class FindSongDurations:
         store = SongTemplateStore(path=db_path)
         if template_name is not None:
             found = store.find(name=template_name)
-            if found is None:
+            if found is None or found.song_id != song_id:
                 raise ValueError(f"Unknown song template: {template_name}")
             return found
         listed = store.list_for_song(song_id=song_id)
