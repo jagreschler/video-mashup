@@ -17,7 +17,7 @@ A command does one job. The class name is a verb, and the method is `call`. Call
 - `DetectSceneCuts` runs the FFmpeg scene filter and returns cut timestamps. File: `src/video_mashup/commands/detect_scene_cuts.py`.
 - `ScanSong` detects scene cuts for one video or a folder, skips songs already saved unless forced, saves each song, and writes the cuts as a song template. File: `src/video_mashup/commands/scan_song.py`.
 - `SaveSongCutTemplate` turns one song's cuts and speaking ranges into template segments, saves them, and publishes `SongTemplateCreated`. File: `src/video_mashup/commands/save_song_cut_template.py`.
-- `ScanAudio` finds audio files under a folder, reads each file's metadata, creates missing songs, links each audio file to its song, and counts songs that have a linked audio file. File: `src/video_mashup/commands/scan_audio.py`.
+- `ScanAudio` finds audio files under a folder, reads each file's metadata, creates missing songs, links each audio file to its song, records the scanned folder, and counts songs that have a linked audio file. File: `src/video_mashup/commands/scan_audio.py`.
 - `RankCandidates` reads stored fingerprints, ranks match-cut pairs, and writes the HTML report. File: `src/video_mashup/commands/rank_candidates.py`.
 - `ScoreCandidateCuts` seeks candidate frames and scores each cut with visual similarity. File: `src/video_mashup/commands/score_candidate_cuts.py`.
 - `ReadFrameThumbnail` extracts one frame, resizes it, and returns a JPEG data URI. File: `src/video_mashup/commands/read_frame_thumbnail.py`.
@@ -64,6 +64,7 @@ A query answers a question and leaves the files alone.
 - `FindAudioFiles` returns the relative paths of audio files under a folder, skipping hidden names. File: `src/video_mashup/queries/find_audio_files.py`.
 - `FindAudioForSong` picks one indexed audio file whose cleaned title tokens match a song name. File: `src/video_mashup/queries/find_audio_for_song.py`.
 - `FindAudioMatchesForTemplate` suggests scanned MP3s for a template name, or searches those MP3s by text. File: `src/video_mashup/queries/find_audio_matches_for_template.py`.
+- `FindScannedAudioFolders` lists top-level scanned audio folders and their entry counts, including folders inferred from older audio file rows. File: `src/video_mashup/queries/find_scanned_audio_folders.py`.
 - `FindProjectFiles` returns the `.json` project files directly inside a folder, sorted by filename. File: `src/video_mashup/queries/find_project_files.py`.
 - `FindPreviewClips` returns every clip index, or 12 evenly spaced indexes when a mash-up has more than 12 clips. File: `src/video_mashup/queries/find_preview_clips.py`.
 - `DefaultDbPath` returns `~/.video-mashup/fingerprints.sqlite3`. File: `src/video_mashup/queries/default_db_path.py`.
@@ -195,6 +196,7 @@ A value object is a small frozen record passed from one command to another. It h
 - `AudioFile` holds one indexed audio path, stem name, created time, and optional linked song id. File: `src/video_mashup/value_objects/audio_file.py`.
 - `AudioMetadata` holds one audio file's title, artist, and duration. File: `src/video_mashup/value_objects/audio_metadata.py`.
 - `ScanAudioResult` holds how many audio files were saved, how many songs were created, how many songs matched, how many unchanged files were skipped, and the database path. File: `src/video_mashup/value_objects/scan_audio_result.py`.
+- `ScannedAudioFolder` holds one scanned audio folder path and how many entries it has. File: `src/video_mashup/value_objects/scanned_audio_folder.py`.
 
 ## Repository
 
@@ -217,6 +219,7 @@ A repository reads and writes the SQLite fingerprint database. Other code asks t
 - `SongTemplateStore` creates the `song_templates` and `song_cuts` tables, upserts one template by name, replaces that template's cuts, finds a template, lists templates for one song, counts templates for one song, deletes one template by name, and deletes every template for one song. Each cut stores start, end, and a quiet flag. File: `src/video_mashup/repositories/song_template_store.py`.
 - `ConnectSongTemplateStore` opens the song template SQLite connection and creates the song, template, and cut tables. File: `src/video_mashup/repositories/connect_song_template_store.py`.
 - `AudioLibrary` creates the `audio_files` table, upserts one audio file by path, links a filepath to a song, lists files for one song, lists every indexed file, counts songs with a linked audio file, and deletes hidden rows. File: `src/video_mashup/repositories/audio_library.py`.
+- `ScannedAudioFolderStore` creates the `scanned_audio_folders` table, upserts one scanned folder by path, and lists every recorded folder. File: `src/video_mashup/repositories/scanned_audio_folder_store.py`.
 
 ## Entry point
 
@@ -308,7 +311,7 @@ A view is a desktop window or dialog. It shows choices and asks before a mash-up
 - `ShapeChoice` shows the Landscape and Portrait choices in an exclusive button group and returns the selected orientation. File: `src/video_mashup/views/shape_choice.py`.
 - `LengthPicker` sets a seamless target length with preset buttons and an editable seconds box. File: `src/video_mashup/views/length_picker.py`.
 - `ToolsTab` shows Scan Audio, Import Template, and Link Templates sub-tabs. File: `src/video_mashup/views/tools_tab.py`.
-- `ScanAudioSection` chooses an audio folder and scans it in the background. File: `src/video_mashup/views/scan_audio_section.py`.
+- `ScanAudioSection` chooses an audio folder, scans it in the background, and lists already-scanned top-level folders with their entry counts. File: `src/video_mashup/views/scan_audio_section.py`.
 - `LinkTemplatesSection` lists saved templates, suggests or searches scanned MP3s, and links the selected template to the chosen MP3. File: `src/video_mashup/views/link_templates_section.py`.
 - `TemplateActionButtons` shows Rename and Delete for the selected song template, asks for a new name or a delete confirmation, and runs those commands. File: `src/video_mashup/views/template_action_buttons.py`.
 - `ImportSongTemplateSection` chooses a Filmora XML file, lists its audio tracks, warns when video clips will be ignored, picks a new or existing song, and imports the song template. File: `src/video_mashup/views/import_song_template_section.py`.

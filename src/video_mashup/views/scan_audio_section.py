@@ -1,10 +1,11 @@
 from pathlib import Path
 
 from PySide6.QtWidgets import (
-    QFileDialog, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget,
+    QFileDialog, QHBoxLayout, QLabel, QLineEdit, QListWidget, QPushButton, QVBoxLayout, QWidget,
 )
 
 from video_mashup.commands.scan_audio import ScanAudio
+from video_mashup.queries.find_scanned_audio_folders import FindScannedAudioFolders
 from video_mashup.views.background_task_runner import BackgroundTaskRunner
 from video_mashup.views.status_bar import StatusBar
 
@@ -47,11 +48,15 @@ class ScanAudioSection(QWidget):
         self._status.setObjectName("scan_audio_status")
         self._status.setWordWrap(True)
         layout.addWidget(self._status)
-        layout.addStretch(1)
+        layout.addWidget(QLabel("Scanned Folders"))
+        self._folders = QListWidget()
+        self._folders.setObjectName("scanned_audio_folders_list")
+        layout.addWidget(self._folders, 1)
         self._runner = BackgroundTaskRunner(parent=self)
         self._runner.progressed.connect(self._on_progress)
         self._runner.succeeded.connect(self._scan_done)
         self._runner.failed.connect(self._scan_failed)
+        self._refresh_folders()
 
     def _choose(self) -> None:
         folder = ""
@@ -108,6 +113,7 @@ class ScanAudioSection(QWidget):
             summary = f"{summary}, {result.skipped} unchanged skipped"
         self._status.setText(summary)
         self._scan_button.setEnabled(True)
+        self._refresh_folders()
         if self._status_bar is not None:
             self._status_bar.finish()
         if self._on_songs_changed is not None:
@@ -118,3 +124,17 @@ class ScanAudioSection(QWidget):
         self._scan_button.setEnabled(True)
         if self._status_bar is not None:
             self._status_bar.finish()
+
+    def _refresh_folders(self) -> None:
+        finder = FindScannedAudioFolders()
+        folders = finder.call(db_path=self._db_path)
+        self._folders.clear()
+        for folder in folders:
+            label = self._folder_label(folder_path=folder.folder_path, entry_count=folder.entry_count)
+            self._folders.addItem(label)
+
+    def _folder_label(self, *, folder_path: str, entry_count: int) -> str:
+        noun = "entries"
+        if entry_count == 1:
+            noun = "entry"
+        return f"{folder_path} ({entry_count} {noun})"
