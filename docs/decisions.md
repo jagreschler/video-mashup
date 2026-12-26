@@ -556,6 +556,12 @@ This snapshot is version `0.73.0`.
 
 This snapshot is version `0.85.0`.
 
+## 2026-12-26 — Desktop window uses workflow tabs
+
+The desktop window has three tabs: Music Video, Seamless Video, and Tools. Music Video keeps the song mash-up choices. Seamless Video is a placeholder for mash-ups without a song. Tools can scan a folder of audio files, show progress, and refresh the Music Video song list when new songs are added.
+
+This snapshot is version `0.86.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

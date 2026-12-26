@@ -252,8 +252,11 @@ A presenter turns a result into text or HTML. It does not read the database.
 
 A view is a desktop window or dialog. It shows choices and asks before a mash-up is made.
 
-- `MashupWindow` shows the source, song, shape and Different dates choices, and makes one mash-up. File: `src/video_mashup/views/mashup_window.py`.
-- `SongPicker` searches song groups, shows one row per group, and can pick a version. File: `src/video_mashup/views/song_picker.py`.
+- `MashupWindow` holds the Music Video, Seamless Video, and Tools tabs. File: `src/video_mashup/views/mashup_window.py`.
+- `MusicVideoTab` shows the source, song, shape and Different dates choices, and makes one mash-up. File: `src/video_mashup/views/music_video_tab.py`.
+- `SeamlessVideoTab` says seamless video mash-ups without a song are coming next. File: `src/video_mashup/views/seamless_video_tab.py`.
+- `ToolsTab` scans a folder of audio files and reports progress. File: `src/video_mashup/views/tools_tab.py`.
+- `SongPicker` searches song groups, shows one row per group, can pick a version, and can reload the song groups. File: `src/video_mashup/views/song_picker.py`.
 - `SourcePicker` chooses a topic or a custom list of scanned videos, and can preview the files. File: `src/video_mashup/views/source_picker.py`.
 - `AddVideosDialog` searches scanned videos and returns the checked paths. File: `src/video_mashup/views/add_videos_dialog.py`.
 - `VideoPreviewDialog` lists the video files for the current source selection. File: `src/video_mashup/views/video_preview_dialog.py`.
