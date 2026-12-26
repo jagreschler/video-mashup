@@ -598,6 +598,12 @@ Each song stores `song_template_count`. Saving a template publishes `SongTemplat
 
 This snapshot is version `0.92.0`.
 
+## 2026-12-26 — Mash-up window can grow wider
+
+`MashupWindow` opens at 520 pixels wide and uses `setMinimumWidth(520)` so the window can be dragged wider. `setFixedWidth(520)` locked the width and blocked that resize.
+
+This snapshot is version `0.93.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.
