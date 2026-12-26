@@ -179,7 +179,7 @@ A value object is a small frozen record passed from one command to another. It h
 - `PreviewMashup` holds one mash-up card: names, optional song, clip count, duration, source videos, and shown clips. File: `src/video_mashup/value_objects/preview_mashup.py`.
 - `AudioFile` holds one indexed audio path, stem name, created time, and optional linked song id. File: `src/video_mashup/value_objects/audio_file.py`.
 - `AudioMetadata` holds one audio file's title, artist, and duration. File: `src/video_mashup/value_objects/audio_metadata.py`.
-- `ScanAudioResult` holds how many audio files were saved, how many songs were created, how many songs matched, and the database path. File: `src/video_mashup/value_objects/scan_audio_result.py`.
+- `ScanAudioResult` holds how many audio files were saved, how many songs were created, how many songs matched, how many unchanged files were skipped, and the database path. File: `src/video_mashup/value_objects/scan_audio_result.py`.
 
 ## Repository
 
@@ -197,6 +197,7 @@ A repository reads and writes the SQLite fingerprint database. Other code asks t
 - `RenameGroupRows` updates every SQLite column that stores a group name. File: `src/video_mashup/repositories/rename_group_rows.py`.
 - `SongLibrary` creates the `songs` table, upserts one song by name, ensures a song exists without replacing its cuts, finds a song or its id, lists every saved song, stores speaking ranges and artist, and writes `song_template_count`. File: `src/video_mashup/repositories/song_library.py`.
 - `EnsureSongColumns` adds missing `songs` columns and backfills `song_template_count` from existing templates. File: `src/video_mashup/repositories/ensure_song_columns.py`.
+- `EnsureAudioFileColumns` adds missing `audio_files` columns for song links, file size, and modified time. File: `src/video_mashup/repositories/ensure_audio_file_columns.py`.
 - `SongTemplateStore` creates the `song_templates` and `song_cuts` tables, upserts one template by name, replaces that template's cuts, finds a template, lists templates for one song, counts templates for one song, and deletes one template by name. Each cut stores start, end, and a quiet flag. File: `src/video_mashup/repositories/song_template_store.py`.
 - `AudioLibrary` creates the `audio_files` table, upserts one audio file by path, links a filepath to a song, lists files for one song, lists every indexed file, counts songs with a linked audio file, and deletes hidden rows. File: `src/video_mashup/repositories/audio_library.py`.
 

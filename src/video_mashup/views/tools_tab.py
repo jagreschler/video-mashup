@@ -84,6 +84,8 @@ class ToolsTab(QWidget):
             self._status.setText(str(error))
             return
         summary = f"{result.saved} audio file(s), {result.songs_created} song(s) created ({result.matched} matched)"
+        if result.skipped > 0:
+            summary = f"{summary}, {result.skipped} unchanged skipped"
         self._status.setText(summary)
         if self._on_songs_changed is not None:
             self._on_songs_changed()

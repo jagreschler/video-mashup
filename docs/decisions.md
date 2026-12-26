@@ -622,6 +622,12 @@ Preview files opens a resizable thumbnail grid. Each item shows the filename, ke
 
 This snapshot is version `0.96.0`.
 
+## 2026-12-26 — Scan audio skips unchanged files
+
+`ScanAudio` stores each audio file's `file_size` and `mtime_ns`. A later scan skips `ffprobe` and SQLite writes when those values still match and the row already has a song. Legacy rows with a song and empty stats are skipped too, then backfilled in one transaction without probing again.
+
+This snapshot is version `0.97.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

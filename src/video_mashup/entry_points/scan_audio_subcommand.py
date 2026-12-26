@@ -24,7 +24,14 @@ def scan_audio_subcommand(*, folder: str, db_path: str | None) -> None:
     except (RuntimeError, OSError) as error:
         print(str(error), file=sys.stderr)
         raise SystemExit(1)
-    print(
+    summary = (
         f"{result.saved} audio file(s), {result.songs_created} song(s) created -> "
         f"{result.db_path} ({result.matched} matched to saved songs)"
     )
+    if result.skipped > 0:
+        summary = (
+            f"{result.saved} audio file(s), {result.songs_created} song(s) created, "
+            f"{result.skipped} unchanged skipped -> "
+            f"{result.db_path} ({result.matched} matched to saved songs)"
+        )
+    print(summary)

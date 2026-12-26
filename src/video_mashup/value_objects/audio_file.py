@@ -7,3 +7,5 @@ class AudioFile:
     name: str
     created_at: str
     song_id: int | None = None
+    file_size: int | None = None
+    mtime_ns: int | None = None

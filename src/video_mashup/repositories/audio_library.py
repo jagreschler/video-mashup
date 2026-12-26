@@ -1,6 +1,7 @@
 import sqlite3
 from pathlib import Path
 
+from video_mashup.repositories.ensure_audio_file_columns import EnsureAudioFileColumns
 from video_mashup.value_objects.audio_file import AudioFile
 
 _SONGS = """
@@ -14,9 +15,10 @@ CREATE TABLE IF NOT EXISTS songs (
 _AUDIO_FILES = """
 CREATE TABLE IF NOT EXISTS audio_files (
     path TEXT PRIMARY KEY, name TEXT NOT NULL, created_at TEXT NOT NULL,
-    song_id INTEGER REFERENCES songs(id)
+    song_id INTEGER REFERENCES songs(id), file_size INTEGER, mtime_ns INTEGER
 )
 """
+_SELECT = "SELECT path, name, created_at, song_id, file_size, mtime_ns FROM audio_files"
 
 
 class AudioLibrary:
@@ -29,11 +31,29 @@ class AudioLibrary:
         connection = self._connect()
         try:
             connection.execute(
-                "INSERT INTO audio_files (path, name, created_at, song_id) VALUES (?, ?, ?, ?) "
+                "INSERT INTO audio_files (path, name, created_at, song_id, file_size, mtime_ns) "
+                "VALUES (?, ?, ?, ?, ?, ?) "
                 "ON CONFLICT(path) DO UPDATE SET name = excluded.name, created_at = excluded.created_at, "
-                "song_id = COALESCE(excluded.song_id, audio_files.song_id)",
-                (audio.path, audio.name, audio.created_at, audio.song_id),
+                "song_id = COALESCE(excluded.song_id, audio_files.song_id), "
+                "file_size = excluded.file_size, mtime_ns = excluded.mtime_ns",
+                (audio.path, audio.name, audio.created_at, audio.song_id, audio.file_size, audio.mtime_ns),
             )
+            connection.commit()
+        finally:
+            connection.close()
+
+    def save_stats(self, *, updates: tuple[tuple[str, int, int], ...]) -> None:
+        if len(updates) == 0:
+            return
+        if self._path.is_file() is False:
+            return
+        connection = self._connect()
+        try:
+            for path, file_size, mtime_ns in updates:
+                connection.execute(
+                    "UPDATE audio_files SET file_size = ?, mtime_ns = ? WHERE path = ?",
+                    (file_size, mtime_ns, path),
+                )
             connection.commit()
         finally:
             connection.close()
@@ -54,12 +74,13 @@ class AudioLibrary:
         connection = self._connect()
         try:
             rows = connection.execute(
-                "SELECT path, name, created_at, song_id FROM audio_files WHERE song_id = ? ORDER BY name",
+                _SELECT + " WHERE song_id = ? ORDER BY name",
                 (song_id,),
             ).fetchall()
         finally:
             connection.close()
-        return self._files(rows=rows)
+        files = self._files(rows=rows)
+        return files
 
     def delete_hidden(self) -> None:
         if self._path.is_file() is False:
@@ -93,17 +114,20 @@ class AudioLibrary:
             return ()
         connection = self._connect()
         try:
-            rows = connection.execute(
-                "SELECT path, name, created_at, song_id FROM audio_files ORDER BY name",
-            ).fetchall()
+            rows = connection.execute(_SELECT + " ORDER BY name").fetchall()
         finally:
             connection.close()
-        return self._files(rows=rows)
+        files = self._files(rows=rows)
+        return files
 
     def _files(self, *, rows) -> tuple[AudioFile, ...]:
         files = []
         for row in rows:
-            files.append(AudioFile(path=row[0], name=row[1], created_at=row[2], song_id=row[3]))
+            audio = AudioFile(
+                path=row[0], name=row[1], created_at=row[2], song_id=row[3],
+                file_size=row[4], mtime_ns=row[5],
+            )
+            files.append(audio)
         return tuple(files)
 
     def _hidden(self, *, stored: Path) -> bool:
@@ -117,15 +141,6 @@ class AudioLibrary:
         connection.execute("PRAGMA foreign_keys = ON")
         connection.execute(_SONGS)
         connection.execute(_AUDIO_FILES)
-        self._ensure_song_id(connection=connection)
+        ensurer = EnsureAudioFileColumns()
+        ensurer.call(connection=connection)
         return connection
-
-    def _ensure_song_id(self, *, connection: sqlite3.Connection) -> None:
-        rows = connection.execute("PRAGMA table_info(audio_files)").fetchall()
-        found = False
-        for row in rows:
-            if row[1] == "song_id":
-                found = True
-        if found is True:
-            return
-        connection.execute("ALTER TABLE audio_files ADD COLUMN song_id INTEGER REFERENCES songs(id)")
