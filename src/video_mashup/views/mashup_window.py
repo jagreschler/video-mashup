@@ -1,7 +1,7 @@
 import sqlite3
 
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QHBoxLayout, QLabel, QPushButton, QRadioButton, QVBoxLayout, QWidget,
+    QCheckBox, QHBoxLayout, QLabel, QPushButton, QRadioButton, QVBoxLayout, QWidget,
 )
 
 from video_mashup.commands.make_mashup import MakeMashup
@@ -12,6 +12,7 @@ from video_mashup.queries.needs_date_warning import NeedsDateWarning
 from video_mashup.value_objects.ui_choices import UiChoices
 from video_mashup.views.confirm_dialog import ConfirmDialog
 from video_mashup.views.song_picker import SongPicker
+from video_mashup.views.source_picker import SourcePicker
 
 
 class MashupWindow(QWidget):
@@ -34,9 +35,7 @@ class MashupWindow(QWidget):
         layout.setContentsMargins(12, 12, 12, 12)
         layout.setSpacing(8)
         self.setLayout(layout)
-        self._source = QComboBox()
-        self._source.setObjectName("source")
-        self._fill_sources(choices=choices)
+        self._source = SourcePicker(topics=choices.topics, videos=choices.videos)
         self._song = SongPicker(song_groups=choices.song_groups)
         layout.addWidget(QLabel("Source"))
         layout.addWidget(self._source)
@@ -69,55 +68,53 @@ class MashupWindow(QWidget):
         row.addStretch()
         return row
 
-    def _fill_sources(self, *, choices: UiChoices) -> None:
-        amount = FormatAmount()
-        for name, count in choices.topics:
-            videos = amount.call(count=count, singular="video", plural="videos")
-            self._source.addItem(f"{name} ({videos})", (name, None))
-            folders = choices.folders.get(name, ())
-            for folder in folders:
-                folder_videos = amount.call(count=len(folder.video_paths), singular="video", plural="videos")
-                self._source.addItem(f"  {folder.name} ({folder_videos})", (name, folder.name))
-
     def _make(self) -> None:
-        source = self._source.currentData()
+        topic = self._source.selected_topic()
+        video_names = self._source.selected_video_names()
         song_name = self._song.selected_song_name()
-        if source is None or song_name is None:
-            self._status.setText("Scan videos and songs before making a mash-up.")
+        if song_name is None or (topic is None and len(video_names) == 0):
+            self._status.setText("Choose a source and song before making a mash-up.")
             return
-        topic, folder = source
         orientation = "landscape"
         if self._portrait.isChecked() is True:
             orientation = "portrait"
         different_dates = self._dates.isChecked()
         if different_dates is True:
-            allowed = self._confirm_dates(topic=topic, folder=folder, orientation=orientation)
+            allowed = self._confirm_dates(topic=topic, video_names=video_names, orientation=orientation)
             if allowed is False:
                 return
-        self._write(topic=topic, folder=folder, song_name=song_name, orientation=orientation, different_dates=different_dates)
+        self._write(
+            topic=topic, video_names=video_names, song_name=song_name,
+            orientation=orientation, different_dates=different_dates,
+        )
 
-    def _confirm_dates(self, *, topic: str, folder: str | None, orientation: str) -> bool:
+    def _confirm_dates(self, *, topic: str | None, video_names: tuple[str, ...], orientation: str) -> bool:
         checker = NeedsDateWarning()
-        needed = checker.call(db_path=self._db_path, topic=topic, folder=folder, orientation=orientation)
+        needed = checker.call(
+            db_path=self._db_path, topic=topic, orientation=orientation, video_names=video_names,
+        )
         if needed is False:
             return True
         message = "Different dates won't do anything. Every video of that shape has the same date."
         return self._confirm.call(parent=self, message=message, button="Make it anyway")
 
-    def _write(self, *, topic: str, folder: str | None, song_name: str, orientation: str, different_dates: bool) -> None:
+    def _write(
+        self, *, topic: str | None, video_names: tuple[str, ...], song_name: str,
+        orientation: str, different_dates: bool,
+    ) -> None:
         try:
             try:
                 made = self._make_mashup(
-                    topic=topic, folder=folder, song_name=song_name, orientation=orientation,
-                    different_dates=different_dates, allow_shorter=False,
+                    topic=topic, video_names=video_names, song_name=song_name,
+                    orientation=orientation, different_dates=different_dates, allow_shorter=False,
                 )
             except NotEnoughContentError as error:
                 shorter = self._confirm_short(error=error)
                 if shorter is False:
                     return
                 made = self._make_mashup(
-                    topic=topic, folder=folder, song_name=song_name, orientation=orientation,
-                    different_dates=different_dates, allow_shorter=True,
+                    topic=topic, video_names=video_names, song_name=song_name,
+                    orientation=orientation, different_dates=different_dates, allow_shorter=True,
                 )
         except (RuntimeError, OSError, ValueError, sqlite3.Error) as error:
             self._status.setText(str(error))
@@ -134,9 +131,13 @@ class MashupWindow(QWidget):
         message = f"There's not enough content for a full video. The shorter one would be {length}."
         return self._confirm.call(parent=self, message=message, button="Make the shorter one")
 
-    def _make_mashup(self, *, topic: str, folder: str | None, song_name: str, orientation: str, different_dates: bool, allow_shorter: bool):
+    def _make_mashup(
+        self, *, topic: str | None, video_names: tuple[str, ...], song_name: str,
+        orientation: str, different_dates: bool, allow_shorter: bool,
+    ):
         maker = MakeMashup()
         return maker.call(
             db_path=self._db_path, output_folder=self._output_folder, topic=topic, song_name=song_name,
-            orientation=orientation, folder=folder, different_dates=different_dates, allow_shorter=allow_shorter,
+            orientation=orientation, different_dates=different_dates, allow_shorter=allow_shorter,
+            video_names=video_names,
         )
