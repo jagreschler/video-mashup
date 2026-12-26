@@ -86,12 +86,21 @@ class SongTemplateStore:
         return deleted
 
     def list_for_song(self, *, song_id: int) -> tuple[SavedSongTemplate, ...]:
+        query = _SELECT + "FROM song_templates WHERE song_id = ? ORDER BY name"
+        listed = self._listed(query=query, parameters=(song_id,))
+        return listed
+
+    def list_all(self) -> tuple[SavedSongTemplate, ...]:
+        query = _SELECT + "FROM song_templates ORDER BY name"
+        listed = self._listed(query=query, parameters=())
+        return listed
+
+    def _listed(self, *, query: str, parameters: tuple) -> tuple[SavedSongTemplate, ...]:
         if self._path.is_file() is False:
             return ()
         connection = self._connect()
         try:
-            query = _SELECT + "FROM song_templates WHERE song_id = ? ORDER BY name"
-            rows = connection.execute(query, (song_id,)).fetchall()
+            rows = connection.execute(query, parameters).fetchall()
             templates = []
             for row in rows:
                 cuts = self._cuts(connection=connection, template_id=row[0])

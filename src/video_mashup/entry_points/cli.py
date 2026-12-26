@@ -17,6 +17,7 @@ from video_mashup.entry_points.rename_group_subcommand import rename_group_subco
 from video_mashup.entry_points.scan_audio_subcommand import scan_audio_subcommand
 from video_mashup.entry_points.scan_song_subcommand import scan_song_subcommand
 from video_mashup.entry_points.scan_subcommand import scan_subcommand
+from video_mashup.entry_points.templates_subcommand import TemplatesSubcommand
 from video_mashup.entry_points.ui_subcommand import ui_subcommand
 
 
@@ -85,6 +86,10 @@ def main(argv: list[str] | None = None) -> None:
     if arguments.command == "delete-template":
         runner = DeleteTemplateSubcommand()
         runner.call(name=arguments.name, db_path=arguments.db)
+        return
+    if arguments.command == "templates":
+        runner = TemplatesSubcommand()
+        runner.call(song_name=arguments.song, db_path=arguments.db)
         return
     if arguments.command == "prune":
         prune_subcommand(folder=arguments.folder, db_path=arguments.db)

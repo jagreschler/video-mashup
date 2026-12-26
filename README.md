@@ -79,6 +79,9 @@ When the song has no saved audio path, export uses a matching file from `scan-au
 `video-mashup delete-template NAME` deletes one saved song template and leaves the song itself in the library.
 `--db PATH` chooses the SQLite file. The default is `~/.video-mashup/fingerprints.sqlite3`.
 
+`video-mashup templates [SONG]` prints saved song template names, one per line. When `SONG` is given, it prints only that song's templates.
+`--db PATH` chooses the SQLite file. The default is `~/.video-mashup/fingerprints.sqlite3`.
+
 `video-mashup prune [FOLDER]` removes cached videos, and their stored frames, whose files are no longer on disk. If `FOLDER` is given, only missing videos under that folder are removed.
 Prune also deletes a saved mash-up when both its JSON project and XML timeline are gone.
 If the JSON project is still on disk and the XML file is gone, prune clears the stored XML path and keeps the mash-up.
