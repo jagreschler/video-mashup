@@ -574,6 +574,12 @@ The Seamless Video tab chooses a topic or specific videos, a target length in se
 
 This snapshot is version `0.88.0`.
 
+## 2026-12-26 — Import Song Template can link to an existing song
+
+Import Song Template can pick an existing song or create a new one. Choosing an existing song fills the title and artist and keeps that song's artist and audio path when the import leaves them empty. Template name is optional and defaults to the song title. Scan Audio refreshes the Song list on the Tools tab.
+
+This snapshot is version `0.89.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

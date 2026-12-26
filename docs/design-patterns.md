@@ -39,7 +39,7 @@ A command does one job. The class name is a verb, and the method is `call`. Call
 - `OpenDesktopUi` loads the desktop choices and opens the mash-up window. File: `src/video_mashup/commands/open_desktop_ui.py`.
 - `MakeMashup` checks the topic, folder, and song, plans one variety song mash-up, and returns the export result. File: `src/video_mashup/commands/make_mashup.py`.
 - `MakeSeamlessMashup` checks the topic or videos, plans one smooth mash-up with no song, and returns the export result. File: `src/video_mashup/commands/make_seamless_mashup.py`.
-- `ImportSongXml` reads one song XML with a chosen speaking track and saves its cuts, speaking ranges, artist, linked audio path, and song template. File: `src/video_mashup/commands/import_song_xml.py`.
+- `ImportSongXml` reads one song XML with a chosen speaking track and saves its cuts, speaking ranges, artist, linked audio path, and song template. An existing song keeps its artist when the import artist is empty, and keeps its audio path when the import has none. The template name defaults to the song title. File: `src/video_mashup/commands/import_song_xml.py`.
 - `PruneMissingMashups` deletes mash-up history rows whose project and XML files are both gone, and clears a missing XML path. File: `src/video_mashup/commands/prune_missing_mashups.py`.
 - `RefineMatchCut` searches a native-frame window and returns the tightest visual cut. The landing time stays at or after the destination video's forward cursor. File: `src/video_mashup/commands/refine_match_cut.py`.
 - `EmbedFrames` turns OpenCV frames into DINOv2 embedding bytes. File: `src/video_mashup/commands/embed_frames.py`.
@@ -257,7 +257,9 @@ A view is a desktop window or dialog. It shows choices and asks before a mash-up
 - `MusicVideoTab` shows the source, song, shape and Different dates choices, and makes one mash-up. File: `src/video_mashup/views/music_video_tab.py`.
 - `SeamlessVideoTab` shows the source, length, shape and Different dates choices, and makes one mash-up without a song. File: `src/video_mashup/views/seamless_video_tab.py`.
 - `ToolsTab` scans a folder of audio files and imports a Filmora song template. File: `src/video_mashup/views/tools_tab.py`.
-- `ImportSongTemplateSection` chooses a Filmora XML file, lists its audio tracks, and imports the song template. File: `src/video_mashup/views/import_song_template_section.py`.
+- `ImportSongTemplateSection` chooses a Filmora XML file, lists its audio tracks, picks a new or existing song, and imports the song template. File: `src/video_mashup/views/import_song_template_section.py`.
+- `ExistingSongPicker` lists New song and the saved songs for Import Song Template. File: `src/video_mashup/views/existing_song_picker.py`.
+- `SongXmlChooser` chooses a Filmora XML file and lists its audio tracks. File: `src/video_mashup/views/song_xml_chooser.py`.
 - `SongPicker` searches song groups, shows one row per group, can pick a version, and can reload the song groups. File: `src/video_mashup/views/song_picker.py`.
 - `SourcePicker` chooses a topic or a custom list of scanned videos, and can preview the files. File: `src/video_mashup/views/source_picker.py`.
 - `AddVideosDialog` searches scanned videos and returns the checked paths. File: `src/video_mashup/views/add_videos_dialog.py`.

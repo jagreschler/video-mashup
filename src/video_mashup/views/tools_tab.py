@@ -45,12 +45,15 @@ class ToolsTab(QWidget):
         self._status.setObjectName("scan_audio_status")
         self._status.setWordWrap(True)
         layout.addWidget(self._status)
-        section = ImportSongTemplateSection(
+        self._import_section = ImportSongTemplateSection(
             db_path=self._db_path, on_songs_changed=self._on_songs_changed,
             choose_xml_file=self._choose_xml_file,
         )
-        layout.addWidget(section)
+        layout.addWidget(self._import_section)
         layout.addStretch()
+
+    def reload_songs(self) -> None:
+        self._import_section.reload_songs()
 
     def _choose(self) -> None:
         folder = ""

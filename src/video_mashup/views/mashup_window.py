@@ -29,17 +29,18 @@ class MashupWindow(QWidget):
         seamless = SeamlessVideoTab(
             db_path=db_path, choices=choices, output_folder=output_folder, confirm_dialog=confirm_dialog,
         )
-        tools = ToolsTab(
+        self._tools_tab = ToolsTab(
             db_path=db_path, on_songs_changed=self._songs_changed,
             choose_folder=choose_folder, metadata_reader=metadata_reader,
             choose_xml_file=choose_xml_file,
         )
         tabs.addTab(self._music_tab, "Music Video")
         tabs.addTab(seamless, "Seamless Video")
-        tabs.addTab(tools, "Tools")
+        tabs.addTab(self._tools_tab, "Tools")
         layout.addWidget(tabs)
 
     def _songs_changed(self) -> None:
         loader = LoadUiChoices()
         fresh = loader.call(db_path=self._db_path)
         self._music_tab.reload_songs(song_groups=fresh.song_groups)
+        self._tools_tab.reload_songs()
