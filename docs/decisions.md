@@ -616,6 +616,12 @@ The Music Video song table and the Tools song results list keep a minimum height
 
 This snapshot is version `0.95.0`.
 
+## 2026-12-26 — Preview files shows video thumbnails
+
+Preview files opens a resizable thumbnail grid. Each item shows the filename, keeps the full path as a tooltip, and starts with a dark placeholder. `ReadVideoThumbnail` reads a frame near one second, or the start when the clip is shorter, and the dialog loads those thumbnails in small timer batches.
+
+This snapshot is version `0.96.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

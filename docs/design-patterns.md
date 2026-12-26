@@ -20,6 +20,7 @@ A command does one job. The class name is a verb, and the method is `call`. Call
 - `RankCandidates` reads stored fingerprints, ranks match-cut pairs, and writes the HTML report. File: `src/video_mashup/commands/rank_candidates.py`.
 - `ScoreCandidateCuts` seeks candidate frames and scores each cut with visual similarity. File: `src/video_mashup/commands/score_candidate_cuts.py`.
 - `ReadFrameThumbnail` extracts one frame, resizes it, and returns a JPEG data URI. File: `src/video_mashup/commands/read_frame_thumbnail.py`.
+- `ReadVideoThumbnail` reads one representative video frame and returns JPEG bytes. File: `src/video_mashup/commands/read_video_thumbnail.py`.
 - `WriteCandidatesReport` writes the HTML file, creating parent folders when needed. File: `src/video_mashup/commands/write_candidates_report.py`.
 - `PlanMashup` reads stored fingerprints, builds a shot sequence, and writes the JSON project. After a song plan, it can append a recap. A saved plan is recorded by `RecordMashup`. File: `src/video_mashup/commands/plan_mashup.py`.
 - `PlanPairMashups` ranks matching pairs and writes one two-video JSON project for each pair. File: `src/video_mashup/commands/plan_pair_mashups.py`.
@@ -282,7 +283,8 @@ A view is a desktop window or dialog. It shows choices and asks before a mash-up
 - `StyleTemplatedSongRow` paints a templated song row with a light green background and dark green text. File: `src/video_mashup/views/style_templated_song_row.py`.
 - `SourcePicker` chooses a topic or a custom list of scanned videos, and can preview the files. File: `src/video_mashup/views/source_picker.py`.
 - `AddVideosDialog` searches scanned videos and returns the checked paths. File: `src/video_mashup/views/add_videos_dialog.py`.
-- `VideoPreviewDialog` lists the video files for the current source selection. File: `src/video_mashup/views/video_preview_dialog.py`.
+- `VideoPreviewDialog` shows the current source selection as a thumbnail grid. File: `src/video_mashup/views/video_preview_dialog.py`.
+- `PreviewThumbnailIcon` builds the placeholder and fitted thumbnail icons for that grid. File: `src/video_mashup/views/preview_thumbnail_icon.py`.
 - `ConfirmDialog` asks with a confirm button and Cancel, and returns whether the confirm button was clicked. File: `src/video_mashup/views/confirm_dialog.py`.
 
 ## Error

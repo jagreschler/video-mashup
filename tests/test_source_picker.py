@@ -71,8 +71,8 @@ def test_video_preview_dialog_lists_paths() -> None:
     count = dialog.findChild(QLabel, "preview_count")
     assert dialog.windowTitle() == "Selected videos"
     assert count.text() == "2 videos"
-    assert preview.item(0).text() == paths[0]
-    assert preview.item(1).text() == paths[1]
+    assert preview.item(0).text() == "clip_a.mp4"
+    assert preview.item(1).text() == "clip_b.mp4"
 
 
 def _picker() -> SourcePicker:
