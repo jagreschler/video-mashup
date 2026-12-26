@@ -9,3 +9,4 @@ class SongTemplate:
     audio_path: str | None
     duration_seconds: float
     segments: tuple[SongSegment, ...]
+    ignored_video_clips: int = 0

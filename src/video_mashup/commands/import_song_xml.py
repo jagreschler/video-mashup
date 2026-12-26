@@ -44,6 +44,7 @@ class ImportSongXml:
             name=song_name, source_path=source_path, audio_path=resolved_audio,
             duration_seconds=template.duration_seconds, cuts=cuts, created_at=created_at,
             speaking_ranges=speaking, artist=artist,
+            ignored_video_clips=template.ignored_video_clips,
         )
         library.save(song=song)
         bus = event_bus

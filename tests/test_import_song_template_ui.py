@@ -4,16 +4,15 @@ from pathlib import Path
 
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 
-from PySide6.QtWidgets import QApplication, QComboBox, QLabel, QLineEdit, QListWidget, QPushButton, QTableWidget
-from video_mashup.queries.load_ui_choices import LoadUiChoices
+from import_song_template_helpers import import_window, save_song, write_plain_xml
+from PySide6.QtWidgets import QComboBox, QLabel, QLineEdit, QListWidget, QPushButton, QTableWidget
+from song_xml_video_helpers import video_linked_song_xml
 from video_mashup.repositories.song_library import SongLibrary
-from video_mashup.value_objects.song_cuts import SongCuts
-from video_mashup.views.mashup_window import MashupWindow
 
 
 def test_choose_xml_lists_quiet_tracks_and_prefills_title(tmp_path: Path) -> None:
-    xml_path = _write_xml(folder=tmp_path)
-    window = _window(db_path=tmp_path / "fingerprints.sqlite3", choose_xml_file=lambda: str(xml_path))
+    xml_path = write_plain_xml(folder=tmp_path)
+    window = import_window(db_path=tmp_path / "fingerprints.sqlite3", choose_xml_file=lambda: str(xml_path))
     choose = window.findChild(QPushButton, "choose_song_xml")
     choose.click()
     path_input = window.findChild(QLineEdit, "song_xml_path")
@@ -27,9 +26,9 @@ def test_choose_xml_lists_quiet_tracks_and_prefills_title(tmp_path: Path) -> Non
 
 
 def test_import_song_template_saves_quiet_cuts_and_refreshes_songs(tmp_path: Path) -> None:
-    xml_path = _write_xml(folder=tmp_path)
+    xml_path = write_plain_xml(folder=tmp_path)
     db_path = tmp_path / "fingerprints.sqlite3"
-    window = _window(db_path=db_path, choose_xml_file=lambda: str(xml_path))
+    window = import_window(db_path=db_path, choose_xml_file=lambda: str(xml_path))
     choose = window.findChild(QPushButton, "choose_song_xml")
     choose.click()
     quiet = window.findChild(QComboBox, "quiet_track")
@@ -62,9 +61,9 @@ def test_import_song_template_saves_quiet_cuts_and_refreshes_songs(tmp_path: Pat
 def test_import_links_template_to_existing_song(tmp_path: Path) -> None:
     db_path = tmp_path / "fingerprints.sqlite3"
     audio_path = str(tmp_path / "sunset.mp3")
-    _save_song(db_path=db_path, audio_path=audio_path)
-    xml_path = _write_xml(folder=tmp_path)
-    window = _window(db_path=db_path, choose_xml_file=lambda: str(xml_path))
+    save_song(db_path=db_path, audio_path=audio_path)
+    xml_path = write_plain_xml(folder=tmp_path)
+    window = import_window(db_path=db_path, choose_xml_file=lambda: str(xml_path))
     results = window.findChild(QListWidget, "import_song_results")
     assert results.count() == 1
     assert results.item(0).text() == "The Horizon - Sunset Drive"
@@ -94,7 +93,7 @@ def test_import_links_template_to_existing_song(tmp_path: Path) -> None:
 
 
 def test_import_song_template_reports_missing_or_invalid_xml(tmp_path: Path) -> None:
-    window = _window(db_path=tmp_path / "fingerprints.sqlite3")
+    window = import_window(db_path=tmp_path / "fingerprints.sqlite3")
     button = window.findChild(QPushButton, "import_song_button")
     status = window.findChild(QLabel, "import_song_status")
     button.click()
@@ -112,37 +111,26 @@ def test_import_song_template_reports_missing_or_invalid_xml(tmp_path: Path) -> 
     assert status.text() != ""
 
 
-def _save_song(*, db_path: Path, audio_path: str) -> None:
-    library = SongLibrary(path=str(db_path))
-    song = SongCuts(
-        name="Sunset Drive", source_path="", audio_path=audio_path, duration_seconds=8.0,
-        cuts=(), created_at="2024-01-02T00:00:00+00:00", artist="The Horizon")
-    library.save(song=song)
-
-
-def _window(*, db_path: Path, choose_xml_file=None) -> MashupWindow:
-    _app()
-    loader = LoadUiChoices()
-    choices = loader.call(db_path=str(db_path))
-    return MashupWindow(
-        db_path=str(db_path), choices=choices, output_folder=str(db_path.parent),
-        choose_xml_file=choose_xml_file)
-
-
-def _app() -> QApplication:
-    existing = QApplication.instance()
-    if existing is not None:
-        return existing
-    return QApplication([])
-
-
-def _write_xml(*, folder: Path) -> Path:
-    xml_path = folder / "sunset-drive.xml"
-    xml_path.write_text(
-        "<xmeml version=\"5\"><sequence><rate><timebase>30</timebase>"
-        "<ntsc>FALSE</ntsc></rate><media><audio>"
-        "<track><clipitem><start>0</start><end>30</end></clipitem></track>"
-        "<track><clipitem><start>30</start><end>60</end></clipitem>"
-        "<clipitem><start>60</start><end>90</end></clipitem></track>"
-        "</audio></media></sequence></xmeml>")
-    return xml_path
+def test_import_ignores_video_clips_and_shows_a_warning(tmp_path: Path) -> None:
+    xml_path = tmp_path / "sunset.xml"
+    xml_path.write_text(video_linked_song_xml())
+    db_path = tmp_path / "fingerprints.sqlite3"
+    window = import_window(db_path=db_path, choose_xml_file=lambda: str(xml_path))
+    choose = window.findChild(QPushButton, "choose_song_xml")
+    choose.click()
+    status = window.findChild(QLabel, "import_song_status")
+    assert "4 video clip(s)" in status.text()
+    quiet = window.findChild(QComboBox, "quiet_track")
+    assert quiet.count() == 3
+    assert quiet.itemText(1) == "Track 1: 2 clips"
+    assert quiet.itemText(2) == "Track 2: 20 clips"
+    quiet.setCurrentIndex(1)
+    title = window.findChild(QLineEdit, "import_song_title")
+    title.setText("Sunset Drive")
+    button = window.findChild(QPushButton, "import_song_button")
+    button.click()
+    assert "warning: ignored 4 video clip(s)" in status.text()
+    connection = sqlite3.connect(db_path)
+    cuts = connection.execute("SELECT start_seconds, end_seconds FROM song_cuts").fetchall()
+    connection.close()
+    assert len(cuts) == 22

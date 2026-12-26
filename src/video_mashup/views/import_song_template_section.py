@@ -29,7 +29,8 @@ class ImportSongTemplateSection(QWidget):
         layout.addWidget(QLabel("Import Song Template"))
         self._title = self._field(name="import_song_title", placeholder="Song title (e.g. Artist - Song Version 1)")
         self._xml = SongXmlChooser(
-            choose_xml_file=self._choose_xml_file, on_error=self._show_error, title_field=self._title,
+            choose_xml_file=self._choose_xml_file, on_error=self._show_error,
+            on_loaded=self._xml_loaded, title_field=self._title,
         )
         layout.addWidget(self._xml)
         self._songs = ExistingSongPicker(db_path=self._db_path, on_selection_changed=self._song_chosen)
@@ -60,6 +61,16 @@ class ImportSongTemplateSection(QWidget):
 
     def _show_error(self, message: str) -> None:
         self._status.setText(message)
+
+    def _xml_loaded(self, video_clip_count: int) -> None:
+        if video_clip_count > 0:
+            warning = (
+                f"Warning: XML contains {video_clip_count} video clip(s); "
+                "video and its audio will be ignored."
+            )
+            self._status.setText(warning)
+            return
+        self._status.setText("")
 
     def _song_chosen(self) -> None:
         new_song = self._songs.is_new_song()
@@ -101,7 +112,10 @@ class ImportSongTemplateSection(QWidget):
             self._status.setText(str(error))
             return
         cut_count = len(saved.cuts)
-        self._status.setText(f"Imported {saved.name} ({cut_count} cuts)")
+        message = f"Imported {saved.name} ({cut_count} cuts)"
+        if saved.ignored_video_clips > 0:
+            message = f"{message} — warning: ignored {saved.ignored_video_clips} video clip(s)"
+        self._status.setText(message)
         if self._on_songs_changed is not None:
             self._on_songs_changed()
 

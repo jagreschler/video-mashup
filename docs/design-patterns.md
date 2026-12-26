@@ -85,9 +85,12 @@ A query answers a question and leaves the files alone.
 - `NeedsDateWarning` returns whether Make should warn that Different dates cannot do anything for the chosen shape. File: `src/video_mashup/queries/needs_date_warning.py`.
 - `LoadUiChoices` reads the topics, folders and songs for the desktop window. File: `src/video_mashup/queries/load_ui_choices.py`.
 - `GroupSongs` groups scanned songs by clean title, picks a default version, and marks a group when any version has `song_template_count` above zero. File: `src/video_mashup/queries/group_songs.py`.
-- `ReadSongXml` reads a Final Cut Pro 7 song XML and returns the song segments and audio path. File: `src/video_mashup/queries/read_song_xml.py`.
+- `ReadSongXml` reads a Final Cut Pro 7 song XML, skips video-linked audio clips, and returns the song segments, audio path, and ignored video clip count. File: `src/video_mashup/queries/read_song_xml.py`.
+- `ReadSongXmlSequence` opens a song XML and returns its sequence, frame rate, and audio tracks. File: `src/video_mashup/queries/read_song_xml_sequence.py`.
+- `DecodeSongXmlPath` turns a Filmora `pathurl` into a local file path. File: `src/video_mashup/queries/decode_song_xml_path.py`.
+- `FindVideoLinkedAudio` counts video clips in a song XML and returns the audio clip ids linked to those video clips. File: `src/video_mashup/queries/find_video_linked_audio.py`.
 - `ReadAudioMetadata` reads an audio file's title, artist, and duration with `ffprobe`, and falls back to the file stem when tags or `ffprobe` are missing. File: `src/video_mashup/queries/read_audio_metadata.py`.
-- `ListSongXmlTracks` lists each audio track in a song XML with its clip count and audio path. File: `src/video_mashup/queries/list_song_xml_tracks.py`.
+- `ListSongXmlTracks` lists each audio track in a song XML with its clip count and audio path, skipping video-linked audio clips and omitting a track with no remaining clips. File: `src/video_mashup/queries/list_song_xml_tracks.py`.
 - `FindNextMashupPath` returns a timestamped project path from the topic, artist, and song name in a folder. File: `src/video_mashup/queries/find_next_mashup_path.py`.
 - `FindGroupVideos` returns the stored paths of videos in one group, sorted. File: `src/video_mashup/queries/find_group_videos.py`.
 - `FindVideoOrientation` returns landscape, portrait, square, or unknown from width and height. File: `src/video_mashup/queries/find_video_orientation.py`.
@@ -166,11 +169,12 @@ A value object is a small frozen record passed from one command to another. It h
 - `FrameFeatures` holds one resized frame's spatial HSV grid, edge-orientation grid, and luminance layout. File: `src/video_mashup/value_objects/frame_features.py`.
 - `SavedMashup` holds one recorded mash-up combination, project path, and optional XML path. File: `src/video_mashup/value_objects/saved_mashup.py`.
 - `RefinedCut` holds one coarse sample cut and the refined timestamps and frame score stored for it. File: `src/video_mashup/value_objects/refined_cut.py`.
-- `SongCuts` holds one scanned song's name, artist, paths, duration, kept cut timestamps, and speaking ranges. File: `src/video_mashup/value_objects/song_cuts.py`.
+- `SongCuts` holds one scanned song's name, artist, paths, duration, kept cut timestamps, speaking ranges, and ignored video clip count from an XML import. File: `src/video_mashup/value_objects/song_cuts.py`.
 - `SongGroup` holds one clean song title, the default version, every scanned version in that group, and whether any version has a song template. File: `src/video_mashup/value_objects/song_group.py`.
 - `SongSegment` holds one song slice start, end, and whether that slice is a speaking part. File: `src/video_mashup/value_objects/song_segment.py`.
 - `SavedSongTemplate` holds one saved song template id, song id, name, source path, duration, created time, and ordered cuts. File: `src/video_mashup/value_objects/saved_song_template.py`.
-- `SongTemplate` holds one song XML name, optional audio path, duration, and segments. File: `src/video_mashup/value_objects/song_template.py`.
+- `SongTemplate` holds one song XML name, optional audio path, duration, segments, and ignored video clip count. File: `src/video_mashup/value_objects/song_template.py`.
+- `IgnoredXmlVideo` holds the video clip count and linked audio clip ids found in one song XML. File: `src/video_mashup/value_objects/ignored_xml_video.py`.
 - `SongXmlTrack` holds one song XML audio track number, clip count, and optional audio path. File: `src/video_mashup/value_objects/song_xml_track.py`.
 - `PlanDefaults` holds the default plan lengths, match limits, and export frame rate. File: `src/video_mashup/value_objects/plan_defaults.py`.
 - `VideoFolder` holds one topic folder's name and the video paths inside it. File: `src/video_mashup/value_objects/video_folder.py`.
@@ -287,9 +291,9 @@ A view is a desktop window or dialog. It shows choices and asks before a mash-up
 - `ShapeChoice` shows the Landscape and Portrait choices in an exclusive button group and returns the selected orientation. File: `src/video_mashup/views/shape_choice.py`.
 - `LengthPicker` sets a seamless target length with preset buttons and an editable seconds box. File: `src/video_mashup/views/length_picker.py`.
 - `ToolsTab` scans a folder of audio files and imports a Filmora song template. File: `src/video_mashup/views/tools_tab.py`.
-- `ImportSongTemplateSection` chooses a Filmora XML file, lists its audio tracks, picks a new or existing song, and imports the song template. File: `src/video_mashup/views/import_song_template_section.py`.
+- `ImportSongTemplateSection` chooses a Filmora XML file, lists its audio tracks, warns when video clips will be ignored, picks a new or existing song, and imports the song template. File: `src/video_mashup/views/import_song_template_section.py`.
 - `ExistingSongPicker` searches saved songs for Import Song Template and can switch to New song. File: `src/video_mashup/views/existing_song_picker.py`.
-- `SongXmlChooser` chooses a Filmora XML file and lists its audio tracks. File: `src/video_mashup/views/song_xml_chooser.py`.
+- `SongXmlChooser` chooses a Filmora XML file, lists its audio tracks, and reports how many video clips the file contains. File: `src/video_mashup/views/song_xml_chooser.py`.
 - `SongPicker` searches song groups, shows a templates section above the full song table, highlights a templated song, can pick a version, and can reload the song groups. File: `src/video_mashup/views/song_picker.py`.
 - `TemplatedSongsSection` lists song groups that already have a template, shows an empty-state label when none do, and reports the selected group. File: `src/video_mashup/views/templated_songs_section.py`.
 - `SongGroupTable` builds a two-column song table and fills it from song groups. File: `src/video_mashup/views/song_group_table.py`.
