@@ -24,8 +24,9 @@ class PlanMashup:
         name: str | None = None, same_name: bool = False, max_videos: int = 8, pairs=None, save: bool = True,
         song_name: str | None = None, shot_durations: tuple[float, ...] | None = None, strategy: str = "smooth",
         orientation: str | None = None, min_visual_score: float = 0.55, fill_matches: bool = True,
-        recap_length: float | None = None, allow_shorter: bool = False,
+        recap_length: float | None = None, allow_shorter: bool = False, on_progress=None,
     ) -> MashupPlan:
+        self._on_progress = on_progress
         backfill = BackfillVideoDimensions()
         backfill.call(db_path=db_path)
         store = FingerprintStore(path=db_path)
@@ -54,15 +55,20 @@ class PlanMashup:
         if pairs is None:
             if fill_matches is True and strategy != "variety" and shot_durations is None:
                 ensure = EnsureMatchCuts()
+                match_progress = None
+                if on_progress is not None:
+                    match_progress = self._match_progress
                 ensure.call(
                     db_path=db_path, min_similarity=min_similarity, max_distance=max_distance,
-                    group=group, name=name, video_names=video_names,
+                    group=group, name=name, video_names=video_names, on_progress=match_progress,
                 )
             saved = FindSavedMatchCuts()
             pairs = saved.call(
                 db_path=db_path, videos=chosen, embeddings=embeddings, min_similarity=min_similarity,
                 same_name=same_name, refined_cuts=refined_cuts,
             )
+        if on_progress is not None:
+            on_progress(0, 0, "Planning shots...")
         planner = PlanOrientationShots()
         shots = planner.call(
             chosen=chosen, frames=frames, embeddings=embeddings, pairs=pairs, used_combos=used_combos,
@@ -95,6 +101,13 @@ class PlanMashup:
         recorder = RecordMashup()
         recorder.call(db_path=db_path, plan=plan)
         return plan
+
+    def _match_progress(self, index: int, total: int, path_a: str, path_b: str) -> None:
+        callback = self._on_progress
+        if callback is None:
+            return
+        label = f"Computing match cuts ({index}/{total})"
+        callback(index, total, label)
 
     def _in_group(self, *, videos, group: str):
         chosen = []

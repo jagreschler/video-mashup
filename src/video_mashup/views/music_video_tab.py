@@ -1,5 +1,3 @@
-import sqlite3
-
 from PySide6.QtWidgets import QCheckBox, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from video_mashup.commands.make_mashup import MakeMashup
@@ -14,17 +12,21 @@ from video_mashup.views.output_folder_picker import OutputFolderPicker
 from video_mashup.views.shape_choice import ShapeChoice
 from video_mashup.views.song_picker import SongPicker
 from video_mashup.views.source_picker import SourcePicker
+from video_mashup.views.status_bar import StatusBar
+from video_mashup.views.tab_make_runner import TabMakeRunner
 
 
 class MusicVideoTab(QWidget):
     def __init__(
         self, *, db_path: str, choices: UiChoices, output_folder: str = ".",
         confirm_dialog: ConfirmDialog | None = None, choose_output_folder=None,
+        status_bar: StatusBar | None = None,
     ) -> None:
         super().__init__()
         self._db_path = db_path
         self._output_folder = output_folder
         self._choose_output_folder = choose_output_folder
+        self._status_bar = status_bar
         self._confirm = confirm_dialog
         if self._confirm is None:
             self._confirm = ConfirmDialog()
@@ -55,14 +57,18 @@ class MusicVideoTab(QWidget):
             button_name="choose_output_folder", choose_folder=self._choose_output_folder,
         )
         layout.addWidget(self._output)
-        make = QPushButton("Make")
-        make.setObjectName("make")
-        make.clicked.connect(self._make)
-        layout.addWidget(make)
+        self._make_button = QPushButton("Make")
+        self._make_button.setObjectName("make")
+        self._make_button.clicked.connect(self._make)
+        layout.addWidget(self._make_button)
         self._status = QLabel("")
         self._status.setObjectName("status")
         self._status.setWordWrap(True)
         layout.addWidget(self._status)
+        self._runner = TabMakeRunner(
+            button=self._make_button, status=self._status, status_bar=self._status_bar,
+            confirm_short=self._confirm_short, parent=self,
+        )
 
     def _make(self) -> None:
         topic = self._source.selected_topic()
@@ -77,10 +83,13 @@ class MusicVideoTab(QWidget):
             allowed = self._confirm_dates(topic=topic, video_names=video_names, orientation=orientation)
             if allowed is False:
                 return
-        self._write(
-            topic=topic, video_names=video_names, song_name=song_name,
-            orientation=orientation, different_dates=different_dates,
-        )
+        self._topic = topic
+        self._video_names = video_names
+        self._song_name = song_name
+        self._orientation = orientation
+        self._different_dates = different_dates
+        self._chosen_output = self._output.folder()
+        self._runner.start(label="Preparing music video...", work=self._run_make, on_done=self._show_made)
 
     def _confirm_dates(self, *, topic: str | None, video_names: tuple[str, ...], orientation: str) -> bool:
         checker = NeedsDateWarning()
@@ -92,47 +101,26 @@ class MusicVideoTab(QWidget):
         message = "Different dates won't do anything. Every video of that shape has the same date."
         return self._confirm.call(parent=self, message=message, button="Make it anyway")
 
-    def _write(
-        self, *, topic: str | None, video_names: tuple[str, ...], song_name: str,
-        orientation: str, different_dates: bool,
-    ) -> None:
-        try:
-            try:
-                made = self._make_mashup(
-                    topic=topic, video_names=video_names, song_name=song_name,
-                    orientation=orientation, different_dates=different_dates, allow_shorter=False,
-                )
-            except NotEnoughContentError as error:
-                shorter = self._confirm_short(error=error)
-                if shorter is False:
-                    return
-                made = self._make_mashup(
-                    topic=topic, video_names=video_names, song_name=song_name,
-                    orientation=orientation, different_dates=different_dates, allow_shorter=True,
-                )
-        except (RuntimeError, OSError, ValueError, sqlite3.Error) as error:
-            self._status.setText(str(error))
-            return
+    def _run_make(self, report, allow_shorter: bool):
+        maker = MakeMashup()
+        output_folder = self._chosen_output
+        made = maker.call(
+            db_path=self._db_path, output_folder=output_folder, topic=self._topic, song_name=self._song_name,
+            orientation=self._orientation, different_dates=self._different_dates, allow_shorter=allow_shorter,
+            video_names=self._video_names, on_progress=report,
+        )
+        return made
+
+    def _show_made(self, made) -> None:
         formatter = FormatLength()
         length = formatter.call(seconds=made.duration_seconds)
         amount = FormatAmount()
         clips = amount.call(count=made.shot_count, singular="clip", plural="clips")
+        song_name = self._song_name
         self._status.setText(f"Made {song_name} ({clips}, {length}) -> {made.output_path}")
 
-    def _confirm_short(self, *, error: NotEnoughContentError) -> bool:
+    def _confirm_short(self, error: NotEnoughContentError) -> bool:
         formatter = FormatLength()
         length = formatter.call(seconds=error.length_seconds)
         message = f"There's not enough content for a full video. The shorter one would be {length}."
         return self._confirm.call(parent=self, message=message, button="Make the shorter one")
-
-    def _make_mashup(
-        self, *, topic: str | None, video_names: tuple[str, ...], song_name: str,
-        orientation: str, different_dates: bool, allow_shorter: bool,
-    ):
-        maker = MakeMashup()
-        output_folder = self._output.folder()
-        return maker.call(
-            db_path=self._db_path, output_folder=output_folder, topic=topic, song_name=song_name,
-            orientation=orientation, different_dates=different_dates, allow_shorter=allow_shorter,
-            video_names=video_names,
-        )

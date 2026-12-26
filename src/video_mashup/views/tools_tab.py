@@ -1,17 +1,19 @@
 from pathlib import Path
 
 from PySide6.QtWidgets import (
-    QApplication, QFileDialog, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget,
+    QFileDialog, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget,
 )
 
 from video_mashup.commands.scan_audio import ScanAudio
+from video_mashup.views.background_task_runner import BackgroundTaskRunner
 from video_mashup.views.import_song_template_section import ImportSongTemplateSection
+from video_mashup.views.status_bar import StatusBar
 
 
 class ToolsTab(QWidget):
     def __init__(
         self, *, db_path: str, on_songs_changed=None, choose_folder=None, metadata_reader=None,
-        choose_xml_file=None,
+        choose_xml_file=None, status_bar: StatusBar | None = None,
     ) -> None:
         super().__init__()
         self._db_path = db_path
@@ -19,6 +21,8 @@ class ToolsTab(QWidget):
         self._choose_folder = choose_folder
         self._metadata_reader = metadata_reader
         self._choose_xml_file = choose_xml_file
+        self._status_bar = status_bar
+        self._report = None
         self._build()
 
     def _build(self) -> None:
@@ -37,10 +41,10 @@ class ToolsTab(QWidget):
         choose.clicked.connect(self._choose)
         row.addWidget(choose)
         layout.addLayout(row)
-        scan = QPushButton("Scan Audio")
-        scan.setObjectName("scan_audio_button")
-        scan.clicked.connect(self._scan)
-        layout.addWidget(scan)
+        self._scan_button = QPushButton("Scan Audio")
+        self._scan_button.setObjectName("scan_audio_button")
+        self._scan_button.clicked.connect(self._scan)
+        layout.addWidget(self._scan_button)
         self._status = QLabel("")
         self._status.setObjectName("scan_audio_status")
         self._status.setWordWrap(True)
@@ -50,6 +54,10 @@ class ToolsTab(QWidget):
             choose_xml_file=self._choose_xml_file,
         )
         layout.addWidget(self._import_section, 1)
+        self._runner = BackgroundTaskRunner(parent=self)
+        self._runner.progressed.connect(self._on_progress)
+        self._runner.succeeded.connect(self._scan_done)
+        self._runner.failed.connect(self._scan_failed)
 
     def reload_songs(self) -> None:
         self._import_section.reload_songs()
@@ -74,24 +82,48 @@ class ToolsTab(QWidget):
         if folder_path.is_dir() is False:
             self._status.setText("Audio folder not found.")
             return
-        try:
-            scanner = ScanAudio()
-            result = scanner.call(
-                folder=folder, db_path=self._db_path, metadata_reader=self._metadata_reader,
-                progress=self._progress,
-            )
-        except (RuntimeError, OSError) as error:
-            self._status.setText(str(error))
+        if self._runner.is_running() is True:
             return
+        self._scan_folder = folder
+        self._scan_button.setEnabled(False)
+        if self._status_bar is not None:
+            self._status_bar.start(label="Scanning audio...")
+        self._runner.start(work=self._scan_work)
+
+    def _scan_work(self, report):
+        self._report = report
+        scanner = ScanAudio()
+        result = scanner.call(
+            folder=self._scan_folder, db_path=self._db_path, metadata_reader=self._metadata_reader,
+            progress=self._scan_progress,
+        )
+        return result
+
+    def _scan_progress(self, index: int, total: int, name: str) -> None:
+        report = self._report
+        if report is None:
+            return
+        label = f"Scanning audio ({index}/{total}): {name}"
+        report(index, total, label)
+
+    def _on_progress(self, done: int, total: int, label: str) -> None:
+        if self._status_bar is None:
+            return
+        self._status_bar.update_progress(done=done, total=total, label=label)
+
+    def _scan_done(self, result) -> None:
         summary = f"{result.saved} audio file(s), {result.songs_created} song(s) created ({result.matched} matched)"
         if result.skipped > 0:
             summary = f"{summary}, {result.skipped} unchanged skipped"
         self._status.setText(summary)
+        self._scan_button.setEnabled(True)
+        if self._status_bar is not None:
+            self._status_bar.finish()
         if self._on_songs_changed is not None:
             self._on_songs_changed()
 
-    def _progress(self, index: int, total: int, name: str) -> None:
-        self._status.setText(f"Scanning audio {index}/{total}: {name}")
-        app = QApplication.instance()
-        if app is not None:
-            app.processEvents()
+    def _scan_failed(self, error) -> None:
+        self._status.setText(str(error))
+        self._scan_button.setEnabled(True)
+        if self._status_bar is not None:
+            self._status_bar.finish()

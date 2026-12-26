@@ -1,5 +1,6 @@
 import json
 import os
+import time
 from pathlib import Path
 
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
@@ -87,6 +88,12 @@ def _click_make(*, window: MashupWindow) -> None:
     tabs.setCurrentIndex(1)
     button = window.findChild(QPushButton, "seamless_make")
     button.click()
+    app = QApplication.instance()
+    steps = 0
+    while button.isEnabled() is False and steps < 500:
+        app.processEvents()
+        time.sleep(0.01)
+        steps = steps + 1
 
 
 def _video_library(*, tmp_path: Path, dates: tuple[str, str]) -> Path:

@@ -1,4 +1,5 @@
 import os
+import time
 from pathlib import Path
 
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
@@ -46,6 +47,7 @@ def test_music_make_writes_into_the_chosen_folder(tmp_path: Path) -> None:
     button.click()
     make = tab.findChild(QPushButton, "make")
     make.click()
+    _wait_enabled(button=make)
     assert (chosen / "sunset-01.json").is_file() is True
     assert (chosen / "sunset-01.xml").is_file() is True
     assert (tmp_path / "sunset-01.json").exists() is False
@@ -62,6 +64,7 @@ def test_seamless_make_writes_into_the_chosen_folder(tmp_path: Path) -> None:
     button.click()
     make = tab.findChild(QPushButton, "seamless_make")
     make.click()
+    _wait_enabled(button=make)
     assert (chosen / "beach-01.json").is_file() is True
     assert (chosen / "beach-01.xml").is_file() is True
     assert (tmp_path / "beach-01.json").exists() is False
@@ -95,6 +98,15 @@ def _videos(*, tmp_path: Path) -> Path:
     clip(path=folder / "2024-01-03-clip_b.mp4")
     scan(folder=folder, db_path=db_path)
     return db_path
+
+
+def _wait_enabled(*, button: QPushButton) -> None:
+    app = _app()
+    steps = 0
+    while button.isEnabled() is False and steps < 500:
+        app.processEvents()
+        time.sleep(0.01)
+        steps = steps + 1
 
 
 def _app() -> QApplication:

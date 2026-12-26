@@ -27,12 +27,13 @@ class MakeMashup:
         folder: str | None = None,
         allow_shorter: bool = False,
         video_names: tuple[str, ...] = (),
+        on_progress=None,
     ) -> ExportResult:
         with _MAKE_LOCK:
             return self._make(
                 db_path=db_path, output_folder=output_folder, topic=topic, song_name=song_name,
                 orientation=orientation, folder=folder, different_dates=different_dates,
-                allow_shorter=allow_shorter, video_names=video_names,
+                allow_shorter=allow_shorter, video_names=video_names, on_progress=on_progress,
             )
 
     def _make(
@@ -47,7 +48,9 @@ class MakeMashup:
         different_dates: bool,
         allow_shorter: bool,
         video_names: tuple[str, ...],
+        on_progress,
     ) -> ExportResult:
+        self._report(on_progress=on_progress, label="Preparing music video...")
         chosen_names, group = self._sources(
             db_path=db_path, topic=topic, folder=folder, video_names=video_names,
         )
@@ -67,16 +70,22 @@ class MakeMashup:
             different_dates=different_dates, min_similarity=_DEFAULTS.min_similarity, group=group,
             max_videos=_DEFAULTS.max_videos, song_name=song.name, shot_durations=durations,
             strategy="variety", orientation=orientation, min_visual_score=_DEFAULTS.min_visual_score,
-            allow_shorter=allow_shorter,
+            allow_shorter=allow_shorter, on_progress=on_progress,
         )
         json_file = Path(json_path)
         xml_file = json_file.with_suffix(".xml")
         xml_path = str(xml_file.resolve())
+        self._report(on_progress=on_progress, label="Exporting timeline...")
         exporter = ExportTimeline()
         return exporter.call(
             project_path=json_path, output_path=xml_path, fps=_DEFAULTS.export_fps,
             name=json_file.stem, db_path=db_path,
         )
+
+    def _report(self, *, on_progress, label: str) -> None:
+        if on_progress is None:
+            return
+        on_progress(0, 0, label)
 
     def _sources(
         self, *, db_path: str, topic: str | None, folder: str | None, video_names: tuple[str, ...],
