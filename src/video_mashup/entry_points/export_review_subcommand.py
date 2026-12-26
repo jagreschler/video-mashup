@@ -16,9 +16,9 @@ class ExportReviewSubcommand:
         if chosen_db is None:
             default_db = DefaultDbPath()
             chosen_db = default_db.call()
-        exporter = ExportSongReviewXml()
+        export_song_review_xml_command = ExportSongReviewXml()
         try:
-            result = exporter.call(
+            result = export_song_review_xml_command.call(
                 song_name=song_name, output_path=output_path, db_path=chosen_db, fps=fps,
                 template_name=template_name,
             )

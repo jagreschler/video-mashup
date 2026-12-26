@@ -12,11 +12,10 @@ class RenderSongReviewXml:
         self, *, name: str, video_path: str, audio_path: str, video_metadata: VideoMetadata,
         segments: tuple[SongSegment, ...], fps: int,
     ) -> str:
+        total_frames = self.duration_frames(
+            video_metadata=video_metadata, segments=segments, fps=fps,
+        )
         video_frames = self._frames(seconds=video_metadata.duration_seconds, fps=fps)
-        last_end = self._last_end(segments=segments, fps=fps)
-        total_frames = video_frames
-        if last_end > total_frames:
-            total_frames = last_end
         video_end = video_frames
         if video_end > total_frames:
             video_end = total_frames
@@ -83,10 +82,11 @@ class RenderSongReviewXml:
                 audio=audio, segments=quiet_segments, audio_path=audio_path, fps=fps,
                 total_frames=total_frames, track_index=1, file_defined=file_defined,
             )
-            writer.call(
-                audio=audio, segments=song_segments, audio_path=audio_path, fps=fps,
-                total_frames=total_frames, track_index=2, file_defined=file_defined,
-            )
+            if len(song_segments) > 0:
+                writer.call(
+                    audio=audio, segments=song_segments, audio_path=audio_path, fps=fps,
+                    total_frames=total_frames, track_index=2, file_defined=file_defined,
+                )
             return
         writer.call(
             audio=audio, segments=song_segments, audio_path=audio_path, fps=fps,
@@ -104,6 +104,16 @@ class RenderSongReviewXml:
             else:
                 song.append(segment)
         return tuple(quiet), tuple(song)
+
+    def duration_frames(
+        self, *, video_metadata: VideoMetadata, segments: tuple[SongSegment, ...], fps: int,
+    ) -> int:
+        video_frames = self._frames(seconds=video_metadata.duration_seconds, fps=fps)
+        last_end = self._last_end(segments=segments, fps=fps)
+        total_frames = video_frames
+        if last_end > total_frames:
+            total_frames = last_end
+        return total_frames
 
     def _last_end(self, *, segments: tuple[SongSegment, ...], fps: int) -> int:
         last_end = 0

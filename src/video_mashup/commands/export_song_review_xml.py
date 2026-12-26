@@ -40,9 +40,11 @@ class ExportSongReviewXml:
             name=song.name, video_path=song.source_path, audio_path=audio_path,
             video_metadata=metadata, segments=template.cuts, fps=fps,
         )
-        writer = WriteTimelineXml()
-        writer.call(path=output_path, xml=xml)
-        frames = self._duration_frames(template=template, metadata=metadata, fps=fps)
+        write_timeline_xml_command = WriteTimelineXml()
+        write_timeline_xml_command.call(path=output_path, xml=xml)
+        frames = renderer.duration_frames(
+            video_metadata=metadata, segments=template.cuts, fps=fps,
+        )
         seconds = frames / fps
         return ExportResult(
             shot_count=len(template.cuts), duration_seconds=round(seconds, 3),
@@ -92,20 +94,6 @@ class ExportSongReviewXml:
             probed = metadata_probe.call(path=path, sequence_fps=fps)
             return probed
         shot = ProjectShot(video_path=path, in_seconds=0.0, out_seconds=fallback, duration_seconds=fallback)
-        probe = ProbeVideoMetadata()
-        found = probe.call(shots=(shot,), sequence_fps=fps)
+        probe_video_metadata_command = ProbeVideoMetadata()
+        found = probe_video_metadata_command.call(shots=(shot,), sequence_fps=fps)
         return found[path]
-
-    def _duration_frames(self, *, template: SavedSongTemplate, metadata: VideoMetadata, fps: int) -> int:
-        video_frames = int(round(metadata.duration_seconds * fps))
-        last_end = 0
-        for cut in template.cuts:
-            end = int(round(cut.end_seconds * fps))
-            if end > last_end:
-                last_end = end
-        frames = video_frames
-        if last_end > frames:
-            frames = last_end
-        if frames <= 0:
-            return 1
-        return frames
