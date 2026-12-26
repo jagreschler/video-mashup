@@ -724,6 +724,12 @@ Link Templates can rename the selected song template or delete it after a confir
 
 This snapshot is version `0.114.0`.
 
+## 2026-12-26 — List scanned top-level audio folders
+
+Scan Audio records each scanned folder and lists the top-level folders with their entry counts. Nested recorded folders collapse into the parent. Audio files scanned before this list still appear, grouped by their shared folder.
+
+This snapshot is version `0.115.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

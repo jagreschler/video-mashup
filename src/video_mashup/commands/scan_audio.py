@@ -4,6 +4,7 @@ from pathlib import Path
 from video_mashup.queries.find_audio_files import FindAudioFiles
 from video_mashup.queries.read_audio_metadata import ReadAudioMetadata
 from video_mashup.repositories.audio_library import AudioLibrary
+from video_mashup.repositories.scanned_audio_folder_store import ScannedAudioFolderStore
 from video_mashup.repositories.song_library import SongLibrary
 from video_mashup.value_objects.audio_file import AudioFile
 from video_mashup.value_objects.scan_audio_result import ScanAudioResult
@@ -57,6 +58,9 @@ class ScanAudio:
         if len(backfill) > 0:
             library.save_stats(updates=tuple(backfill))
         library.delete_hidden()
+        resolved_root = str(root.resolve())
+        folder_store = ScannedAudioFolderStore(path=db_path)
+        folder_store.save(folder_path=resolved_root, entry_count=total, scanned_at=created_at)
         matched = library.count_linked_songs()
         stored_db = Path(db_path).expanduser()
         return ScanAudioResult(
