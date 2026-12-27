@@ -43,7 +43,7 @@ class MakeSeamlessMashup:
         planner = PlanMashup()
         planner.call(
             db_path=db_path, output_path=json_path, video_names=chosen_names,
-            target_length=target_length, min_shot=_DEFAULTS.min_shot, max_shot=_DEFAULTS.max_shot,
+            target_length=target_length, min_shot=_DEFAULTS.seamless_min_shot, max_shot=_DEFAULTS.seamless_max_shot,
             max_distance=_DEFAULTS.max_distance, different_dates=different_dates,
             min_similarity=_DEFAULTS.min_similarity, group=group, max_videos=_DEFAULTS.max_videos,
             song_name=None, shot_durations=None, strategy="smooth", orientation=orientation,

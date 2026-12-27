@@ -187,7 +187,7 @@ A value object is a small frozen record passed from one command to another. It h
 - `SongTemplate` holds one song XML name, optional audio path, duration, segments, and ignored video clip count. File: `src/video_mashup/value_objects/song_template.py`.
 - `IgnoredXmlVideo` holds the video clip count and linked audio clip ids found in one song XML. File: `src/video_mashup/value_objects/ignored_xml_video.py`.
 - `SongXmlTrack` holds one song XML audio track number, clip count, and optional audio path. File: `src/video_mashup/value_objects/song_xml_track.py`.
-- `PlanDefaults` holds the default plan lengths, match limits, and export frame rate. File: `src/video_mashup/value_objects/plan_defaults.py`.
+- `PlanDefaults` holds the default plan lengths, match limits, and export frame rate. Seamless mash-ups use a 4–8 second shot range. File: `src/video_mashup/value_objects/plan_defaults.py`.
 - `VideoFolder` holds one topic folder's name and the video paths inside it. File: `src/video_mashup/value_objects/video_folder.py`.
 - `UiChoices` holds the topics, folders, songs and song groups shown in the desktop window. File: `src/video_mashup/value_objects/ui_choices.py`.
 - `SongCutChoice` holds the video, start time, and distance chosen for one song cut. File: `src/video_mashup/value_objects/song_cut_choice.py`.
