@@ -4,6 +4,9 @@ from video_mashup.commands.refine_match_cut import RefineMatchCut
 from video_mashup.value_objects.planned_cut import PlannedCut
 from video_mashup.value_objects.refined_cut import RefinedCut
 
+_MAX_CANDIDATES = 3
+_HIGH_VISUAL_SCORE = 0.85
+
 
 class EvaluateSeamCut:
     def call(
@@ -16,7 +19,8 @@ class EvaluateSeamCut:
             return self._best_embedding(candidates=candidates, last_used=last_used)
         ranked = sorted(candidates, key=self._embedding_key, reverse=True)
         best = None
-        for embedding, planned in ranked[:8]:
+        for embedding, planned in ranked[:_MAX_CANDIDATES]:
+            visual_score = None
             if Path(planned.video_b.path).is_file() is False:
                 scored = (embedding, planned)
             else:
@@ -31,9 +35,12 @@ class EvaluateSeamCut:
                     video_b=planned.video_b, from_seconds=refined[0], to_seconds=refined[1],
                     distance=planned.distance, type=planned.type,
                 )
-                scored = (0.5 * embedding + 0.5 * refined[2], chosen)
+                visual_score = refined[2]
+                scored = (0.5 * embedding + 0.5 * visual_score, chosen)
             if best is None or scored[0] > best[0]:
                 best = scored
+            if visual_score is not None and visual_score >= _HIGH_VISUAL_SCORE:
+                break
         if best is None:
             return None
         return best[1], best[0]
