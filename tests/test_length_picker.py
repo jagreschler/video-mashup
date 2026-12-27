@@ -3,7 +3,7 @@ import os
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 
 from PySide6.QtWidgets import (
-    QAbstractSpinBox, QApplication, QPushButton, QRadioButton, QSpinBox, QWidget,
+    QAbstractSpinBox, QApplication, QLabel, QPushButton, QRadioButton, QSpinBox, QWidget,
 )
 from video_mashup.views.length_picker import LengthPicker
 from video_mashup.views.shape_choice import ShapeChoice
@@ -37,6 +37,11 @@ def test_shape_choice_keeps_one_orientation_checked() -> None:
     both_seamless = seamless_landscape.isChecked() is True and seamless_portrait.isChecked() is True
     assert both_music is False
     assert both_seamless is False
+    orientation_label = None
+    for label in music.findChildren(QLabel):
+        if label.text() == "Orientation":
+            orientation_label = label
+    assert orientation_label is not None
 
 
 def test_length_picker_defaults_presets_and_custom_seconds() -> None:

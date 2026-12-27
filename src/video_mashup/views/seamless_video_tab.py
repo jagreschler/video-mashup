@@ -113,7 +113,7 @@ class SeamlessVideoTab(QWidget):
         )
         if needed is False:
             return True
-        message = "Different dates won't do anything. Every video of that shape has the same date."
+        message = "Different dates won't do anything. Every video of that orientation has the same date."
         return self._confirm.call(parent=self, message=message, button="Make it anyway")
 
     def _run_make(self, report, allow_shorter: bool):
