@@ -772,6 +772,12 @@ Music Video and Seamless Video label the Landscape and Portrait radios as Orient
 
 This snapshot is version `0.122.0`.
 
+## 2026-12-27 — Seamless mash-ups default to 4–8 second shots
+
+Seamless Video plans shots from 4 to 8 seconds so each scene has time to register before the cut. Music Video and the CLI `plan` defaults stay at 2 to 5 seconds.
+
+This snapshot is version `0.123.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.
