@@ -1,5 +1,6 @@
 from PySide6.QtWidgets import QTabWidget, QVBoxLayout, QWidget
 
+from video_mashup import __version__
 from video_mashup.queries.load_ui_choices import LoadUiChoices
 from video_mashup.value_objects.ui_choices import UiChoices
 from video_mashup.views.confirm_dialog import ConfirmDialog
@@ -17,7 +18,8 @@ class MashupWindow(QWidget):
     ) -> None:
         super().__init__()
         self._db_path = db_path
-        self.setWindowTitle("Video Mash-up")
+        title = f"Video Mash-up (v{__version__})"
+        self.setWindowTitle(title)
         self.setMinimumWidth(520)
         layout = QVBoxLayout()
         layout.setContentsMargins(0, 0, 0, 0)

@@ -7,6 +7,7 @@ os.environ["QT_QPA_PLATFORM"] = "offscreen"
 from PySide6.QtWidgets import (
     QApplication, QLabel, QLineEdit, QListWidget, QPushButton, QTabWidget, QTableWidget,
 )
+from video_mashup import __version__
 from video_mashup.queries.load_ui_choices import LoadUiChoices
 from video_mashup.repositories.song_library import SongLibrary
 from video_mashup.value_objects.audio_metadata import AudioMetadata
@@ -15,6 +16,9 @@ from video_mashup.views.mashup_window import MashupWindow
 
 def test_window_has_three_workflow_tabs(tmp_path: Path) -> None:
     window = _window(db_path=tmp_path / "fingerprints.sqlite3")
+    title = window.windowTitle()
+    expected = f"Video Mash-up (v{__version__})"
+    assert title == expected
     tabs = window.findChild(QTabWidget, "workflow_tabs")
     assert tabs is not None
     assert tabs.count() == 3

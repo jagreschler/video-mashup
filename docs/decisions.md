@@ -748,6 +748,12 @@ Tools has a Scan Videos sub-tab. It scans a folder of videos with an optional gr
 
 This snapshot is version `0.118.0`.
 
+## 2026-12-27 — Desktop window title includes the current version
+
+The desktop window title is `Video Mash-up` followed by the current version in parentheses, such as `Video Mash-up (v0.119.0)`.
+
+This snapshot is version `0.119.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.
