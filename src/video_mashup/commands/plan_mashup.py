@@ -77,6 +77,7 @@ class PlanMashup:
             min_similarity=min_similarity, same_name=same_name, max_videos=max_videos,
             shot_durations=shot_durations, strategy=strategy, orientation=orientation,
             min_visual_score=min_visual_score, pair_uses=pair_uses, allow_shorter=allow_shorter,
+            on_progress=on_progress,
         )
         if shot_durations is not None:
             target_length = 0.0

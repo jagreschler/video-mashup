@@ -754,6 +754,12 @@ The desktop window title is `Video Mash-up` followed by the current version in p
 
 This snapshot is version `0.119.0`.
 
+## 2026-12-27 — Live progress during shot planning and cut refinement
+
+Make reports live progress while `BuildEmbeddingShots` tries each opening and while `RefineShotSequence` refines each cut, so the desktop status bar keeps moving after `Planning shots...`.
+
+This snapshot is version `0.120.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

@@ -12,6 +12,7 @@ class BuildEmbeddingShots:
         self, *, videos, embeddings, target_length: float, min_shot: float, max_shot: float, min_similarity: float,
         different_dates: bool = False, same_name: bool = False, max_videos: int = 8, used_combos: tuple[str, ...] = (),
         refine: bool = True, cache=None, refined_cuts=None, pairs=None, min_visual_score: float = 0.55,
+        on_progress=None,
     ) -> tuple[MashupShot, ...]:
         if pairs is None:
             finder = FindEmbeddingCuts()
@@ -28,7 +29,13 @@ class BuildEmbeddingShots:
         )
         best, best_key, fallback, fallback_key = None, None, None, None
         walker = WalkEmbeddingShots()
+        total = len(starts)
+        index = 0
         for current, current_in in starts:
+            index = index + 1
+            if on_progress is not None:
+                label = f"Planning shots ({index}/{total})..."
+                on_progress(index, total, label)
             shots, min_score, avg_similarity = walker.call(
                 current=current, current_in=current_in, pairs=pairs, by_path=by_path, target_length=target_length,
                 min_shot=min_shot, max_shot=max_shot, max_videos=max_videos, refine=refine, cache=cache,
@@ -51,7 +58,7 @@ class BuildEmbeddingShots:
         refiner = RefineShotSequence()
         return refiner.call(
             shots=chosen, videos=videos, min_shot=min_shot, max_shot=max_shot,
-            target_length=target_length, cache=cache,
+            target_length=target_length, cache=cache, on_progress=on_progress,
         )
 
     def _combo_key(self, *, shots):

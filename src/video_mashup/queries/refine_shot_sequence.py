@@ -10,11 +10,15 @@ class RefineShotSequence:
     def call(
         self, *, shots: tuple[MashupShot, ...], videos: tuple[CachedVideo, ...], min_shot: float,
         max_shot: float, target_length: float, cache: RefinedCutCache | None = None,
-        keep_forward: bool = True,
+        keep_forward: bool = True, on_progress=None,
     ) -> tuple[MashupShot, ...]:
         by_path = {video.path: video for video in videos}
         updated = list(shots)
-        for index in range(len(updated) - 1):
+        total = len(updated) - 1
+        for index in range(total):
+            if on_progress is not None:
+                label = f"Refining cuts ({index + 1}/{total})..."
+                on_progress(index + 1, total, label)
             shot = updated[index]
             following = updated[index + 1]
             transition = shot.transition_out
