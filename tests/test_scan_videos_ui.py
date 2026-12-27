@@ -18,6 +18,9 @@ def test_tools_has_scan_videos_subtab_and_controls(tmp_path: Path) -> None:
     assert tabs.count() == 4
     assert tabs.tabText(0) == "Scan Videos"
     assert tab.findChild(QLineEdit, "scan_videos_folder") is not None
+    group_label = tab.findChild(QLabel, "scan_videos_group_label")
+    assert group_label is not None
+    assert group_label.text() == "Group (optional)"
     assert tab.findChild(QLineEdit, "scan_videos_group") is not None
     assert tab.findChild(QPushButton, "scan_videos_button") is not None
     assert tab.findChild(QLabel, "scan_videos_status") is not None
