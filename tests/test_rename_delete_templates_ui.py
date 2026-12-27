@@ -112,7 +112,7 @@ def _save_templates(*, folder: Path, names: tuple[str, ...]) -> Path:
     db_path = folder / "fingerprints.sqlite3"
     library = SongLibrary(path=str(db_path))
     song = SongCuts(
-        name="Sunset Drive", source_path="", audio_path=str(folder / "sunset.mp3"),
+        name="Sunset Drive", source_path="", audio_path="",
         duration_seconds=2.0, cuts=(), created_at="2026-01-01T00:00:00+00:00",
     )
     library.save(song=song)

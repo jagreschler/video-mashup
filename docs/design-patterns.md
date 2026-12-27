@@ -100,6 +100,7 @@ A query answers a question and leaves the files alone.
 - `ReadAudioMetadata` reads an audio file's title, artist, and duration with `ffprobe`, and falls back to the file stem when tags or `ffprobe` are missing. File: `src/video_mashup/queries/read_audio_metadata.py`.
 - `ListSongXmlTracks` lists each audio track in a song XML with its clip count and audio path, skipping video-linked audio clips and omitting a track with no remaining clips. `from_sequence` lists those tracks from an already parsed sequence. File: `src/video_mashup/queries/list_song_xml_tracks.py`.
 - `ListSongTemplates` returns every saved song template, or the templates for one song, sorted by name. File: `src/video_mashup/queries/list_song_templates.py`.
+- `FindLinkableSongTemplates` returns song templates that still need an audio link, or every template when already-linked templates are included. File: `src/video_mashup/queries/find_linkable_song_templates.py`.
 - `FindSongExportSegments` returns a song's template cuts for mash-up export, trimmed to the song portion of the timeline. File: `src/video_mashup/queries/find_song_export_segments.py`.
 - `FindNextMashupPath` returns a timestamped project path from the topic, artist, and song name in a folder. File: `src/video_mashup/queries/find_next_mashup_path.py`.
 - `FindGroupVideos` returns the stored paths of videos in one group, sorted. File: `src/video_mashup/queries/find_group_videos.py`.
@@ -312,7 +313,7 @@ A view is a desktop window or dialog. It shows choices and asks before a mash-up
 - `LengthPicker` sets a seamless target length with preset buttons and an editable seconds box. File: `src/video_mashup/views/length_picker.py`.
 - `ToolsTab` shows Scan Audio, Import Template, and Link Templates sub-tabs. File: `src/video_mashup/views/tools_tab.py`.
 - `ScanAudioSection` chooses an audio folder, scans it in the background, and lists already-scanned top-level folders with their entry counts. File: `src/video_mashup/views/scan_audio_section.py`.
-- `LinkTemplatesSection` lists saved templates, suggests or searches scanned MP3s, and links the selected template to the chosen MP3. File: `src/video_mashup/views/link_templates_section.py`.
+- `LinkTemplatesSection` lists unlinked templates by default, can show already-linked templates, suggests or searches scanned MP3s, and links the selected template to the chosen MP3. File: `src/video_mashup/views/link_templates_section.py`.
 - `TemplateActionButtons` shows Rename and Delete for the selected song template, asks for a new name or a delete confirmation, and runs those commands. File: `src/video_mashup/views/template_action_buttons.py`.
 - `ImportSongTemplateSection` chooses a Filmora XML file, lists its audio tracks, warns when video clips will be ignored, picks a new or existing song, and imports the song template. File: `src/video_mashup/views/import_song_template_section.py`.
 - `ExistingSongPicker` searches saved songs for Import Song Template and can switch to New song. File: `src/video_mashup/views/existing_song_picker.py`.
