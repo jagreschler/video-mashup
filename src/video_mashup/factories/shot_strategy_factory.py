@@ -9,7 +9,7 @@ class ShotStrategyFactory:
         self, *, videos, frames, embeddings, shot_durations, target_length: float, min_shot: float, max_shot: float,
         max_distance: int, different_dates: bool, refine: bool, min_similarity: float, same_name: bool,
         max_videos: int, used_combos, cache, refined_cuts, pairs, strategy: str = "smooth",
-        min_visual_score: float = 0.55, pair_uses=None,
+        min_visual_score: float = 0.55, pair_uses=None, on_progress=None,
     ):
         if strategy == "variety":
             return VarietyStrategy(
@@ -38,7 +38,7 @@ class ShotStrategyFactory:
                 videos=tuple(embedded), embeddings=embedded_map, target_length=target_length, min_shot=min_shot,
                 max_shot=max_shot, min_similarity=min_similarity, different_dates=different_dates, same_name=same_name,
                 max_videos=max_videos, used_combos=used_combos, refine=refine, cache=cache, refined_cuts=refined_cuts,
-                pairs=pairs, min_visual_score=min_visual_score,
+                pairs=pairs, min_visual_score=min_visual_score, on_progress=on_progress,
             )
         return HashMatchStrategy(
             videos=videos, frames=frames, target_length=target_length, min_shot=min_shot, max_shot=max_shot,

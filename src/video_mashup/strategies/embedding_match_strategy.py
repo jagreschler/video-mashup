@@ -6,7 +6,7 @@ class EmbeddingMatchStrategy:
     def __init__(
         self, *, videos, embeddings, target_length: float, min_shot: float, max_shot: float, min_similarity: float,
         different_dates: bool, same_name: bool, max_videos: int, used_combos, refine: bool, cache, refined_cuts, pairs,
-        min_visual_score: float = 0.55,
+        min_visual_score: float = 0.55, on_progress=None,
     ) -> None:
         self._videos = videos
         self._embeddings = embeddings
@@ -23,6 +23,7 @@ class EmbeddingMatchStrategy:
         self._refined_cuts = refined_cuts
         self._pairs = pairs
         self._min_visual_score = min_visual_score
+        self._on_progress = on_progress
 
     def call(self) -> tuple[MashupShot, ...]:
         builder = BuildEmbeddingShots()
@@ -31,5 +32,5 @@ class EmbeddingMatchStrategy:
             min_shot=self._min_shot, max_shot=self._max_shot, min_similarity=self._min_similarity,
             different_dates=self._different_dates, same_name=self._same_name, max_videos=self._max_videos,
             used_combos=self._used_combos, refine=self._refine, cache=self._cache, refined_cuts=self._refined_cuts,
-            pairs=self._pairs, min_visual_score=self._min_visual_score,
+            pairs=self._pairs, min_visual_score=self._min_visual_score, on_progress=self._on_progress,
         )
