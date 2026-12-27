@@ -54,7 +54,7 @@ class BuildEmbeddingShots:
                 continue
             if best is None or key > best_key:
                 best, best_key = shots, key
-            if best_key[0] + 0.0005 >= target_length:
+            if key[0] + 0.0005 >= target_length:
                 if min_score >= _HIGH_SEAMLESS_SCORE:
                     break
                 unused_full_plans = unused_full_plans + 1
