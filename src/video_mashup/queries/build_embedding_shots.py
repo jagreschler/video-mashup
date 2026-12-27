@@ -6,6 +6,9 @@ from video_mashup.queries.refine_shot_sequence import RefineShotSequence
 from video_mashup.queries.walk_embedding_shots import WalkEmbeddingShots
 from video_mashup.value_objects.mashup_shot import MashupShot
 
+_HIGH_SEAMLESS_SCORE = 0.85
+_MAX_FULL_UNUSED_PLANS = 5
+
 
 class BuildEmbeddingShots:
     def call(
@@ -31,6 +34,7 @@ class BuildEmbeddingShots:
         walker = WalkEmbeddingShots()
         total = len(starts)
         index = 0
+        unused_full_plans = 0
         for current, current_in in starts:
             index = index + 1
             if on_progress is not None:
@@ -50,6 +54,12 @@ class BuildEmbeddingShots:
                 continue
             if best is None or key > best_key:
                 best, best_key = shots, key
+            if key[0] + 0.0005 >= target_length:
+                if min_score >= _HIGH_SEAMLESS_SCORE:
+                    break
+                unused_full_plans = unused_full_plans + 1
+                if unused_full_plans >= _MAX_FULL_UNUSED_PLANS:
+                    break
         chosen = best if best is not None else fallback
         if chosen is None or len(chosen) == 0:
             raise RuntimeError("Could not build a mash-up plan from the scanned videos")

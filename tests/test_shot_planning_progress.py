@@ -25,8 +25,8 @@ def test_build_embedding_shots_reports_planning_progress() -> None:
     total = first[1]
     assert first == (1, total, f"Planning shots (1/{total})...")
     last = seen[-1]
-    assert last[0] == total
-    assert last[2] == f"Planning shots ({total}/{total})..."
+    assert last[0] <= total
+    assert last[2] == f"Planning shots ({last[0]}/{total})..."
 
 
 def test_build_embedding_shots_works_without_progress() -> None:

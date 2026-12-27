@@ -760,6 +760,12 @@ Make reports live progress while `BuildEmbeddingShots` tries each opening and wh
 
 This snapshot is version `0.120.0`.
 
+## 2026-12-27 — Cap seamless openings and stop refining early
+
+Embedding planning tries at most 25 openings, scores at most 3 seam candidates per shot, and stops refining more candidates once a visual score reaches 0.85. It also stops walking openings after an unused full-length plan whose weakest seam is at least 0.85, or after 5 unused full-length plans.
+
+This snapshot is version `0.121.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

@@ -1,3 +1,6 @@
+_MAX_OPENINGS = 25
+
+
 class FindEmbeddingOpenings:
     def call(self, *, videos, pairs, min_shot: float, by_path, used_count: int):
         ranked = []
@@ -21,7 +24,10 @@ class FindEmbeddingOpenings:
                 continue
             seen.add(key)
             chosen.append((item[4], item[3]))
-            limit = 15 if used_count == 0 else 15 + used_count * 5
+            raw_limit = 15 + used_count * 5
+            limit = raw_limit
+            if limit > _MAX_OPENINGS:
+                limit = _MAX_OPENINGS
             if len(chosen) >= limit:
                 break
         if len(chosen) == 0:
