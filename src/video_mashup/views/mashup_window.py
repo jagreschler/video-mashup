@@ -29,17 +29,17 @@ class MashupWindow(QWidget):
             db_path=db_path, choices=choices, output_folder=output_folder, confirm_dialog=confirm_dialog,
             status_bar=self._status_bar,
         )
-        seamless = SeamlessVideoTab(
+        self._seamless_tab = SeamlessVideoTab(
             db_path=db_path, choices=choices, output_folder=output_folder, confirm_dialog=confirm_dialog,
             status_bar=self._status_bar,
         )
         self._tools_tab = ToolsTab(
-            db_path=db_path, on_songs_changed=self._songs_changed,
+            db_path=db_path, on_songs_changed=self._songs_changed, on_videos_changed=self._videos_changed,
             choose_folder=choose_folder, metadata_reader=metadata_reader,
             choose_xml_file=choose_xml_file, status_bar=self._status_bar,
         )
         tabs.addTab(self._music_tab, "Music Video")
-        tabs.addTab(seamless, "Seamless Video")
+        tabs.addTab(self._seamless_tab, "Seamless Video")
         tabs.addTab(self._tools_tab, "Tools")
         layout.addWidget(tabs)
         layout.addWidget(self._status_bar)
@@ -51,3 +51,13 @@ class MashupWindow(QWidget):
         fresh = loader.call(db_path=self._db_path)
         self._music_tab.reload_songs(song_groups=fresh.song_groups)
         self._tools_tab.reload_songs()
+
+    def _videos_changed(self) -> None:
+        loader = LoadUiChoices()
+        fresh = loader.call(db_path=self._db_path)
+        groups = []
+        for name, _count in fresh.topics:
+            groups.append(name)
+        chosen = tuple(groups)
+        self._music_tab.reload_groups(groups=chosen)
+        self._seamless_tab.reload_groups(groups=chosen)

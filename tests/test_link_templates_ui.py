@@ -17,10 +17,11 @@ def test_tools_tab_has_three_subtabs(tmp_path: Path) -> None:
     tab = _tab(db_path=tmp_path / "fingerprints.sqlite3")
     tabs = tab.findChild(QTabWidget, "tools_subtabs")
     assert tabs is not None
-    assert tabs.count() == 3
-    assert tabs.tabText(0) == "Scan Audio"
-    assert tabs.tabText(1) == "Import Template"
-    assert tabs.tabText(2) == "Link Templates"
+    assert tabs.count() == 4
+    assert tabs.tabText(0) == "Scan Videos"
+    assert tabs.tabText(1) == "Scan Audio"
+    assert tabs.tabText(2) == "Import Template"
+    assert tabs.tabText(3) == "Link Templates"
 
 
 def test_selecting_template_fills_suggested_mp3_matches(tmp_path: Path) -> None:
