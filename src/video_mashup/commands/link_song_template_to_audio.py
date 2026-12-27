@@ -31,6 +31,7 @@ class LinkSongTemplateToAudio:
             target_song_id = ensured[0]
             audio_library.link_song(path=audio.path, song_id=target_song_id)
         old_song_id = template.song_id
+        library.set_audio_path(song_id=target_song_id, audio_path=audio.path)
         if old_song_id == target_song_id:
             return LinkTemplateResult(
                 template_name=template.name, old_song_id=old_song_id, new_song_id=target_song_id,

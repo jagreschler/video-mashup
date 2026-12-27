@@ -736,6 +736,12 @@ Link Templates lists only unlinked templates by default: templates whose song ha
 
 This snapshot is version `0.116.0`.
 
+## 2026-12-27 — Set song audio path when linking a template
+
+`LinkSongTemplateToAudio` always sets `songs.audio_path` to the chosen scanned audio file, even when the template and the audio row already share a `song_id`. That replaces a leftover video path such as `.mp4`, so Link Templates can hide the template after it is linked.
+
+This snapshot is version `0.117.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

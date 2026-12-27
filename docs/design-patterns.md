@@ -47,7 +47,7 @@ A command does one job. The class name is a verb, and the method is `call`. Call
 - `LinkSongAudio` links one audio file to a saved song when an audio path is present. File: `src/video_mashup/commands/link_song_audio.py`.
 - `DeleteSongTemplate` deletes one song template by name and publishes `SongTemplateDeleted` when the template existed. File: `src/video_mashup/commands/delete_song_template.py`.
 - `RenameSongTemplate` renames one song template after checking that the new name is non-empty and unused. File: `src/video_mashup/commands/rename_song_template.py`.
-- `LinkSongTemplateToAudio` moves one song template onto a scanned MP3's song row and refreshes both template counts. File: `src/video_mashup/commands/link_song_template_to_audio.py`.
+- `LinkSongTemplateToAudio` moves one song template onto a scanned MP3's song row, sets that song's `audio_path` to the chosen file, and refreshes both template counts. File: `src/video_mashup/commands/link_song_template_to_audio.py`.
 - `RefreshSongTemplateCount` recounts one song's templates and writes `songs.song_template_count`. File: `src/video_mashup/commands/refresh_song_template_count.py`.
 - `PruneMissingMashups` deletes mash-up history rows whose project and XML files are both gone, and clears a missing XML path. File: `src/video_mashup/commands/prune_missing_mashups.py`.
 - `RefineMatchCut` searches a native-frame window and returns the tightest visual cut. The landing time stays at or after the destination video's forward cursor. File: `src/video_mashup/commands/refine_match_cut.py`.
@@ -213,7 +213,7 @@ A repository reads and writes the SQLite fingerprint database. Other code asks t
 - `RefinedCutCache` creates the `refined_cuts` table, saves one refined cut, finds it by rounded coarse times, loads every cached cut, and deletes cuts that mention given video paths. File: `src/video_mashup/repositories/refined_cut_cache.py`.
 - `MatchCutStore` creates the saved match-cut tables, replaces saved cuts and video stamps for the requested videos, and reads those rows back. File: `src/video_mashup/repositories/match_cut_store.py`.
 - `RenameGroupRows` updates every SQLite column that stores a group name. File: `src/video_mashup/repositories/rename_group_rows.py`.
-- `SongLibrary` creates the `songs` table, upserts one song by name, ensures a song exists without replacing its source path, finds a song or its id, lists every saved song, stores the artist, and writes `song_template_count`. File: `src/video_mashup/repositories/song_library.py`.
+- `SongLibrary` creates the `songs` table, upserts one song by name, ensures a song exists without replacing its source path, finds a song or its id, lists every saved song, stores the artist, writes `song_template_count`, and writes `audio_path`. File: `src/video_mashup/repositories/song_library.py`.
 - `EnsureSongColumns` adds missing `songs` columns, backfills `song_template_count` from existing templates, and hands a table that still has `cuts_json` or `speaking_json` to `MigrateSongJsonColumns`. File: `src/video_mashup/repositories/ensure_song_columns.py`.
 - `MigrateSongJsonColumns` copies legacy song cuts and speaking ranges into `song_templates` and `song_cuts` when a song has no template yet, then drops `cuts_json` and `speaking_json`. File: `src/video_mashup/repositories/migrate_song_json_columns.py`.
 - `EnsureAudioFileColumns` adds missing `audio_files` columns for song links, file size, and modified time. File: `src/video_mashup/repositories/ensure_audio_file_columns.py`.
