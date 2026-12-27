@@ -766,6 +766,12 @@ Embedding planning tries at most 25 openings, scores at most 3 seam candidates p
 
 This snapshot is version `0.121.0`.
 
+## 2026-12-27 — Rename Shape label to Orientation
+
+Music Video and Seamless Video label the Landscape and Portrait radios as Orientation. The Different dates warning says every video of that orientation has the same date.
+
+This snapshot is version `0.122.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.
