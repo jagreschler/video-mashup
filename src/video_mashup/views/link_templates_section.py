@@ -1,9 +1,11 @@
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QLabel, QLineEdit, QListWidget, QListWidgetItem, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QCheckBox, QLabel, QLineEdit, QListWidget, QListWidgetItem, QPushButton, QVBoxLayout, QWidget,
+)
 
 from video_mashup.commands.link_song_template_to_audio import LinkSongTemplateToAudio
 from video_mashup.queries.find_audio_matches_for_template import FindAudioMatchesForTemplate
-from video_mashup.queries.list_song_templates import ListSongTemplates
+from video_mashup.queries.find_linkable_song_templates import FindLinkableSongTemplates
 from video_mashup.repositories.song_library import SongLibrary
 from video_mashup.repositories.song_template_store import SongTemplateStore
 from video_mashup.views.link_template_fields import current_template_text, selected_audio_path, selected_template_name
@@ -26,8 +28,9 @@ class LinkTemplatesSection(QWidget):
             selected = select_name
         self._templates.blockSignals(True)
         self._templates.clear()
-        lister = ListSongTemplates()
-        templates = lister.call(db_path=self._db_path)
+        finder = FindLinkableSongTemplates()
+        include_linked = self._show_linked.isChecked()
+        templates = finder.call(db_path=self._db_path, include_linked=include_linked)
         restore = -1
         index = 0
         for template in templates:
@@ -48,6 +51,11 @@ class LinkTemplatesSection(QWidget):
         layout.setContentsMargins(0, 8, 0, 0)
         layout.setSpacing(8)
         self.setLayout(layout)
+        self._show_linked = QCheckBox("Show already linked")
+        self._show_linked.setObjectName("show_linked_templates_checkbox")
+        self._show_linked.setChecked(False)
+        self._show_linked.toggled.connect(self._on_filter_toggled)
+        layout.addWidget(self._show_linked)
         self._templates = QListWidget()
         self._templates.setObjectName("link_templates_list")
         self._templates.currentRowChanged.connect(self._refresh_selection)
@@ -78,6 +86,9 @@ class LinkTemplatesSection(QWidget):
         button.clicked.connect(self._link)
         layout.addWidget(button)
         layout.addWidget(self._status)
+
+    def _on_filter_toggled(self, _checked: bool) -> None:
+        self.reload_songs()
 
     def _refresh_selection(self, _row: int = -1) -> None:
         template_name = self._selected_template_name()

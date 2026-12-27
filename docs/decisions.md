@@ -730,6 +730,12 @@ Scan Audio records each scanned folder and lists the top-level folders with thei
 
 This snapshot is version `0.115.0`.
 
+## 2026-12-27 — Hide already-linked templates in Link Templates
+
+Link Templates lists only unlinked templates by default: templates whose song has no audio file, or whose audio path is not an audio suffix such as `.mp3`. A Show already linked checkbox reveals linked templates so they can still be renamed or deleted. Linking a template to an MP3 hides it from the default list.
+
+This snapshot is version `0.116.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.
