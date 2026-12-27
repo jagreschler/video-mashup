@@ -742,6 +742,12 @@ This snapshot is version `0.116.0`.
 
 This snapshot is version `0.117.0`.
 
+## 2026-12-27 — Scan videos from the Tools tab
+
+Tools has a Scan Videos sub-tab. It scans a folder of videos with an optional group name, reports live progress in the status bar, and refreshes the Music Video and Seamless Video topic lists. `ScanVideos` accepts an optional progress callback so the desktop scan can report each video.
+
+This snapshot is version `0.118.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

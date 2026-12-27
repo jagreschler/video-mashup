@@ -2,9 +2,10 @@ from PySide6.QtWidgets import (
     QComboBox, QDialog, QHBoxLayout, QListWidget, QPushButton, QRadioButton, QVBoxLayout, QWidget,
 )
 
-from video_mashup.presenters.format_amount import FormatAmount
 from video_mashup.value_objects.cached_video import CachedVideo
 from video_mashup.views.add_videos_dialog import AddVideosDialog
+from video_mashup.views.fill_topic_combo import FillTopicCombo
+from video_mashup.views.topic_video_paths import TopicVideoPaths
 from video_mashup.views.video_preview_dialog import VideoPreviewDialog
 
 
@@ -32,8 +33,16 @@ class SourcePicker(QWidget):
             topic = self.selected_topic()
             if topic is None:
                 return ()
-            return self._topic_paths(topic=topic)
+            finder = TopicVideoPaths()
+            return finder.call(videos=self._videos, topic=topic)
         return self._paths
+
+    def set_library(self, *, topics: tuple[tuple[str, int], ...], videos: tuple[CachedVideo, ...]) -> None:
+        current = self._topic.currentData()
+        self._topics = topics
+        self._videos = videos
+        filler = FillTopicCombo()
+        filler.call(combo=self._topic, topics=self._topics, current=current)
 
     def set_video_paths(self, *, paths: tuple[str, ...]) -> None:
         unique = set(paths)
@@ -76,10 +85,8 @@ class SourcePicker(QWidget):
         panel.setLayout(panel_layout)
         self._topic = QComboBox()
         self._topic.setObjectName("topic_combo")
-        amount = FormatAmount()
-        for name, count in self._topics:
-            videos = amount.call(count=count, singular="video", plural="videos")
-            self._topic.addItem(f"{name} ({videos})", name)
+        filler = FillTopicCombo()
+        filler.call(combo=self._topic, topics=self._topics)
         panel_layout.addWidget(self._topic)
         return panel
 
@@ -137,13 +144,3 @@ class SourcePicker(QWidget):
         paths = self.preview_paths()
         dialog = VideoPreviewDialog(paths=paths, parent=self)
         dialog.exec()
-
-    def _topic_paths(self, *, topic: str) -> tuple[str, ...]:
-        paths = []
-        for video in self._videos:
-            group = video.group
-            if group is None:
-                group = "(ungrouped)"
-            if group == topic:
-                paths.append(video.path)
-        return tuple(paths)

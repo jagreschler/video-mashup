@@ -107,9 +107,10 @@ A rerun rebuilds the table and drops rows for videos that are gone or were scann
 
 `video-mashup ui` opens a desktop window for making a mash-up.
 The window has three tabs: Music Video, Seamless Video, and Tools.
-Tools has three sub-tabs: Scan Audio, Import Template, and Link Templates.
+Tools has four sub-tabs: Scan Videos, Scan Audio, Import Template, and Link Templates.
 Music Video lists scanned topics and songs. Choose a topic or one folder inside it, a song, and Landscape or Portrait, then press Make.
 Seamless Video makes a mash-up without a song. Choose a topic or specific videos, a length in seconds, and Landscape or Portrait, then press Make.
+Tools can scan a folder of videos. Choose Folder picks the folder, an optional group name can be typed, and Scan Videos stores fingerprints and refreshes the Music Video and Seamless Video topic lists.
 Tools can scan a folder of audio files. Choose Folder picks the folder, and Scan Audio creates songs, refreshes the Music Video song list, and lists already-scanned top-level folders with their entry counts.
 Tools can also import a Filmora XML song template. Choose XML lists the audio tracks, Quiet track picks the track with the quiet sections, Song picks an existing song or New song, Template name is optional and defaults to the song title, and Import Song Template saves the song and refreshes the Music Video song list.
 Link Templates shows unlinked templates by default, with a Show already linked checkbox, suggests matching scanned MP3s, links the chosen template to that MP3's song, hides a template once it is linked, and can rename or delete a saved template.

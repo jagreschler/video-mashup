@@ -15,7 +15,7 @@ from video_mashup.value_objects.video_frames import VideoFrames
 
 class ScanVideos:
     def call(
-        self, *, folder: str, sample_fps: float, db_path: str, group: str | None = None,
+        self, *, folder: str, sample_fps: float, db_path: str, group: str | None = None, progress=None,
     ) -> ScanResult:
         finder = FindVideoFiles()
         relative_paths = finder.call(folder=folder)
@@ -23,7 +23,7 @@ class ScanVideos:
         with store:
             scanned, cached, copied, resolved_paths = self._scan_each(
                 folder=folder, relative_paths=relative_paths, sample_fps=sample_fps,
-                store=store, group=group,
+                store=store, group=group, progress=progress,
             )
             frames_stored = store.frame_count_for(paths=tuple(resolved_paths))
             stored_path = store.resolved_path()
@@ -36,7 +36,7 @@ class ScanVideos:
 
     def _scan_each(
         self, *, folder: str, relative_paths: tuple[str, ...], sample_fps: float,
-        store: FingerprintStore, group: str | None,
+        store: FingerprintStore, group: str | None, progress=None,
     ) -> tuple[int, int, int, list[str]]:
         sampler = SampleVideoFrames()
         root = Path(folder)
@@ -44,7 +44,12 @@ class ScanVideos:
         cached = 0
         copied = 0
         resolved_paths: list[str] = []
+        total = len(relative_paths)
+        index = 0
         for relative_path in relative_paths:
+            index = index + 1
+            if progress is not None:
+                progress(index, total, relative_path)
             full_path = root / relative_path
             resolved = str(full_path.resolve())
             resolved_paths.append(resolved)

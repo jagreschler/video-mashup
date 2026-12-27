@@ -4,6 +4,7 @@ from video_mashup.commands.make_mashup import MakeMashup
 from video_mashup.errors.not_enough_content_error import NotEnoughContentError
 from video_mashup.presenters.format_amount import FormatAmount
 from video_mashup.presenters.format_length import FormatLength
+from video_mashup.queries.load_ui_choices import LoadUiChoices
 from video_mashup.queries.needs_date_warning import NeedsDateWarning
 from video_mashup.value_objects.song_group import SongGroup
 from video_mashup.value_objects.ui_choices import UiChoices
@@ -34,6 +35,24 @@ class MusicVideoTab(QWidget):
 
     def reload_songs(self, *, song_groups: tuple[SongGroup, ...]) -> None:
         self._song.set_song_groups(song_groups=song_groups)
+
+    def reload_groups(self, *, groups: tuple[str, ...]) -> None:
+        loader = LoadUiChoices()
+        choices = loader.call(db_path=self._db_path)
+        topics = self._topics_for(groups=groups, topics=choices.topics)
+        self._source.set_library(topics=topics, videos=choices.videos)
+
+    def _topics_for(
+        self, *, groups: tuple[str, ...], topics: tuple[tuple[str, int], ...],
+    ) -> tuple[tuple[str, int], ...]:
+        counts = {}
+        for name, count in topics:
+            counts[name] = count
+        chosen = []
+        for name in groups:
+            count = counts.get(name, 0)
+            chosen.append((name, count))
+        return tuple(chosen)
 
     def _build(self, *, choices: UiChoices) -> None:
         layout = QVBoxLayout()

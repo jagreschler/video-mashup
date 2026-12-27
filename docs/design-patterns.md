@@ -8,7 +8,7 @@ A command does one job. The class name is a verb, and the method is `call`. Call
 
 - `ComputeFrameHash` hashes one frame. File: `src/video_mashup/commands/compute_frame_hash.py`.
 - `SampleVideoFrames` reads one video and fingerprints the sampled frames. File: `src/video_mashup/commands/sample_video_frames.py`.
-- `ScanVideos` finds videos, samples new or changed ones, and stores fingerprints. A new path that matches an identical stored video copies that video's frames instead of sampling again. File: `src/video_mashup/commands/scan_videos.py`.
+- `ScanVideos` finds videos, samples new or changed ones, and stores fingerprints. A new path that matches an identical stored video copies that video's frames instead of sampling again. An optional progress callback reports each video. File: `src/video_mashup/commands/scan_videos.py`.
 - `CopyStoredVideo` writes a new video row and copies the stored frames and video facts from an identical stored video. File: `src/video_mashup/commands/copy_stored_video.py`.
 - `ReadVideoDimensions` reads width and height from a video header and swaps them when rotation metadata is 90 or 270 degrees. File: `src/video_mashup/commands/read_video_dimensions.py`.
 - `BackfillVideoDimensions` fills missing stored width and height from video headers without resampling frames. File: `src/video_mashup/commands/backfill_video_dimensions.py`.
@@ -306,12 +306,13 @@ A view is a desktop window or dialog. It shows choices and asks before a mash-up
 - `BackgroundTaskRunner` runs one callable on a worker thread and reports progress on the main thread. File: `src/video_mashup/views/background_task_runner.py`.
 - `BackgroundTaskWorker` calls the work function and emits success, failure, or progress. File: `src/video_mashup/views/background_task_worker.py`.
 - `TabMakeRunner` starts a make task, updates the status bar, and retries a shorter plan after confirmation. File: `src/video_mashup/views/tab_make_runner.py`.
-- `MusicVideoTab` shows the source, song, shape, Different dates, and output folder choices, and makes one mash-up. File: `src/video_mashup/views/music_video_tab.py`.
-- `SeamlessVideoTab` shows the source, length, shape, Different dates, and output folder choices, and makes one mash-up without a song. File: `src/video_mashup/views/seamless_video_tab.py`.
+- `MusicVideoTab` shows the source, song, shape, Different dates, and output folder choices, makes one mash-up, and can reload songs or video groups. File: `src/video_mashup/views/music_video_tab.py`.
+- `SeamlessVideoTab` shows the source, length, shape, Different dates, and output folder choices, makes one mash-up without a song, and can reload video groups. File: `src/video_mashup/views/seamless_video_tab.py`.
 - `OutputFolderPicker` shows the current output folder and lets the user choose another folder. File: `src/video_mashup/views/output_folder_picker.py`.
 - `ShapeChoice` shows the Landscape and Portrait choices in an exclusive button group and returns the selected orientation. File: `src/video_mashup/views/shape_choice.py`.
 - `LengthPicker` sets a seamless target length with preset buttons and an editable seconds box. File: `src/video_mashup/views/length_picker.py`.
-- `ToolsTab` shows Scan Audio, Import Template, and Link Templates sub-tabs. File: `src/video_mashup/views/tools_tab.py`.
+- `ToolsTab` shows Scan Videos, Scan Audio, Import Template, and Link Templates sub-tabs. File: `src/video_mashup/views/tools_tab.py`.
+- `ScanVideosSection` chooses a video folder and optional group, scans videos in the background, and reports progress. File: `src/video_mashup/views/scan_videos_section.py`.
 - `ScanAudioSection` chooses an audio folder, scans it in the background, and lists already-scanned top-level folders with their entry counts. File: `src/video_mashup/views/scan_audio_section.py`.
 - `LinkTemplatesSection` lists unlinked templates by default, can show already-linked templates, suggests or searches scanned MP3s, and links the selected template to the chosen MP3. File: `src/video_mashup/views/link_templates_section.py`.
 - `TemplateActionButtons` shows Rename and Delete for the selected song template, asks for a new name or a delete confirmation, and runs those commands. File: `src/video_mashup/views/template_action_buttons.py`.
@@ -322,7 +323,9 @@ A view is a desktop window or dialog. It shows choices and asks before a mash-up
 - `TemplatedSongsSection` lists song groups that already have a template, shows an empty-state label when none do, and reports the selected group. File: `src/video_mashup/views/templated_songs_section.py`.
 - `SongGroupTable` builds a two-column song table and fills it from song groups. File: `src/video_mashup/views/song_group_table.py`.
 - `StyleTemplatedSongRow` paints a templated song row with a light green background and dark green text. File: `src/video_mashup/views/style_templated_song_row.py`.
-- `SourcePicker` chooses a topic or a custom list of scanned videos, and can preview the files. File: `src/video_mashup/views/source_picker.py`.
+- `FillTopicCombo` fills a topic combo from group names and video counts. File: `src/video_mashup/views/fill_topic_combo.py`.
+- `SourcePicker` chooses a topic or a custom list of scanned videos, can preview the files, and can reload topics and videos. File: `src/video_mashup/views/source_picker.py`.
+- `TopicVideoPaths` lists the scanned video paths that belong to one topic. File: `src/video_mashup/views/topic_video_paths.py`.
 - `AddVideosDialog` searches scanned videos and returns the checked paths. File: `src/video_mashup/views/add_videos_dialog.py`.
 - `VideoPreviewDialog` shows the current source selection as a thumbnail grid. File: `src/video_mashup/views/video_preview_dialog.py`.
 - `PreviewThumbnailIcon` builds the placeholder and fitted thumbnail icons for that grid. File: `src/video_mashup/views/preview_thumbnail_icon.py`.
