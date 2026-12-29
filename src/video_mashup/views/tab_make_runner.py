@@ -1,6 +1,7 @@
 from PySide6.QtCore import QObject
 from PySide6.QtWidgets import QLabel, QPushButton
 
+from video_mashup.errors.no_photos_found import NoPhotosFound
 from video_mashup.errors.not_enough_content_error import NotEnoughContentError
 from video_mashup.views.background_task_runner import BackgroundTaskRunner
 from video_mashup.views.status_bar import StatusBar
@@ -70,12 +71,13 @@ class TabMakeRunner(QObject):
                 return
             self._idle()
             return
-        message = str(error)
-        photo_missing = message == "No photos found in the given folders"
+        photo_missing = isinstance(error, NoPhotosFound)
         if photo_missing is True and self._warn is not None:
+            message = str(error)
             self._warn(message)
             self._idle()
             return
+        message = str(error)
         self._status.setText(message)
         self._idle()
 

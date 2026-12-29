@@ -88,7 +88,7 @@ A query answers a question and leaves the files alone.
 - `FindPhotos` returns the sorted still-image paths under one or more folders, including subfolders. File: `src/video_mashup/queries/find_photos.py`.
 - `ParsePhotoUnder` reads a photo cutoff from text and returns nothing when the value is missing, not a number, or not greater than 0. File: `src/video_mashup/queries/parse_photo_under.py`.
 - `FindLongSongDurations` returns the song cut lengths that stay at or above the photo cutoff. File: `src/video_mashup/queries/find_long_song_durations.py`.
-- `PickPhotos` picks photo paths at random with no repeats until every photo has been used once. File: `src/video_mashup/queries/pick_photos.py`.
+- `PickPhotos` picks photo paths at random with no repeats until every photo has been used once. It raises `NoPhotosFound` when the folder list has no still images. File: `src/video_mashup/queries/pick_photos.py`.
 - `InsertPhotoShots` places photo shots at the short song-cut positions and keeps video shots on the long cuts. File: `src/video_mashup/queries/insert_photo_shots.py`.
 - `IsShortCut` reports whether a song cut is shorter than the photo cutoff. File: `src/video_mashup/queries/is_short_cut.py`.
 - `BuildPhotoFilledShots` inserts photo shots for short song cuts and returns the song shots followed by re-indexed recap shots. File: `src/video_mashup/queries/build_photo_filled_shots.py`.
@@ -96,6 +96,7 @@ A query answers a question and leaves the files alone.
 - `KeepsDatesApart` returns whether different dates stay on for these videos. File: `src/video_mashup/queries/keeps_dates_apart.py`.
 - `FindMissingVideos` returns stored videos in scope whose files are no longer on disk. File: `src/video_mashup/queries/find_missing_videos.py`.
 - `FindGroups` counts videos in each group and includes ungrouped videos. File: `src/video_mashup/queries/find_groups.py`.
+- `FindGroupTopicCounts` keeps the topic counts for the groups the window is showing. File: `src/video_mashup/queries/find_group_topic_counts.py`.
 - `FindVideoFolders` lists the folders inside every topic, with each folder's videos. File: `src/video_mashup/queries/find_video_folders.py`.
 - `FindMakeVideos` returns the video paths Make should use for a topic or one folder, and rejects an unknown topic or folder. File: `src/video_mashup/queries/find_make_videos.py`.
 - `NeedsDateWarning` returns whether Make should warn that Different dates cannot do anything for the chosen shape. File: `src/video_mashup/queries/needs_date_warning.py`.
@@ -319,7 +320,6 @@ A view is a desktop window or dialog. It shows choices and asks before a mash-up
 - `TabMakeRunner` starts a make task, updates the status bar, retries a shorter plan after confirmation, and can show a warning when photo folders have no photos. File: `src/video_mashup/views/tab_make_runner.py`.
 - `MusicVideoTab` shows the source, song, shape, Different dates, photo fill, and output folder choices, makes one mash-up, and can reload songs or video groups. File: `src/video_mashup/views/music_video_tab.py`.
 - `PhotoFillControls` holds the optional photo folder list and the cutoff for short song cuts. File: `src/video_mashup/views/photo_fill_controls.py`.
-- `FilterTopicCounts` keeps the topic counts for the groups the window is showing. File: `src/video_mashup/views/filter_topic_counts.py`.
 - `PhotoFolderList` adds photo folders and removes the selected folder. File: `src/video_mashup/views/photo_folder_list.py`.
 - `PhotoUnderPicker` shows the editable cutoff for filling short song cuts with photos. File: `src/video_mashup/views/photo_under_picker.py`.
 - `WarningDialog` shows a warning message with an OK button. File: `src/video_mashup/views/warning_dialog.py`.
@@ -352,3 +352,4 @@ A view is a desktop window or dialog. It shows choices and asks before a mash-up
 An error is a failure a caller can catch. It has no `call`.
 
 - `NotEnoughContentError` means a variety plan could make at least one clip but not a full video. It keeps the shorter shots and their length. File: `src/video_mashup/errors/not_enough_content_error.py`.
+- `NoPhotosFound` means photo folders were given but none of them contained a still image. File: `src/video_mashup/errors/no_photos_found.py`.

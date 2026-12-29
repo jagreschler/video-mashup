@@ -1,12 +1,14 @@
 import random
 
+from video_mashup.errors.no_photos_found import NoPhotosFound
+
 
 class PickPhotos:
     def call(self, *, photos: tuple[str, ...], count: int, rng: random.Random) -> tuple[str, ...]:
         if count <= 0:
             return ()
         if len(photos) == 0:
-            raise ValueError("No photos found in the given folders")
+            raise NoPhotosFound()
         remaining = list(photos)
         rng.shuffle(remaining)
         picked: list[str] = []

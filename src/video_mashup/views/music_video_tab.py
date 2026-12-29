@@ -4,12 +4,12 @@ from video_mashup.commands.make_mashup import MakeMashup
 from video_mashup.errors.not_enough_content_error import NotEnoughContentError
 from video_mashup.presenters.format_amount import FormatAmount
 from video_mashup.presenters.format_length import FormatLength
+from video_mashup.queries.find_group_topic_counts import FindGroupTopicCounts
 from video_mashup.queries.load_ui_choices import LoadUiChoices
 from video_mashup.queries.needs_date_warning import NeedsDateWarning
 from video_mashup.value_objects.song_group import SongGroup
 from video_mashup.value_objects.ui_choices import UiChoices
 from video_mashup.views.confirm_dialog import ConfirmDialog
-from video_mashup.views.filter_topic_counts import FilterTopicCounts
 from video_mashup.views.output_folder_picker import OutputFolderPicker
 from video_mashup.views.photo_fill_controls import PhotoFillControls
 from video_mashup.views.shape_choice import ShapeChoice
@@ -48,7 +48,7 @@ class MusicVideoTab(QWidget):
     def reload_groups(self, *, groups: tuple[str, ...]) -> None:
         loader = LoadUiChoices()
         choices = loader.call(db_path=self._db_path)
-        finder = FilterTopicCounts()
+        finder = FindGroupTopicCounts()
         topics = finder.call(groups=groups, topics=choices.topics)
         self._source.set_library(topics=topics, videos=choices.videos)
 

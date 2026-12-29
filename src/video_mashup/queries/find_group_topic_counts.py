@@ -1,4 +1,4 @@
-class FilterTopicCounts:
+class FindGroupTopicCounts:
     def call(
         self, *, groups: tuple[str, ...], topics: tuple[tuple[str, int], ...],
     ) -> tuple[tuple[str, int], ...]:
