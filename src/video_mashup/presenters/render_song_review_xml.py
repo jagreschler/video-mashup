@@ -1,6 +1,7 @@
 import xml.etree.ElementTree as ET
 
 from video_mashup.presenters.append_fcp_clip import AppendFcpClip
+from video_mashup.presenters.append_fcp_xml import AppendFcpXml
 from video_mashup.presenters.append_song_audio_tracks import AppendSongAudioTracks
 from video_mashup.value_objects.project_shot import ProjectShot
 from video_mashup.value_objects.song_segment import SongSegment
@@ -12,6 +13,7 @@ class RenderSongReviewXml:
         self, *, name: str, video_path: str, audio_path: str, video_metadata: VideoMetadata,
         segments: tuple[SongSegment, ...], fps: int,
     ) -> str:
+        xml = AppendFcpXml()
         total_frames = self.duration_frames(
             video_metadata=video_metadata, segments=segments, fps=fps,
         )
@@ -21,17 +23,18 @@ class RenderSongReviewXml:
             video_end = total_frames
         root = ET.Element("xmeml", version="4")
         sequence = ET.SubElement(root, "sequence", id="sequence-1")
-        self._text(parent=sequence, tag="name", value=name)
-        self._text(parent=sequence, tag="duration", value=str(total_frames))
-        self._rate(parent=sequence, fps=fps)
-        self._timecode(parent=sequence, fps=fps)
+        xml.text(parent=sequence, tag="name", value=name)
+        xml.text(parent=sequence, tag="duration", value=str(total_frames))
+        xml.rate(parent=sequence, fps=fps)
+        xml.timecode(parent=sequence, fps=fps)
         media = ET.SubElement(sequence, "media")
         self._video(
             media=media, video_path=video_path, video_metadata=video_metadata,
-            video_end=video_end, fps=fps,
+            video_end=video_end, fps=fps, xml=xml,
         )
         self._audio(
             media=media, audio_path=audio_path, segments=segments, fps=fps, total_frames=total_frames,
+            xml=xml,
         )
         ET.indent(root, space="  ")
         body = ET.tostring(root, encoding="unicode")
@@ -41,16 +44,17 @@ class RenderSongReviewXml:
 
     def _video(
         self, *, media: ET.Element, video_path: str, video_metadata: VideoMetadata, video_end: int, fps: int,
+        xml: AppendFcpXml,
     ) -> None:
         video = ET.SubElement(media, "video")
         fmt = ET.SubElement(video, "format")
         sample = ET.SubElement(fmt, "samplecharacteristics")
-        self._rate(parent=sample, fps=fps)
-        self._text(parent=sample, tag="width", value=str(video_metadata.width))
-        self._text(parent=sample, tag="height", value=str(video_metadata.height))
-        self._text(parent=sample, tag="anamorphic", value="FALSE")
-        self._text(parent=sample, tag="pixelaspectratio", value="square")
-        self._text(parent=sample, tag="fielddominance", value="none")
+        xml.rate(parent=sample, fps=fps)
+        xml.text(parent=sample, tag="width", value=str(video_metadata.width))
+        xml.text(parent=sample, tag="height", value=str(video_metadata.height))
+        xml.text(parent=sample, tag="anamorphic", value="FALSE")
+        xml.text(parent=sample, tag="pixelaspectratio", value="square")
+        xml.text(parent=sample, tag="fielddominance", value="none")
         track = ET.SubElement(video, "track")
         seconds = video_end / fps
         shot = ProjectShot(
@@ -66,14 +70,14 @@ class RenderSongReviewXml:
 
     def _audio(
         self, *, media: ET.Element, audio_path: str, segments: tuple[SongSegment, ...],
-        fps: int, total_frames: int,
+        fps: int, total_frames: int, xml: AppendFcpXml,
     ) -> None:
         audio = ET.SubElement(media, "audio")
-        self._text(parent=audio, tag="numOutputChannels", value="2")
+        xml.text(parent=audio, tag="numOutputChannels", value="2")
         fmt = ET.SubElement(audio, "format")
         sample = ET.SubElement(fmt, "samplecharacteristics")
-        self._text(parent=sample, tag="depth", value="16")
-        self._text(parent=sample, tag="samplerate", value="48000")
+        xml.text(parent=sample, tag="depth", value="16")
+        xml.text(parent=sample, tag="samplerate", value="48000")
         slicer = AppendSongAudioTracks()
         slicer.call(
             audio=audio, segments=segments, audio_path=audio_path, fps=fps,
@@ -103,19 +107,3 @@ class RenderSongReviewXml:
         if frames <= 0:
             return 1
         return frames
-
-    def _rate(self, *, parent: ET.Element, fps: int) -> None:
-        rate = ET.SubElement(parent, "rate")
-        self._text(parent=rate, tag="timebase", value=str(fps))
-        self._text(parent=rate, tag="ntsc", value="FALSE")
-
-    def _timecode(self, *, parent: ET.Element, fps: int) -> None:
-        timecode = ET.SubElement(parent, "timecode")
-        self._rate(parent=timecode, fps=fps)
-        self._text(parent=timecode, tag="string", value="00:00:00:00")
-        self._text(parent=timecode, tag="frame", value="0")
-        self._text(parent=timecode, tag="displayformat", value="NDF")
-
-    def _text(self, *, parent: ET.Element, tag: str, value: str) -> None:
-        node = ET.SubElement(parent, tag)
-        node.text = value
