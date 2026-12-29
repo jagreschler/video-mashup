@@ -804,7 +804,7 @@ This snapshot is version `0.127.0`.
 
 ## 2026-12-29 — Desktop tabs group controls in titled sections
 
-Music Video, Seamless Video, and each Tools sub-tab draw related controls inside a titled box with a border. Make, Scan, Import, and Link stay under the boxes with the status line. The choices and what Make does stay the same.
+Music Video, Seamless Video, and each Tools sub-tab draw related controls inside a titled box with a border. Make, Scan, Import, and Link stay under the boxes with the status line. Different dates sits with Sources. The Orientation title is shown once. The choices and what Make does stay the same.
 
 This snapshot is version `0.128.0`.
 

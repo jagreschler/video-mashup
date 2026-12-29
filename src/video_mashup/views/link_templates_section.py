@@ -1,6 +1,5 @@
-from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QCheckBox, QLabel, QLineEdit, QListWidget, QListWidgetItem, QPushButton, QVBoxLayout, QWidget,
+    QCheckBox, QLabel, QLineEdit, QListWidget, QPushButton, QVBoxLayout, QWidget,
 )
 
 from video_mashup.commands.link_song_template_to_audio import LinkSongTemplateToAudio
@@ -8,7 +7,9 @@ from video_mashup.queries.find_audio_matches_for_template import FindAudioMatche
 from video_mashup.queries.find_linkable_song_templates import FindLinkableSongTemplates
 from video_mashup.repositories.song_library import SongLibrary
 from video_mashup.repositories.song_template_store import SongTemplateStore
-from video_mashup.views.link_template_fields import current_template_text, selected_audio_path, selected_template_name
+from video_mashup.views.link_template_fields import (
+    current_template_text, fill_audio_match_list, selected_audio_path, selected_template_name,
+)
 from video_mashup.views.template_action_buttons import TemplateActionButtons
 from video_mashup.views.titled_section import TitledSection
 
@@ -49,8 +50,8 @@ class LinkTemplatesSection(QWidget):
 
     def _build(self) -> None:
         layout = QVBoxLayout()
-        layout.setContentsMargins(0, 8, 0, 0)
-        layout.setSpacing(8)
+        layout.setContentsMargins(0, 4, 0, 0)
+        layout.setSpacing(4)
         self.setLayout(layout)
         self._show_linked = QCheckBox("Show already linked")
         self._show_linked.setObjectName("show_linked_templates_checkbox")
@@ -70,8 +71,11 @@ class LinkTemplatesSection(QWidget):
         self._current = QLabel("")
         self._current.setObjectName("link_template_current")
         self._current.setWordWrap(True)
-        templates = (self._show_linked, self._templates, self._actions, self._current)
-        templates_section = TitledSection.around(title="Templates", widgets=templates, stretch=1, stretch_at=1)
+        templates_section = TitledSection(title="Templates")
+        templates_section.add(widget=self._show_linked)
+        templates_section.add(widget=self._templates, stretch=1)
+        templates_section.add(widget=self._actions)
+        templates_section.add(widget=self._current)
         layout.addWidget(templates_section, 1)
         self._search = QLineEdit()
         self._search.setObjectName("link_template_audio_search")
@@ -79,7 +83,9 @@ class LinkTemplatesSection(QWidget):
         self._search.textChanged.connect(self._refresh_matches)
         self._matches = QListWidget()
         self._matches.setObjectName("link_template_audio_matches")
-        audio_section = TitledSection.around(title="MP3s", widgets=(self._search, self._matches), stretch=1)
+        audio_section = TitledSection(title="MP3s")
+        audio_section.add(widget=self._search)
+        audio_section.add(widget=self._matches, stretch=1)
         layout.addWidget(audio_section, 1)
         button = QPushButton("Link Selected MP3")
         button.setObjectName("link_template_button")
@@ -114,13 +120,7 @@ class LinkTemplatesSection(QWidget):
         finder = FindAudioMatchesForTemplate()
         raw = self._search.text()
         matches = finder.call(db_path=self._db_path, template_name=template_name, search=raw)
-        for audio in matches:
-            item = QListWidgetItem(audio.name)
-            item.setData(Qt.ItemDataRole.UserRole, audio.path)
-            item.setToolTip(audio.path)
-            self._matches.addItem(item)
-        if self._matches.count() > 0:
-            self._matches.setCurrentRow(0)
+        fill_audio_match_list(matches=self._matches, audio_files=matches)
 
     def _link(self) -> None:
         template_name = self._selected_template_name()

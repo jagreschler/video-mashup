@@ -6,10 +6,10 @@ from video_mashup.presenters.format_amount import FormatAmount
 from video_mashup.presenters.format_length import FormatLength
 from video_mashup.queries.find_group_topic_counts import FindGroupTopicCounts
 from video_mashup.queries.load_ui_choices import LoadUiChoices
-from video_mashup.queries.needs_date_warning import NeedsDateWarning
 from video_mashup.value_objects.song_group import SongGroup
 from video_mashup.value_objects.ui_choices import UiChoices
 from video_mashup.views.confirm_dialog import ConfirmDialog
+from video_mashup.views.mashup_confirm import MashupConfirm
 from video_mashup.views.output_folder_picker import OutputFolderPicker
 from video_mashup.views.photo_fill_controls import PhotoFillControls
 from video_mashup.views.shape_choice import ShapeChoice
@@ -36,6 +36,7 @@ class MusicVideoTab(QWidget):
         self._confirm = confirm_dialog
         if self._confirm is None:
             self._confirm = ConfirmDialog()
+        self._prompts = MashupConfirm()
         self._warn = warn
         if self._warn is None:
             dialog = WarningDialog()
@@ -55,26 +56,35 @@ class MusicVideoTab(QWidget):
 
     def _build(self, *, choices: UiChoices) -> None:
         layout = QVBoxLayout()
-        layout.setContentsMargins(12, 12, 12, 12)
-        layout.setSpacing(8)
+        layout.setContentsMargins(8, 8, 8, 8)
+        layout.setSpacing(4)
         self.setLayout(layout)
         self._source = SourcePicker(topics=choices.topics, videos=choices.videos)
         self._song = SongPicker(song_groups=choices.song_groups)
-        TitledSection.place_around(layout=layout, title="Sources", widgets=(self._source,))
-        TitledSection.place_around(
-            layout=layout, title="Song", widgets=(self._song,), stretch=1, section_stretch=1,
-        )
-        self._shape = ShapeChoice(landscape_name="landscape", portrait_name="portrait")
         self._dates = QCheckBox("Different dates")
         self._dates.setObjectName("different_dates")
-        TitledSection.place_around(layout=layout, title="Orientation", widgets=(self._shape, self._dates))
+        sources = TitledSection(title="Sources")
+        sources.add(widget=self._source)
+        sources.add(widget=self._dates)
+        layout.addWidget(sources)
+        song = TitledSection(title="Song")
+        song.add(widget=self._song, stretch=1)
+        layout.addWidget(song, 1)
+        self._shape = ShapeChoice(landscape_name="landscape", portrait_name="portrait")
+        orientation = TitledSection(title="Orientation")
+        orientation.add(widget=self._shape)
+        layout.addWidget(orientation)
         self._photos = PhotoFillControls(choose_folder=self._choose_photo_folder)
-        TitledSection.place_around(layout=layout, title="Photos", widgets=(self._photos,))
+        photos = TitledSection(title="Photos")
+        photos.add(widget=self._photos)
+        layout.addWidget(photos)
         self._output = OutputFolderPicker(
             initial_folder=self._output_folder, input_name="output_folder",
             button_name="choose_output_folder", choose_folder=self._choose_output_folder,
         )
-        TitledSection.place_around(layout=layout, title="Output", widgets=(self._output,))
+        output = TitledSection(title="Output")
+        output.add(widget=self._output)
+        layout.addWidget(output)
         self._make_button = QPushButton("Make")
         self._make_button.setObjectName("make")
         self._make_button.clicked.connect(self._make)
@@ -98,7 +108,10 @@ class MusicVideoTab(QWidget):
         orientation = self._shape.orientation()
         different_dates = self._dates.isChecked()
         if different_dates is True:
-            allowed = self._confirm_dates(topic=topic, video_names=video_names, orientation=orientation)
+            allowed = self._prompts.dates(
+                parent=self, confirm=self._confirm, db_path=self._db_path, topic=topic,
+                video_names=video_names, orientation=orientation,
+            )
             if allowed is False:
                 return
         photo_under = self._photos.checked_under(warn=self._warn)
@@ -113,16 +126,6 @@ class MusicVideoTab(QWidget):
         self._photo_folders = self._photos.folders()
         self._photo_under_seconds = photo_under
         self._runner.start(label="Preparing music video...", work=self._run_make, on_done=self._show_made)
-
-    def _confirm_dates(self, *, topic: str | None, video_names: tuple[str, ...], orientation: str) -> bool:
-        checker = NeedsDateWarning()
-        needed = checker.call(
-            db_path=self._db_path, topic=topic, orientation=orientation, video_names=video_names,
-        )
-        if needed is False:
-            return True
-        message = "Different dates won't do anything. Every video of that orientation has the same date."
-        return self._confirm.call(parent=self, message=message, button="Make it anyway")
 
     def _run_make(self, report, allow_shorter: bool):
         maker = MakeMashup()
@@ -140,11 +143,8 @@ class MusicVideoTab(QWidget):
         length = formatter.call(seconds=made.duration_seconds)
         amount = FormatAmount()
         clips = amount.call(count=made.shot_count, singular="clip", plural="clips")
-        song_name = self._song_name
-        self._status.setText(f"Made {song_name} ({clips}, {length}) -> {made.output_path}")
+        self._status.setText(f"Made {self._song_name} ({clips}, {length}) -> {made.output_path}")
 
     def _confirm_short(self, error: NotEnoughContentError) -> bool:
-        formatter = FormatLength()
-        length = formatter.call(seconds=error.length_seconds)
-        message = f"There's not enough content for a full video. The shorter one would be {length}."
-        return self._confirm.call(parent=self, message=message, button="Make the shorter one")
+        allowed = self._prompts.shorter(parent=self, confirm=self._confirm, error=error)
+        return allowed

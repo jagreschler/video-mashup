@@ -29,8 +29,8 @@ class ToolsTab(QWidget):
 
     def _build(self) -> None:
         layout = QVBoxLayout()
-        layout.setContentsMargins(12, 12, 12, 12)
-        layout.setSpacing(8)
+        layout.setContentsMargins(8, 8, 8, 8)
+        layout.setSpacing(4)
         self.setLayout(layout)
         tabs = QTabWidget()
         tabs.setObjectName("tools_subtabs")

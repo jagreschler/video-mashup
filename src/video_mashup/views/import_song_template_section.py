@@ -23,8 +23,8 @@ class ImportSongTemplateSection(QWidget):
 
     def _build(self) -> None:
         layout = QVBoxLayout()
-        layout.setContentsMargins(0, 8, 0, 0)
-        layout.setSpacing(8)
+        layout.setContentsMargins(0, 4, 0, 0)
+        layout.setSpacing(4)
         self._layout = layout
         self.setLayout(layout)
         self._title = self._field(name="import_song_title", placeholder="Song title (e.g. Artist - Song Version 1)")

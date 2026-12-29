@@ -46,14 +46,14 @@ class TemplatedSongsSection(QWidget):
     def _build(self) -> None:
         layout = QVBoxLayout()
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(6)
+        layout.setSpacing(4)
         self.setLayout(layout)
         self._label = QLabel("Songs with templates (0)")
         self._label.setObjectName("templated_songs_label")
         layout.addWidget(self._label)
         builder = SongGroupTable()
         self._table = builder.build(
-            object_name="templated_song_table", minimum_height=90, maximum_height=150,
+            object_name="templated_song_table", minimum_height=60, maximum_height=120,
         )
         self._table.itemSelectionChanged.connect(self._on_selection)
         layout.addWidget(self._table)

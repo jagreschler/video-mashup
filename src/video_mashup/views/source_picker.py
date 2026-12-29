@@ -55,6 +55,8 @@ class SourcePicker(QWidget):
 
     def _build(self) -> None:
         layout = QVBoxLayout()
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(4)
         self.setLayout(layout)
         layout.addLayout(self._mode_row())
         self._topic_panel = self._topic_panel_widget()

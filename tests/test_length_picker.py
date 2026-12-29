@@ -41,7 +41,7 @@ def test_shape_choice_keeps_one_orientation_checked() -> None:
     for label in music.findChildren(QLabel):
         if label.text() == "Orientation":
             orientation_label = label
-    assert orientation_label is not None
+    assert orientation_label is None
 
 
 def test_length_picker_defaults_presets_and_custom_seconds() -> None:
@@ -51,6 +51,11 @@ def test_length_picker_defaults_presets_and_custom_seconds() -> None:
     assert picker.seconds() == 30.0
     assert box.value() == 30
     assert box.buttonSymbols() == QAbstractSpinBox.ButtonSymbols.NoButtons
+    length_label = None
+    for label in picker.findChildren(QLabel):
+        if label.text() == "Length":
+            length_label = label
+    assert length_label is None
     _click_preset(picker=picker, seconds=30)
     assert box.value() == 30
     assert picker.seconds() == 30.0

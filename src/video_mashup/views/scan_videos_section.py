@@ -26,8 +26,8 @@ class ScanVideosSection(QWidget):
 
     def _build(self) -> None:
         layout = QVBoxLayout()
-        layout.setContentsMargins(0, 8, 0, 0)
-        layout.setSpacing(8)
+        layout.setContentsMargins(0, 4, 0, 0)
+        layout.setSpacing(4)
         self.setLayout(layout)
         folder_section = TitledSection(title="Video folder")
         row = QHBoxLayout()
