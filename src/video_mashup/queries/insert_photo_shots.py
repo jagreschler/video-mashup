@@ -1,3 +1,4 @@
+from video_mashup.queries.is_short_cut import IsShortCut
 from video_mashup.queries.is_still_image import IsStillImage
 from video_mashup.value_objects.mashup_shot import MashupShot
 
@@ -8,10 +9,12 @@ class InsertPhotoShots:
         photos: tuple[str, ...],
     ) -> tuple[MashupShot, ...]:
         merged: list[MashupShot] = []
+        checker = IsShortCut()
         video_index = 0
         photo_index = 0
         for duration in durations:
-            if duration + 0.0005 < photo_under:
+            short = checker.call(duration=duration, photo_under=photo_under)
+            if short is True:
                 photo_path = photos[photo_index]
                 photo_index = photo_index + 1
                 merged.append(self._photo(index=len(merged) + 1, path=photo_path, duration=duration))
