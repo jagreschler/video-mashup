@@ -23,7 +23,7 @@ A command does one job. The class name is a verb, and the method is `call`. Call
 - `ReadFrameThumbnail` extracts one frame, resizes it, and returns a JPEG data URI. File: `src/video_mashup/commands/read_frame_thumbnail.py`.
 - `ReadVideoThumbnail` reads one representative video frame and returns JPEG bytes. File: `src/video_mashup/commands/read_video_thumbnail.py`.
 - `WriteCandidatesReport` writes the HTML file, creating parent folders when needed. File: `src/video_mashup/commands/write_candidates_report.py`.
-- `PlanMashup` reads stored fingerprints, builds a shot sequence, and writes the JSON project. After a song plan, it can append a recap. A saved plan is recorded by `RecordMashup`. File: `src/video_mashup/commands/plan_mashup.py`.
+- `PlanMashup` reads stored fingerprints, builds a shot sequence, and writes the JSON project. After a song plan, it can append a recap. When photo folders are given, it fills short song cuts with photos after video planning. A saved plan is recorded by `RecordMashup`. File: `src/video_mashup/commands/plan_mashup.py`.
 - `PlanPairMashups` ranks matching pairs and writes one two-video JSON project for each pair. File: `src/video_mashup/commands/plan_pair_mashups.py`.
 - `PlanMashupBatch` writes sequential mash-up JSON files into a folder and stops when no unused video combination remains. A `--song` batch skips the embedding pair scan. Each saved mash-up is recorded by `RecordMashup`. An optional progress callback reports each saved mash-up. File: `src/video_mashup/commands/plan_mashup_batch.py`.
 - `RecordMashup` records one saved mash-up and the matched frame pairs from its shots. File: `src/video_mashup/commands/record_mashup.py`.
@@ -85,6 +85,12 @@ A query answers a question and leaves the files alone.
 - `ReadProjectFile` reads `mashup.json` and returns validated shots. File: `src/video_mashup/queries/read_project_file.py`.
 - `IsStillImage` reports whether a path is a `.jpg`, `.jpeg`, `.png`, or `.webp` still. File: `src/video_mashup/queries/is_still_image.py`.
 - `ReadImageSize` reads width and height from a still image. File: `src/video_mashup/queries/read_image_size.py`.
+- `FindPhotos` returns the sorted still-image paths under one or more folders, including subfolders. File: `src/video_mashup/queries/find_photos.py`.
+- `FindLongSongDurations` returns the song cut lengths that stay at or above the photo cutoff. File: `src/video_mashup/queries/find_long_song_durations.py`.
+- `PickPhotos` picks photo paths at random with no repeats until every photo has been used once. File: `src/video_mashup/queries/pick_photos.py`.
+- `InsertPhotoShots` places photo shots at the short song-cut positions and keeps video shots on the long cuts. File: `src/video_mashup/queries/insert_photo_shots.py`.
+- `IsShortCut` reports whether a song cut is shorter than the photo cutoff. File: `src/video_mashup/queries/is_short_cut.py`.
+- `BuildPhotoFilledShots` inserts photo shots for short song cuts and returns the song shots followed by re-indexed recap shots. File: `src/video_mashup/queries/build_photo_filled_shots.py`.
 - `FindVideoDate` returns the calendar date of a video from its path or stored modified time. File: `src/video_mashup/queries/find_video_date.py`.
 - `KeepsDatesApart` returns whether different dates stay on for these videos. File: `src/video_mashup/queries/keeps_dates_apart.py`.
 - `FindMissingVideos` returns stored videos in scope whose files are no longer on disk. File: `src/video_mashup/queries/find_missing_videos.py`.

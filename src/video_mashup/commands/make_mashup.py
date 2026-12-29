@@ -28,12 +28,15 @@ class MakeMashup:
         allow_shorter: bool = False,
         video_names: tuple[str, ...] = (),
         on_progress=None,
+        photo_folders: tuple[str, ...] = (),
+        photo_under: float = _DEFAULTS.photo_under,
     ) -> ExportResult:
         with _MAKE_LOCK:
             return self._make(
                 db_path=db_path, output_folder=output_folder, topic=topic, song_name=song_name,
                 orientation=orientation, folder=folder, different_dates=different_dates,
                 allow_shorter=allow_shorter, video_names=video_names, on_progress=on_progress,
+                photo_folders=photo_folders, photo_under=photo_under,
             )
 
     def _make(
@@ -49,6 +52,8 @@ class MakeMashup:
         allow_shorter: bool,
         video_names: tuple[str, ...],
         on_progress,
+        photo_folders: tuple[str, ...],
+        photo_under: float,
     ) -> ExportResult:
         self._report(on_progress=on_progress, label="Preparing music video...")
         chosen_names, group = self._sources(
@@ -73,6 +78,7 @@ class MakeMashup:
             max_videos=_DEFAULTS.max_videos, song_name=song.name, shot_durations=durations,
             strategy="variety", orientation=orientation, min_visual_score=_DEFAULTS.min_visual_score,
             allow_shorter=allow_shorter, on_progress=on_progress,
+            photo_folders=photo_folders, photo_under=photo_under,
         )
         json_file = Path(json_path)
         xml_file = json_file.with_suffix(".xml")

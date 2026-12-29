@@ -784,6 +784,12 @@ Export can write a shot whose source is a `.jpg`, `.jpeg`, `.png`, or `.webp` st
 
 This snapshot is version `0.124.0`.
 
+## 2026-12-29 — Song plans can fill short cuts with photos
+
+When one or more photo folders are given, a music-video plan uses a photo for every song cut shorter than the cutoff and video for every cut at or above it. The default cutoff is 4.0 seconds. Photos come from the folders and their subfolders, ignore Landscape and Portrait, and are picked at random with no repeats until every photo has been used once. Video planning and refining run on the long cuts only, then the photo shots are placed in song order. Seamless mash-ups and recap clips stay video.
+
+This snapshot is version `0.125.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

@@ -65,6 +65,8 @@ def build_parser(*, package_version: str) -> argparse.ArgumentParser:
     plan.add_argument("--strategy", choices=("smooth", "variety"), default="smooth")
     plan.add_argument("--orientation", choices=("landscape", "portrait"), default=None)
     plan.add_argument("--min-visual-score", type=float, default=_DEFAULTS.min_visual_score)
+    plan.add_argument("--photo-folder", action="append", default=None)
+    plan.add_argument("--photo-under", type=float, default=_DEFAULTS.photo_under)
     preview = subcommands.add_parser("preview", help="Write an HTML gallery of planned mash-ups.")
     preview.add_argument("path")
     preview.add_argument("--output", default=None)
