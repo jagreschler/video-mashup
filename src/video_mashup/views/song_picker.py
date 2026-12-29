@@ -1,9 +1,8 @@
-from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QLabel, QLineEdit, QVBoxLayout, QWidget,
-)
+from PySide6.QtWidgets import QCheckBox, QComboBox, QLabel, QLineEdit, QSizePolicy, QVBoxLayout, QWidget
 
 from video_mashup.presenters.format_length import FormatLength
 from video_mashup.value_objects.song_group import SongGroup
+from video_mashup.views.section_splitter import SectionSplitter
 from video_mashup.views.song_group_table import SongGroupTable
 from video_mashup.views.templated_songs_section import TemplatedSongsSection
 
@@ -11,6 +10,8 @@ from video_mashup.views.templated_songs_section import TemplatedSongsSection
 class SongPicker(QWidget):
     def __init__(self, *, song_groups: tuple[SongGroup, ...]) -> None:
         super().__init__()
+        policy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+        self.setSizePolicy(policy)
         self._groups = song_groups
         self._visible: tuple[SongGroup, ...] = ()
         self._build()
@@ -30,26 +31,35 @@ class SongPicker(QWidget):
     def _build(self) -> None:
         layout = QVBoxLayout()
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(4)
+        layout.setSpacing(2)
         self.setLayout(layout)
+        splitter = SectionSplitter(object_name="song_lists")
         self._templated = TemplatedSongsSection(on_group_selected=self._on_templated)
-        layout.addWidget(self._templated)
-        layout.addWidget(QLabel("All songs"))
+        splitter.add(widget=self._templated, stretch=1)
+        songs_pane = QWidget()
+        songs_layout = QVBoxLayout()
+        songs_layout.setContentsMargins(0, 0, 0, 0)
+        songs_layout.setSpacing(2)
+        songs_pane.setLayout(songs_layout)
+        songs_layout.addWidget(QLabel("All songs"))
         self._search = QLineEdit()
         self._search.setObjectName("song_search")
         self._search.setPlaceholderText("Search songs...")
         self._search.textChanged.connect(self._on_search)
-        layout.addWidget(self._search)
+        songs_layout.addWidget(self._search)
         builder = SongGroupTable()
         self._table = builder.build(object_name="song_table", minimum_height=180)
         self._table.itemSelectionChanged.connect(self._on_selection)
-        layout.addWidget(self._table, 1)
+        songs_layout.addWidget(self._table, 1)
         self._advanced_toggle = QCheckBox("Advanced")
         self._advanced_toggle.setObjectName("advanced_toggle")
         self._advanced_toggle.toggled.connect(self._on_advanced)
-        layout.addWidget(self._advanced_toggle)
+        songs_layout.addWidget(self._advanced_toggle)
         self._panel = self._advanced_panel()
-        layout.addWidget(self._panel)
+        songs_layout.addWidget(self._panel)
+        splitter.add(widget=songs_pane, stretch=1)
+        splitter.prefer(sizes=(230, 276), ready_height=400)
+        layout.addWidget(splitter, 1)
 
     def _advanced_panel(self) -> QWidget:
         panel = QWidget()

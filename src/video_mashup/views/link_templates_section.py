@@ -1,6 +1,4 @@
-from PySide6.QtWidgets import (
-    QCheckBox, QLabel, QLineEdit, QListWidget, QPushButton, QVBoxLayout, QWidget,
-)
+from PySide6.QtWidgets import QCheckBox, QLabel, QLineEdit, QListWidget, QPushButton, QVBoxLayout, QWidget
 
 from video_mashup.commands.link_song_template_to_audio import LinkSongTemplateToAudio
 from video_mashup.queries.find_audio_matches_for_template import FindAudioMatchesForTemplate
@@ -8,8 +6,8 @@ from video_mashup.queries.find_linkable_song_templates import FindLinkableSongTe
 from video_mashup.repositories.song_library import SongLibrary
 from video_mashup.repositories.song_template_store import SongTemplateStore
 from video_mashup.views.link_template_fields import (
-    current_template_text, fill_audio_match_list, selected_audio_path, selected_template_name,
-)
+    current_template_text, fill_audio_match_list, selected_audio_path, selected_template_name)
+from video_mashup.views.section_splitter import SectionSplitter
 from video_mashup.views.template_action_buttons import TemplateActionButtons
 from video_mashup.views.titled_section import TitledSection
 
@@ -76,7 +74,6 @@ class LinkTemplatesSection(QWidget):
         templates_section.add(widget=self._templates, stretch=1)
         templates_section.add(widget=self._actions)
         templates_section.add(widget=self._current)
-        layout.addWidget(templates_section, 1)
         self._search = QLineEdit()
         self._search.setObjectName("link_template_audio_search")
         self._search.setPlaceholderText("Search scanned MP3s...")
@@ -86,7 +83,10 @@ class LinkTemplatesSection(QWidget):
         audio_section = TitledSection(title="MP3s")
         audio_section.add(widget=self._search)
         audio_section.add(widget=self._matches, stretch=1)
-        layout.addWidget(audio_section, 1)
+        splitter = SectionSplitter(object_name="link_sections")
+        splitter.add(widget=templates_section, stretch=1)
+        splitter.add(widget=audio_section, stretch=1)
+        layout.addWidget(splitter, 1)
         button = QPushButton("Link Selected MP3")
         button.setObjectName("link_template_button")
         button.clicked.connect(self._link)
@@ -146,5 +146,4 @@ class LinkTemplatesSection(QWidget):
             self._on_songs_changed()
 
     def _selected_template_name(self) -> str | None:
-        name = selected_template_name(templates=self._templates)
-        return name
+        return selected_template_name(templates=self._templates)

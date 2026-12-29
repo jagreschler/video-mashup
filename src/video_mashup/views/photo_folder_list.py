@@ -12,7 +12,7 @@ class PhotoFolderList(QWidget):
         self.setLayout(layout)
         self._list = QListWidget()
         self._list.setObjectName("photo_folder_list")
-        self._list.setMaximumHeight(72)
+        self._list.setMaximumHeight(36)
         layout.addWidget(self._list)
         buttons = QHBoxLayout()
         add = QPushButton("Add Folder…")

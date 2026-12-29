@@ -808,6 +808,12 @@ Music Video, Seamless Video, and each Tools sub-tab draw related controls inside
 
 This snapshot is version `0.128.0`.
 
+## 2026-12-29 — Desktop sections can be resized
+
+Music Video, Seamless Video, and each Tools sub-tab stack their titled boxes in a vertical splitter. Dragging a divider makes one box taller and its neighbor shorter, and a box cannot be dragged away. Song keeps Songs with templates and All songs on their own divider. The window opens at 520 by 1100, and the Song box starts with most of the Music Video height so each song list shows about eight rows. Make, Scan, Import, and Link stay under the splitter.
+
+This snapshot is version `0.129.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

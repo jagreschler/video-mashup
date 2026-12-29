@@ -32,7 +32,7 @@ def test_song_lists_grow_when_window_is_taller(tmp_path: Path) -> None:
     results = window.findChild(QListWidget, "import_song_results")
     assert table.height() >= 180
     assert results.height() >= 120
-    window.resize(700, 1100)
+    window.resize(700, 1400)
     app.processEvents()
     assert table.height() > 300
     tabs = window.findChild(QTabWidget, "workflow_tabs")

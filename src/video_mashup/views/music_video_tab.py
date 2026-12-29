@@ -12,6 +12,7 @@ from video_mashup.views.confirm_dialog import ConfirmDialog
 from video_mashup.views.mashup_confirm import MashupConfirm
 from video_mashup.views.output_folder_picker import OutputFolderPicker
 from video_mashup.views.photo_fill_controls import PhotoFillControls
+from video_mashup.views.section_splitter import SectionSplitter
 from video_mashup.views.shape_choice import ShapeChoice
 from video_mashup.views.song_picker import SongPicker
 from video_mashup.views.source_picker import SourcePicker
@@ -66,25 +67,27 @@ class MusicVideoTab(QWidget):
         sources = TitledSection(title="Sources")
         sources.add(widget=self._source)
         sources.add(widget=self._dates)
-        layout.addWidget(sources)
         song = TitledSection(title="Song")
         song.add(widget=self._song, stretch=1)
-        layout.addWidget(song, 1)
         self._shape = ShapeChoice(landscape_name="landscape", portrait_name="portrait")
         orientation = TitledSection(title="Orientation")
         orientation.add(widget=self._shape)
-        layout.addWidget(orientation)
         self._photos = PhotoFillControls(choose_folder=self._choose_photo_folder)
         photos = TitledSection(title="Photos")
         photos.add(widget=self._photos)
-        layout.addWidget(photos)
         self._output = OutputFolderPicker(
             initial_folder=self._output_folder, input_name="output_folder",
-            button_name="choose_output_folder", choose_folder=self._choose_output_folder,
-        )
+            button_name="choose_output_folder", choose_folder=self._choose_output_folder)
         output = TitledSection(title="Output")
         output.add(widget=self._output)
-        layout.addWidget(output)
+        splitter = SectionSplitter(object_name="music_sections")
+        splitter.add(widget=sources)
+        splitter.add(widget=song, stretch=1)
+        splitter.add(widget=orientation)
+        splitter.add(widget=photos)
+        splitter.add(widget=output)
+        splitter.prefer(sizes=(134, 567, 58, 132, 61), ready_height=700)
+        layout.addWidget(splitter, 1)
         self._make_button = QPushButton("Make")
         self._make_button.setObjectName("make")
         self._make_button.clicked.connect(self._make)
@@ -95,8 +98,7 @@ class MusicVideoTab(QWidget):
         layout.addWidget(self._status)
         self._runner = TabMakeRunner(
             button=self._make_button, status=self._status, status_bar=self._status_bar,
-            confirm_short=self._confirm_short, parent=self, warn=self._warn,
-        )
+            confirm_short=self._confirm_short, parent=self, warn=self._warn)
 
     def _make(self) -> None:
         topic = self._source.selected_topic()
@@ -110,8 +112,7 @@ class MusicVideoTab(QWidget):
         if different_dates is True:
             allowed = self._prompts.dates(
                 parent=self, confirm=self._confirm, db_path=self._db_path, topic=topic,
-                video_names=video_names, orientation=orientation,
-            )
+                video_names=video_names, orientation=orientation)
             if allowed is False:
                 return
         photo_under = self._photos.checked_under(warn=self._warn)
@@ -146,5 +147,4 @@ class MusicVideoTab(QWidget):
         self._status.setText(f"Made {self._song_name} ({clips}, {length}) -> {made.output_path}")
 
     def _confirm_short(self, error: NotEnoughContentError) -> bool:
-        allowed = self._prompts.shorter(parent=self, confirm=self._confirm, error=error)
-        return allowed
+        return self._prompts.shorter(parent=self, confirm=self._confirm, error=error)

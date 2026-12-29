@@ -7,6 +7,7 @@ from PySide6.QtWidgets import (
 from video_mashup.commands.scan_audio import ScanAudio
 from video_mashup.queries.find_scanned_audio_folders import FindScannedAudioFolders
 from video_mashup.views.background_task_runner import BackgroundTaskRunner
+from video_mashup.views.section_splitter import SectionSplitter
 from video_mashup.views.status_bar import StatusBar
 from video_mashup.views.titled_section import TitledSection
 
@@ -41,7 +42,14 @@ class ScanAudioSection(QWidget):
         choose.clicked.connect(self._choose)
         row.addWidget(choose)
         folder_section.add_row(row=row)
-        layout.addWidget(folder_section)
+        self._folders = QListWidget()
+        self._folders.setObjectName("scanned_audio_folders_list")
+        folders_section = TitledSection(title="Scanned folders")
+        folders_section.add(widget=self._folders, stretch=1)
+        splitter = SectionSplitter(object_name="scan_audio_sections")
+        splitter.add(widget=folder_section)
+        splitter.add(widget=folders_section, stretch=1)
+        layout.addWidget(splitter, 1)
         self._scan_button = QPushButton("Scan Audio")
         self._scan_button.setObjectName("scan_audio_button")
         self._scan_button.clicked.connect(self._scan)
@@ -50,11 +58,6 @@ class ScanAudioSection(QWidget):
         self._status.setObjectName("scan_audio_status")
         self._status.setWordWrap(True)
         layout.addWidget(self._status)
-        self._folders = QListWidget()
-        self._folders.setObjectName("scanned_audio_folders_list")
-        folders_section = TitledSection(title="Scanned folders")
-        folders_section.add(widget=self._folders, stretch=1)
-        layout.addWidget(folders_section, 1)
         self._runner = BackgroundTaskRunner(parent=self)
         self._runner.progressed.connect(self._on_progress)
         self._runner.succeeded.connect(self._scan_done)

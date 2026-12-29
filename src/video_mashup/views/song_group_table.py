@@ -1,6 +1,6 @@
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QAbstractItemView, QHeaderView, QTableWidget, QTableWidgetItem,
+    QAbstractItemView, QHeaderView, QSizePolicy, QTableWidget, QTableWidgetItem,
 )
 
 from video_mashup.presenters.format_length import FormatLength
@@ -15,6 +15,8 @@ class SongGroupTable:
         table = QTableWidget(0, 2)
         table.setObjectName(object_name)
         table.setMinimumHeight(minimum_height)
+        policy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+        table.setSizePolicy(policy)
         if maximum_height is not None:
             table.setMaximumHeight(maximum_height)
         table.setHorizontalHeaderLabels(["Song", "Length"])
@@ -23,6 +25,7 @@ class SongGroupTable:
         table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         vertical = table.verticalHeader()
         vertical.setVisible(False)
+        vertical.setDefaultSectionSize(22)
         header = table.horizontalHeader()
         header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         header.setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)

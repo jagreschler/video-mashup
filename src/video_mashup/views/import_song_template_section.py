@@ -5,6 +5,7 @@ from PySide6.QtWidgets import QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidg
 
 from video_mashup.commands.import_song_xml import ImportSongXml
 from video_mashup.views.existing_song_picker import ExistingSongPicker
+from video_mashup.views.section_splitter import SectionSplitter
 from video_mashup.views.song_xml_chooser import SongXmlChooser
 from video_mashup.views.titled_section import TitledSection
 
@@ -25,7 +26,6 @@ class ImportSongTemplateSection(QWidget):
         layout = QVBoxLayout()
         layout.setContentsMargins(0, 4, 0, 0)
         layout.setSpacing(4)
-        self._layout = layout
         self.setLayout(layout)
         self._title = self._field(name="import_song_title", placeholder="Song title (e.g. Artist - Song Version 1)")
         self._xml = SongXmlChooser(
@@ -34,19 +34,21 @@ class ImportSongTemplateSection(QWidget):
         )
         xml_section = TitledSection(title="XML file")
         xml_section.add(widget=self._xml)
-        layout.addWidget(xml_section)
         self._songs = ExistingSongPicker(db_path=self._db_path, on_selection_changed=self._song_chosen)
         self._artist = self._field(name="import_song_artist", placeholder="Artist (optional)")
         self._song_section = TitledSection(title="Song")
         self._song_section.add(widget=self._songs, stretch=1)
         self._song_section.add(widget=self._title)
         self._song_section.add(widget=self._artist)
-        layout.addWidget(self._song_section, 1)
         placeholder = "Template name (optional, defaults to song title)"
         self._template_name = self._field(name="import_template_name", placeholder=placeholder)
         template_section = TitledSection(title="Template")
         template_section.add(widget=self._template_name)
-        layout.addWidget(template_section)
+        self._splitter = SectionSplitter(object_name="import_sections")
+        self._splitter.add(widget=xml_section)
+        self._splitter.add(widget=self._song_section, stretch=1)
+        self._splitter.add(widget=template_section)
+        layout.addWidget(self._splitter, 1)
         button = QPushButton("Import Song Template")
         button.setObjectName("import_song_button")
         button.clicked.connect(self._import)
@@ -55,8 +57,6 @@ class ImportSongTemplateSection(QWidget):
         self._status.setObjectName("import_song_status")
         self._status.setWordWrap(True)
         layout.addWidget(self._status)
-        layout.addStretch(0)
-        self._bottom_stretch = layout.count() - 1
         self._song_chosen()
 
     def _field(self, *, name: str, placeholder: str) -> QLineEdit:
@@ -83,11 +83,9 @@ class ImportSongTemplateSection(QWidget):
         self._title.setVisible(new_song)
         self._artist.setVisible(new_song)
         if new_song is True:
-            self._layout.setStretchFactor(self._song_section, 0)
-            self._layout.setStretch(self._bottom_stretch, 1)
+            self._splitter.setStretchFactor(1, 0)
             return
-        self._layout.setStretchFactor(self._song_section, 1)
-        self._layout.setStretch(self._bottom_stretch, 0)
+        self._splitter.setStretchFactor(1, 1)
 
     def _import(self) -> None:
         xml_path = self._xml.xml_path()

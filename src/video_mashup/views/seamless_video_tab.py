@@ -10,6 +10,7 @@ from video_mashup.value_objects.ui_choices import UiChoices
 from video_mashup.views.confirm_dialog import ConfirmDialog
 from video_mashup.views.length_picker import LengthPicker
 from video_mashup.views.output_folder_picker import OutputFolderPicker
+from video_mashup.views.section_splitter import SectionSplitter
 from video_mashup.views.shape_choice import ShapeChoice
 from video_mashup.views.source_picker import SourcePicker
 from video_mashup.views.status_bar import StatusBar
@@ -62,22 +63,24 @@ class SeamlessVideoTab(QWidget):
         sources = TitledSection(title="Sources")
         sources.add(widget=self._source)
         sources.add(widget=self._dates)
-        layout.addWidget(sources)
         self._length = LengthPicker()
         length = TitledSection(title="Length")
         length.add(widget=self._length)
-        layout.addWidget(length)
         self._shape = ShapeChoice(landscape_name="seamless_landscape", portrait_name="seamless_portrait")
         orientation = TitledSection(title="Orientation")
         orientation.add(widget=self._shape)
-        layout.addWidget(orientation)
         self._output = OutputFolderPicker(
             initial_folder=self._output_folder, input_name="seamless_output_folder",
             button_name="seamless_choose_output_folder", choose_folder=self._choose_output_folder,
         )
         output = TitledSection(title="Output")
         output.add(widget=self._output)
-        layout.addWidget(output)
+        splitter = SectionSplitter(object_name="seamless_sections")
+        splitter.add(widget=sources)
+        splitter.add(widget=length)
+        splitter.add(widget=orientation)
+        splitter.add(widget=output)
+        layout.addWidget(splitter, 1)
         self._make_button = QPushButton("Make")
         self._make_button.setObjectName("seamless_make")
         self._make_button.clicked.connect(self._make)
@@ -88,8 +91,7 @@ class SeamlessVideoTab(QWidget):
         layout.addWidget(self._status)
         self._runner = TabMakeRunner(
             button=self._make_button, status=self._status, status_bar=self._status_bar,
-            confirm_short=self._confirm_short, parent=self,
-        )
+            confirm_short=self._confirm_short, parent=self)
 
     def _make(self) -> None:
         topic = self._source.selected_topic()
