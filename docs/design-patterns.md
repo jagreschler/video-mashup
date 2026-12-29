@@ -86,6 +86,7 @@ A query answers a question and leaves the files alone.
 - `IsStillImage` reports whether a path is a `.jpg`, `.jpeg`, `.png`, or `.webp` still. File: `src/video_mashup/queries/is_still_image.py`.
 - `ReadImageSize` reads width and height from a still image. File: `src/video_mashup/queries/read_image_size.py`.
 - `FindPhotos` returns the sorted still-image paths under one or more folders, including subfolders. File: `src/video_mashup/queries/find_photos.py`.
+- `ParsePhotoUnder` reads a photo cutoff from text and returns nothing when the value is missing, not a number, or not greater than 0. File: `src/video_mashup/queries/parse_photo_under.py`.
 - `FindLongSongDurations` returns the song cut lengths that stay at or above the photo cutoff. File: `src/video_mashup/queries/find_long_song_durations.py`.
 - `PickPhotos` picks photo paths at random with no repeats until every photo has been used once. File: `src/video_mashup/queries/pick_photos.py`.
 - `InsertPhotoShots` places photo shots at the short song-cut positions and keeps video shots on the long cuts. File: `src/video_mashup/queries/insert_photo_shots.py`.
@@ -315,8 +316,13 @@ A view is a desktop window or dialog. It shows choices and asks before a mash-up
 - `StatusBar` shows the current task label and a compact progress bar. File: `src/video_mashup/views/status_bar.py`.
 - `BackgroundTaskRunner` runs one callable on a worker thread and reports progress on the main thread. File: `src/video_mashup/views/background_task_runner.py`.
 - `BackgroundTaskWorker` calls the work function and emits success, failure, or progress. File: `src/video_mashup/views/background_task_worker.py`.
-- `TabMakeRunner` starts a make task, updates the status bar, and retries a shorter plan after confirmation. File: `src/video_mashup/views/tab_make_runner.py`.
-- `MusicVideoTab` shows the source, song, shape, Different dates, and output folder choices, makes one mash-up, and can reload songs or video groups. File: `src/video_mashup/views/music_video_tab.py`.
+- `TabMakeRunner` starts a make task, updates the status bar, retries a shorter plan after confirmation, and can show a warning when photo folders have no photos. File: `src/video_mashup/views/tab_make_runner.py`.
+- `MusicVideoTab` shows the source, song, shape, Different dates, photo fill, and output folder choices, makes one mash-up, and can reload songs or video groups. File: `src/video_mashup/views/music_video_tab.py`.
+- `PhotoFillControls` holds the optional photo folder list and the cutoff for short song cuts. File: `src/video_mashup/views/photo_fill_controls.py`.
+- `FilterTopicCounts` keeps the topic counts for the groups the window is showing. File: `src/video_mashup/views/filter_topic_counts.py`.
+- `PhotoFolderList` adds photo folders and removes the selected folder. File: `src/video_mashup/views/photo_folder_list.py`.
+- `PhotoUnderPicker` shows the editable cutoff for filling short song cuts with photos. File: `src/video_mashup/views/photo_under_picker.py`.
+- `WarningDialog` shows a warning message with an OK button. File: `src/video_mashup/views/warning_dialog.py`.
 - `SeamlessVideoTab` shows the source, length, shape, Different dates, and output folder choices, makes one mash-up without a song, and can reload video groups. File: `src/video_mashup/views/seamless_video_tab.py`.
 - `OutputFolderPicker` shows the current output folder and lets the user choose another folder. File: `src/video_mashup/views/output_folder_picker.py`.
 - `ShapeChoice` shows the Landscape and Portrait choices in an exclusive button group and returns the selected orientation. File: `src/video_mashup/views/shape_choice.py`.

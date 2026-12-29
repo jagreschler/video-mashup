@@ -111,6 +111,7 @@ A rerun rebuilds the table and drops rows for videos that are gone or were scann
 The window has three tabs: Music Video, Seamless Video, and Tools.
 Tools has four sub-tabs: Scan Videos, Scan Audio, Import Template, and Link Templates.
 Music Video lists scanned topics and songs. Choose a topic or one folder inside it, a song, and Landscape or Portrait, then press Make.
+Photos is optional. Add Folder… adds a photo folder, Remove Selected drops the highlighted folder, and an empty list makes a video-only mash-up. Photos for cuts under sets the cutoff in seconds, default 4. A cutoff that is not a number greater than 0 shows a warning and makes nothing. If the chosen folders have no photos, Make shows that warning.
 Seamless Video makes a mash-up without a song. Choose a topic or specific videos, a length in seconds, and Landscape or Portrait, then press Make.
 Tools can scan a folder of videos. Choose Folder picks the folder, an optional group name can be typed, and Scan Videos stores fingerprints and refreshes the Music Video and Seamless Video topic lists.
 Tools can scan a folder of audio files. Choose Folder picks the folder, and Scan Audio creates songs, refreshes the Music Video song list, and lists already-scanned top-level folders with their entry counts.

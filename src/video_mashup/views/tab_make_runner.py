@@ -9,13 +9,14 @@ from video_mashup.views.status_bar import StatusBar
 class TabMakeRunner(QObject):
     def __init__(
         self, *, button: QPushButton, status: QLabel, status_bar: StatusBar | None,
-        confirm_short, parent: QObject | None = None,
+        confirm_short, parent: QObject | None = None, warn=None,
     ) -> None:
         super().__init__(parent)
         self._button = button
         self._status = status
         self._status_bar = status_bar
         self._confirm_short = confirm_short
+        self._warn = warn
         self._runner = BackgroundTaskRunner(parent=self)
         self._runner.progressed.connect(self._on_progress)
         self._runner.succeeded.connect(self._on_succeeded)
@@ -69,7 +70,13 @@ class TabMakeRunner(QObject):
                 return
             self._idle()
             return
-        self._status.setText(str(error))
+        message = str(error)
+        photo_missing = message == "No photos found in the given folders"
+        if photo_missing is True and self._warn is not None:
+            self._warn(message)
+            self._idle()
+            return
+        self._status.setText(message)
         self._idle()
 
     def _idle(self) -> None:
