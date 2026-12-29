@@ -3,6 +3,7 @@ import xml.etree.ElementTree as ET
 from video_mashup.presenters.append_fcp_audio_clip import AppendFcpAudioClip
 from video_mashup.presenters.append_fcp_clip import AppendFcpClip
 from video_mashup.presenters.append_song_audio_tracks import AppendSongAudioTracks
+from video_mashup.queries.is_still_image import IsStillImage
 from video_mashup.value_objects.project_shot import ProjectShot
 from video_mashup.value_objects.song_segment import SongSegment
 from video_mashup.value_objects.video_metadata import VideoMetadata
@@ -88,9 +89,13 @@ class RenderFcpXml:
         track = ET.SubElement(audio, "track")
         file_ids: dict[str, str] = {}
         writer = AppendFcpClip()
+        checker = IsStillImage()
         for index, shot in enumerate(shots):
             if shot.video_path not in file_ids:
                 file_ids[shot.video_path] = f"file-{len(file_ids) + 1}"
+            still = checker.call(path=shot.video_path)
+            if still is True:
+                continue
             writer.call(
                 track=track, shot=shot, metadata=metadata[shot.video_path], clip=clips[index],
                 fps=fps, index=index + 1, file_ids=file_ids, audio=True,

@@ -57,7 +57,7 @@ Durations in the gallery are shown to one decimal place.
 `--output PATH` chooses the HTML file. A folder defaults to `preview.html` inside that folder. A single JSON file defaults to `<stem>-preview.html` beside it.
 `--no-open` writes the HTML gallery without opening it in the default browser.
 
-`video-mashup export [PROJECT]` reads a mash-up JSON project and writes a Final Cut Pro 7 XML timeline. The default project is `mashup.json`. `--db` chooses the SQLite file whose mash-up history receives the XML path.
+`video-mashup export [PROJECT]` reads a mash-up JSON project and writes a Final Cut Pro 7 XML timeline. The default project is `mashup.json`. `--db` chooses the SQLite file whose mash-up history receives the XML path. A shot whose source is a still image is written as a Filmora still with no clip audio.
 If the project JSON has `song_name`, export adds that song's audio track from SQLite. When the project has a recap, the song audio ends where the song ends.
 When a song has template cuts, the exported audio is sliced at those cuts, with quiet sections on their own track.
 When the song has no saved audio path, export uses a matching file from `scan-audio`.

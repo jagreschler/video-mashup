@@ -2,6 +2,8 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from urllib.parse import quote
 
+from video_mashup.presenters.append_fcp_image_clip import AppendFcpImageClip
+from video_mashup.queries.is_still_image import IsStillImage
 from video_mashup.value_objects.project_shot import ProjectShot
 from video_mashup.value_objects.video_metadata import VideoMetadata
 
@@ -20,6 +22,14 @@ class AppendFcpClip:
         audio: bool,
         linked: bool = True,
     ) -> None:
+        checker = IsStillImage()
+        still = checker.call(path=shot.video_path)
+        if still is True and audio is False:
+            writer = AppendFcpImageClip()
+            writer.call(
+                track=track, shot=shot, metadata=metadata, clip=clip, fps=fps, index=index, file_ids=file_ids,
+            )
+            return
         clip_id = f"clipitem-{index}"
         if audio:
             clip_id = f"clipitem-audio-{index}"

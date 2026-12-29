@@ -778,6 +778,12 @@ Seamless Video plans shots from 4 to 8 seconds so each scene has time to registe
 
 This snapshot is version `0.123.0`.
 
+## 2026-12-29 — Export writes still-image shots for Filmora
+
+Export can write a shot whose source is a `.jpg`, `.jpeg`, `.png`, or `.webp` still. The image file has duration 0 and no audio media. The image clip uses Filmora's virtual duration and in-point, spans the cut on the timeline, and gets no clip-audio item. Later shots keep their timeline positions.
+
+This snapshot is version `0.124.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.
