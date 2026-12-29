@@ -318,19 +318,21 @@ A view is a desktop window or dialog. It shows choices and asks before a mash-up
 - `BackgroundTaskRunner` runs one callable on a worker thread and reports progress on the main thread. File: `src/video_mashup/views/background_task_runner.py`.
 - `BackgroundTaskWorker` calls the work function and emits success, failure, or progress. File: `src/video_mashup/views/background_task_worker.py`.
 - `TabMakeRunner` starts a make task, updates the status bar, retries a shorter plan after confirmation, and can show a warning when photo folders have no photos. File: `src/video_mashup/views/tab_make_runner.py`.
-- `MusicVideoTab` shows the source, song, shape, Different dates, photo fill, and output folder choices, makes one mash-up, and can reload songs or video groups. File: `src/video_mashup/views/music_video_tab.py`.
+- `TitledSection` draws a bordered box with a title and holds the controls for one part of a tab. File: `src/video_mashup/views/titled_section.py`.
+- `MusicVideoTab` shows Sources, Song, Orientation, Photos, and Output sections. Different dates sits in Sources. File: `src/video_mashup/views/music_video_tab.py`.
 - `PhotoFillControls` holds the optional photo folder list and the cutoff for short song cuts. File: `src/video_mashup/views/photo_fill_controls.py`.
 - `PhotoFolderList` adds photo folders and removes the selected folder. File: `src/video_mashup/views/photo_folder_list.py`.
 - `PhotoUnderPicker` shows the editable cutoff for filling short song cuts with photos. File: `src/video_mashup/views/photo_under_picker.py`.
 - `WarningDialog` shows a warning message with an OK button. File: `src/video_mashup/views/warning_dialog.py`.
-- `SeamlessVideoTab` shows the source, length, shape, Different dates, and output folder choices, makes one mash-up without a song, and can reload video groups. File: `src/video_mashup/views/seamless_video_tab.py`.
+- `SeamlessVideoTab` shows Sources, Length, Orientation, and Output sections. Different dates sits in Sources. File: `src/video_mashup/views/seamless_video_tab.py`.
 - `OutputFolderPicker` shows the current output folder and lets the user choose another folder. File: `src/video_mashup/views/output_folder_picker.py`.
-- `ShapeChoice` shows the Landscape and Portrait choices in an exclusive button group and returns the selected orientation. File: `src/video_mashup/views/shape_choice.py`.
-- `LengthPicker` sets a seamless target length with preset buttons and an editable seconds box. File: `src/video_mashup/views/length_picker.py`.
+- `ShapeChoice` shows the Landscape and Portrait choices in an exclusive button group and returns the selected orientation. The Orientation section title names the choice. File: `src/video_mashup/views/shape_choice.py`.
+- `LengthPicker` sets a seamless target length with preset buttons and an editable seconds box. The Length section title names the choice. File: `src/video_mashup/views/length_picker.py`.
 - `ToolsTab` shows Scan Videos, Scan Audio, Import Template, and Link Templates sub-tabs. File: `src/video_mashup/views/tools_tab.py`.
 - `ScanVideosSection` chooses a video folder and optional group, scans videos in the background, and reports progress. File: `src/video_mashup/views/scan_videos_section.py`.
 - `ScanAudioSection` chooses an audio folder, scans it in the background, and lists already-scanned top-level folders with their entry counts. File: `src/video_mashup/views/scan_audio_section.py`.
 - `LinkTemplatesSection` lists unlinked templates by default, can show already-linked templates, suggests or searches scanned MP3s, and links the selected template to the chosen MP3. File: `src/video_mashup/views/link_templates_section.py`.
+- `fill_audio_match_list` puts scanned MP3 matches into the Link Templates list. File: `src/video_mashup/views/link_template_fields.py`.
 - `TemplateActionButtons` shows Rename and Delete for the selected song template, asks for a new name or a delete confirmation, and runs those commands. File: `src/video_mashup/views/template_action_buttons.py`.
 - `ImportSongTemplateSection` chooses a Filmora XML file, lists its audio tracks, warns when video clips will be ignored, picks a new or existing song, and imports the song template. File: `src/video_mashup/views/import_song_template_section.py`.
 - `ExistingSongPicker` searches saved songs for Import Song Template and can switch to New song. File: `src/video_mashup/views/existing_song_picker.py`.
@@ -346,6 +348,7 @@ A view is a desktop window or dialog. It shows choices and asks before a mash-up
 - `VideoPreviewDialog` shows the current source selection as a thumbnail grid. File: `src/video_mashup/views/video_preview_dialog.py`.
 - `PreviewThumbnailIcon` builds the placeholder and fitted thumbnail icons for that grid. File: `src/video_mashup/views/preview_thumbnail_icon.py`.
 - `ConfirmDialog` asks with a confirm button and Cancel, and returns whether the confirm button was clicked. File: `src/video_mashup/views/confirm_dialog.py`.
+- `MashupConfirm` asks before a make when Different dates cannot help, or when only a shorter video fits. File: `src/video_mashup/views/mashup_confirm.py`.
 
 ## Error
 

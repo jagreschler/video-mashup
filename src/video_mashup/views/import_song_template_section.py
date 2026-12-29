@@ -6,6 +6,7 @@ from PySide6.QtWidgets import QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidg
 from video_mashup.commands.import_song_xml import ImportSongXml
 from video_mashup.views.existing_song_picker import ExistingSongPicker
 from video_mashup.views.song_xml_chooser import SongXmlChooser
+from video_mashup.views.titled_section import TitledSection
 
 
 class ImportSongTemplateSection(QWidget):
@@ -22,25 +23,30 @@ class ImportSongTemplateSection(QWidget):
 
     def _build(self) -> None:
         layout = QVBoxLayout()
-        layout.setContentsMargins(0, 8, 0, 0)
-        layout.setSpacing(8)
+        layout.setContentsMargins(0, 4, 0, 0)
+        layout.setSpacing(4)
         self._layout = layout
         self.setLayout(layout)
-        layout.addWidget(QLabel("Import Song Template"))
         self._title = self._field(name="import_song_title", placeholder="Song title (e.g. Artist - Song Version 1)")
         self._xml = SongXmlChooser(
             choose_xml_file=self._choose_xml_file, on_error=self._show_error,
             on_loaded=self._xml_loaded, title_field=self._title,
         )
-        layout.addWidget(self._xml)
+        xml_section = TitledSection(title="XML file")
+        xml_section.add(widget=self._xml)
+        layout.addWidget(xml_section)
         self._songs = ExistingSongPicker(db_path=self._db_path, on_selection_changed=self._song_chosen)
-        layout.addWidget(self._songs, 1)
-        layout.addWidget(self._title)
         self._artist = self._field(name="import_song_artist", placeholder="Artist (optional)")
-        layout.addWidget(self._artist)
+        self._song_section = TitledSection(title="Song")
+        self._song_section.add(widget=self._songs, stretch=1)
+        self._song_section.add(widget=self._title)
+        self._song_section.add(widget=self._artist)
+        layout.addWidget(self._song_section, 1)
         placeholder = "Template name (optional, defaults to song title)"
         self._template_name = self._field(name="import_template_name", placeholder=placeholder)
-        layout.addWidget(self._template_name)
+        template_section = TitledSection(title="Template")
+        template_section.add(widget=self._template_name)
+        layout.addWidget(template_section)
         button = QPushButton("Import Song Template")
         button.setObjectName("import_song_button")
         button.clicked.connect(self._import)
@@ -77,10 +83,10 @@ class ImportSongTemplateSection(QWidget):
         self._title.setVisible(new_song)
         self._artist.setVisible(new_song)
         if new_song is True:
-            self._layout.setStretchFactor(self._songs, 0)
+            self._layout.setStretchFactor(self._song_section, 0)
             self._layout.setStretch(self._bottom_stretch, 1)
             return
-        self._layout.setStretchFactor(self._songs, 1)
+        self._layout.setStretchFactor(self._song_section, 1)
         self._layout.setStretch(self._bottom_stretch, 0)
 
     def _import(self) -> None:

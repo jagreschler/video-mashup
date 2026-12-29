@@ -30,7 +30,7 @@ class SongPicker(QWidget):
     def _build(self) -> None:
         layout = QVBoxLayout()
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(6)
+        layout.setSpacing(4)
         self.setLayout(layout)
         self._templated = TemplatedSongsSection(on_group_selected=self._on_templated)
         layout.addWidget(self._templated)

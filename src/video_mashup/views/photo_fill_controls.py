@@ -1,4 +1,4 @@
-from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 from video_mashup.queries.parse_photo_under import ParsePhotoUnder
 from video_mashup.views.photo_folder_list import PhotoFolderList
@@ -11,7 +11,6 @@ class PhotoFillControls(QWidget):
         layout = QVBoxLayout()
         layout.setContentsMargins(0, 0, 0, 0)
         self.setLayout(layout)
-        layout.addWidget(QLabel("Photos"))
         self._folders = PhotoFolderList(choose_folder=choose_folder)
         layout.addWidget(self._folders)
         self._under = PhotoUnderPicker()

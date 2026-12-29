@@ -1,5 +1,5 @@
 from PySide6.QtWidgets import (
-    QAbstractSpinBox, QHBoxLayout, QLabel, QPushButton, QSpinBox, QWidget,
+    QAbstractSpinBox, QHBoxLayout, QPushButton, QSpinBox, QWidget,
 )
 
 
@@ -9,7 +9,6 @@ class LengthPicker(QWidget):
         row = QHBoxLayout()
         row.setContentsMargins(0, 0, 0, 0)
         self.setLayout(row)
-        row.addWidget(QLabel("Length"))
         self._add_preset(row=row, seconds=30)
         self._add_preset(row=row, seconds=60)
         self._add_preset(row=row, seconds=90)
