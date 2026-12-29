@@ -2,10 +2,12 @@ from pathlib import Path
 
 from video_mashup.commands.backfill_video_dimensions import BackfillVideoDimensions
 from video_mashup.commands.ensure_match_cuts import EnsureMatchCuts
+from video_mashup.commands.fill_short_song_cuts import FillShortSongCuts
 from video_mashup.commands.plan_orientation_shots import PlanOrientationShots
 from video_mashup.commands.record_mashup import RecordMashup
 from video_mashup.commands.write_project_file import WriteProjectFile
 from video_mashup.queries.build_song_recap_shots import BuildSongRecapShots
+from video_mashup.queries.find_long_song_durations import FindLongSongDurations
 from video_mashup.queries.find_plan_videos import FindPlanVideos
 from video_mashup.queries.find_saved_match_cuts import FindSavedMatchCuts
 from video_mashup.repositories.fingerprint_store import FingerprintStore
@@ -14,6 +16,7 @@ from video_mashup.repositories.mashup_history import MashupHistory
 from video_mashup.repositories.pair_use_counts import PairUseCounts
 from video_mashup.repositories.refined_cut_cache import RefinedCutCache
 from video_mashup.value_objects.mashup_plan import MashupPlan
+from video_mashup.value_objects.mashup_shot import MashupShot
 
 
 class PlanMashup:
@@ -25,6 +28,7 @@ class PlanMashup:
         song_name: str | None = None, shot_durations: tuple[float, ...] | None = None, strategy: str = "smooth",
         orientation: str | None = None, min_visual_score: float = 0.55, fill_matches: bool = True,
         recap_length: float | None = None, allow_shorter: bool = False, on_progress=None,
+        photo_folders: tuple[str, ...] = (), photo_under: float = 4.0, rng=None,
     ) -> MashupPlan:
         self._on_progress = on_progress
         backfill = BackfillVideoDimensions()
@@ -69,24 +73,40 @@ class PlanMashup:
             )
         if on_progress is not None:
             on_progress(0, 0, "Planning shots...")
-        planner = PlanOrientationShots()
-        shots = planner.call(
-            chosen=chosen, frames=frames, embeddings=embeddings, pairs=pairs, used_combos=used_combos,
-            cache=cache, target_length=target_length, min_shot=min_shot, max_shot=max_shot,
-            max_distance=max_distance, different_dates=different_dates, refine=refine,
-            min_similarity=min_similarity, same_name=same_name, max_videos=max_videos,
-            shot_durations=shot_durations, strategy=strategy, orientation=orientation,
-            min_visual_score=min_visual_score, pair_uses=pair_uses, allow_shorter=allow_shorter,
-            on_progress=on_progress,
-        )
+        video_durations = shot_durations
+        fill_photos = False
+        if len(photo_folders) > 0 and shot_durations is not None:
+            finder = FindLongSongDurations()
+            video_durations = finder.call(durations=shot_durations, photo_under=photo_under)
+            fill_photos = True
+        shots = ()
+        if video_durations is None or len(video_durations) > 0:
+            planner = PlanOrientationShots()
+            shots = planner.call(
+                chosen=chosen, frames=frames, embeddings=embeddings, pairs=pairs, used_combos=used_combos,
+                cache=cache, target_length=target_length, min_shot=min_shot, max_shot=max_shot,
+                max_distance=max_distance, different_dates=different_dates, refine=refine,
+                min_similarity=min_similarity, same_name=same_name, max_videos=max_videos,
+                shot_durations=video_durations, strategy=strategy, orientation=orientation,
+                min_visual_score=min_visual_score, pair_uses=pair_uses, allow_shorter=allow_shorter,
+                on_progress=on_progress,
+            )
         if shot_durations is not None:
             target_length = 0.0
             for duration in shot_durations:
                 target_length = target_length + duration
+        recap_shots = ()
         if recap_length is not None and shot_durations is not None:
             recap_builder = BuildSongRecapShots()
             recap_shots = recap_builder.call(shots=shots, recap_length=recap_length)
-            shots = shots + recap_shots
+        if fill_photos is True:
+            filler = FillShortSongCuts()
+            shots = filler.call(
+                shots=shots, durations=shot_durations, photo_folders=photo_folders,
+                photo_under=photo_under, rng=rng,
+            )
+            recap_shots = self._reindex(shots=recap_shots, start=len(shots) + 1)
+        shots = shots + recap_shots
         total = 0.0
         for shot in shots:
             total = total + shot.duration_seconds
@@ -116,6 +136,20 @@ class PlanMashup:
             if video.group == group:
                 chosen.append(video)
         return tuple(chosen)
+
+    def _reindex(self, *, shots, start: int):
+        rebuilt = []
+        index = start
+        for shot in shots:
+            rebuilt.append(
+                MashupShot(
+                    index=index, video_path=shot.video_path, in_seconds=shot.in_seconds,
+                    out_seconds=shot.out_seconds, duration_seconds=shot.duration_seconds,
+                    transition_out=shot.transition_out, recap=shot.recap,
+                )
+            )
+            index = index + 1
+        return tuple(rebuilt)
 
     def _named(self, *, videos, name: str):
         needle = name.lower()

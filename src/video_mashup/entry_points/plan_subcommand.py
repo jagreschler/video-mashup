@@ -21,6 +21,7 @@ def plan_subcommand(
     pairs_dir: str | None = None, top_pairs: int = 20, max_videos: int = 8, count: int = 1,
     output_dir: str | None = None, song: str | None = None, strategy: str = "smooth",
     orientation: str | None = None, min_visual_score: float = 0.55, recap_length: float | None = None,
+    photo_folders: tuple[str, ...] = (), photo_under: float = 4.0,
 ) -> None:
     recap_options = RefuseRecapOptions()
     recap_options.call(recap_length=recap_length, song=song, pairs_dir=pairs_dir)
@@ -95,6 +96,7 @@ def plan_subcommand(
                 group=chosen_group, name=chosen_name, same_name=same_name, max_videos=max_videos, song=song,
                 on_progress=on_progress, strategy=strategy, orientation=orientation,
                 min_visual_score=min_visual_score, recap_length=recap_length,
+                photo_folders=photo_folders, photo_under=photo_under,
             )
         except (RuntimeError, OSError, ValueError) as error:
             print(str(error), file=sys.stderr)
@@ -115,7 +117,7 @@ def plan_subcommand(
             refine=refine, min_similarity=min_similarity, group=chosen_group, name=chosen_name,
             same_name=same_name, max_videos=max_videos, song_name=song_name, shot_durations=shot_durations,
             strategy=strategy, orientation=orientation, min_visual_score=min_visual_score,
-            recap_length=recap_length,
+            recap_length=recap_length, photo_folders=photo_folders, photo_under=photo_under,
         )
     except (RuntimeError, OSError, ValueError) as error:
         print(str(error), file=sys.stderr)

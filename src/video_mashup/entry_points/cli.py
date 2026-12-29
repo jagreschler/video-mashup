@@ -48,6 +48,9 @@ def main(argv: list[str] | None = None) -> None:
         )
         return
     if arguments.command == "plan":
+        photo_folders = ()
+        if arguments.photo_folder is not None:
+            photo_folders = tuple(arguments.photo_folder)
         plan_subcommand(
             video_names=tuple(arguments.videos), db_path=arguments.db, output_path=arguments.output,
             target_length=arguments.target_length, min_shot=arguments.min_shot, max_shot=arguments.max_shot,
@@ -58,6 +61,7 @@ def main(argv: list[str] | None = None) -> None:
             max_videos=arguments.max_videos, count=arguments.count, output_dir=arguments.output_dir,
             song=arguments.song, strategy=arguments.strategy, orientation=arguments.orientation,
             min_visual_score=arguments.min_visual_score, recap_length=arguments.recap_length,
+            photo_folders=photo_folders, photo_under=arguments.photo_under,
         )
         return
     if arguments.command == "preview":

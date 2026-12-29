@@ -13,3 +13,4 @@ class PlanDefaults:
     max_videos: int = 8
     min_visual_score: float = 0.55
     export_fps: int = 30
+    photo_under: float = 4.0

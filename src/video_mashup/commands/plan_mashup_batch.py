@@ -8,6 +8,7 @@ from video_mashup.commands.write_project_file import WriteProjectFile
 from video_mashup.queries.find_song_durations import FindSongDurations
 from video_mashup.queries.find_plan_pairs import FindPlanPairs
 from video_mashup.queries.find_song_by_query import FindSongByQuery
+from video_mashup.queries.is_still_image import IsStillImage
 from video_mashup.repositories.mashup_history import MashupHistory
 from video_mashup.repositories.song_library import SongLibrary
 from video_mashup.value_objects.mashup_plan import MashupPlan
@@ -20,6 +21,7 @@ class PlanMashupBatch:
         min_similarity: float = 0.65, group: str | None = None, name: str | None = None, same_name: bool = False,
         max_videos: int = 8, song: str | None = None, on_progress=None, strategy: str = "smooth",
         orientation: str | None = None, min_visual_score: float = 0.55, recap_length: float | None = None,
+        photo_folders: tuple[str, ...] = (), photo_under: float = 4.0,
     ) -> tuple[MashupPlan, ...]:
         folder = Path(output_dir).expanduser()
         folder.mkdir(parents=True, exist_ok=True)
@@ -59,10 +61,14 @@ class PlanMashupBatch:
                 refine=refine, min_similarity=min_similarity, group=group, name=name, same_name=same_name,
                 max_videos=max_videos, pairs=pairs, save=False, song_name=song_name, shot_durations=shot_durations,
                 strategy=strategy, orientation=orientation, min_visual_score=min_visual_score,
-                recap_length=recap_length,
+                recap_length=recap_length, photo_folders=photo_folders, photo_under=photo_under,
             )
             paths = []
+            checker = IsStillImage()
             for shot in plan.shots:
+                still = checker.call(path=shot.video_path)
+                if still is True:
+                    continue
                 paths.append(shot.video_path)
             combo_key = history.combo_key(paths=tuple(paths))
             if combo_key in used_combos:
