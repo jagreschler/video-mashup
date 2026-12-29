@@ -4,33 +4,42 @@ from video_mashup.commands.make_mashup import MakeMashup
 from video_mashup.errors.not_enough_content_error import NotEnoughContentError
 from video_mashup.presenters.format_amount import FormatAmount
 from video_mashup.presenters.format_length import FormatLength
+from video_mashup.queries.find_group_topic_counts import FindGroupTopicCounts
 from video_mashup.queries.load_ui_choices import LoadUiChoices
 from video_mashup.queries.needs_date_warning import NeedsDateWarning
 from video_mashup.value_objects.song_group import SongGroup
 from video_mashup.value_objects.ui_choices import UiChoices
 from video_mashup.views.confirm_dialog import ConfirmDialog
 from video_mashup.views.output_folder_picker import OutputFolderPicker
+from video_mashup.views.photo_fill_controls import PhotoFillControls
 from video_mashup.views.shape_choice import ShapeChoice
 from video_mashup.views.song_picker import SongPicker
 from video_mashup.views.source_picker import SourcePicker
 from video_mashup.views.status_bar import StatusBar
 from video_mashup.views.tab_make_runner import TabMakeRunner
+from video_mashup.views.warning_dialog import WarningDialog
 
 
 class MusicVideoTab(QWidget):
     def __init__(
         self, *, db_path: str, choices: UiChoices, output_folder: str = ".",
         confirm_dialog: ConfirmDialog | None = None, choose_output_folder=None,
-        status_bar: StatusBar | None = None,
+        status_bar: StatusBar | None = None, choose_photo_folder=None, warn=None,
     ) -> None:
         super().__init__()
         self._db_path = db_path
         self._output_folder = output_folder
         self._choose_output_folder = choose_output_folder
+        self._choose_photo_folder = choose_photo_folder
         self._status_bar = status_bar
         self._confirm = confirm_dialog
         if self._confirm is None:
             self._confirm = ConfirmDialog()
+        self._warn = warn
+        if self._warn is None:
+            dialog = WarningDialog()
+            dialog.bind(parent=self)
+            self._warn = dialog.call
         self._build(choices=choices)
 
     def reload_songs(self, *, song_groups: tuple[SongGroup, ...]) -> None:
@@ -39,20 +48,9 @@ class MusicVideoTab(QWidget):
     def reload_groups(self, *, groups: tuple[str, ...]) -> None:
         loader = LoadUiChoices()
         choices = loader.call(db_path=self._db_path)
-        topics = self._topics_for(groups=groups, topics=choices.topics)
+        finder = FindGroupTopicCounts()
+        topics = finder.call(groups=groups, topics=choices.topics)
         self._source.set_library(topics=topics, videos=choices.videos)
-
-    def _topics_for(
-        self, *, groups: tuple[str, ...], topics: tuple[tuple[str, int], ...],
-    ) -> tuple[tuple[str, int], ...]:
-        counts = {}
-        for name, count in topics:
-            counts[name] = count
-        chosen = []
-        for name in groups:
-            count = counts.get(name, 0)
-            chosen.append((name, count))
-        return tuple(chosen)
 
     def _build(self, *, choices: UiChoices) -> None:
         layout = QVBoxLayout()
@@ -70,6 +68,8 @@ class MusicVideoTab(QWidget):
         self._dates = QCheckBox("Different dates")
         self._dates.setObjectName("different_dates")
         layout.addWidget(self._dates)
+        self._photos = PhotoFillControls(choose_folder=self._choose_photo_folder)
+        layout.addWidget(self._photos)
         layout.addWidget(QLabel("Output folder"))
         self._output = OutputFolderPicker(
             initial_folder=self._output_folder, input_name="output_folder",
@@ -86,7 +86,7 @@ class MusicVideoTab(QWidget):
         layout.addWidget(self._status)
         self._runner = TabMakeRunner(
             button=self._make_button, status=self._status, status_bar=self._status_bar,
-            confirm_short=self._confirm_short, parent=self,
+            confirm_short=self._confirm_short, parent=self, warn=self._warn,
         )
 
     def _make(self) -> None:
@@ -102,12 +102,17 @@ class MusicVideoTab(QWidget):
             allowed = self._confirm_dates(topic=topic, video_names=video_names, orientation=orientation)
             if allowed is False:
                 return
+        photo_under = self._photos.checked_under(warn=self._warn)
+        if photo_under is None:
+            return
         self._topic = topic
         self._video_names = video_names
         self._song_name = song_name
         self._orientation = orientation
         self._different_dates = different_dates
         self._chosen_output = self._output.folder()
+        self._photo_folders = self._photos.folders()
+        self._photo_under_seconds = photo_under
         self._runner.start(label="Preparing music video...", work=self._run_make, on_done=self._show_made)
 
     def _confirm_dates(self, *, topic: str | None, video_names: tuple[str, ...], orientation: str) -> bool:
@@ -127,6 +132,7 @@ class MusicVideoTab(QWidget):
             db_path=self._db_path, output_folder=output_folder, topic=self._topic, song_name=self._song_name,
             orientation=self._orientation, different_dates=self._different_dates, allow_shorter=allow_shorter,
             video_names=self._video_names, on_progress=report,
+            photo_folders=self._photo_folders, photo_under=self._photo_under_seconds,
         )
         return made
 

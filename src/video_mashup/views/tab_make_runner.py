@@ -1,6 +1,7 @@
 from PySide6.QtCore import QObject
 from PySide6.QtWidgets import QLabel, QPushButton
 
+from video_mashup.errors.no_photos_found import NoPhotosFound
 from video_mashup.errors.not_enough_content_error import NotEnoughContentError
 from video_mashup.views.background_task_runner import BackgroundTaskRunner
 from video_mashup.views.status_bar import StatusBar
@@ -9,13 +10,14 @@ from video_mashup.views.status_bar import StatusBar
 class TabMakeRunner(QObject):
     def __init__(
         self, *, button: QPushButton, status: QLabel, status_bar: StatusBar | None,
-        confirm_short, parent: QObject | None = None,
+        confirm_short, parent: QObject | None = None, warn=None,
     ) -> None:
         super().__init__(parent)
         self._button = button
         self._status = status
         self._status_bar = status_bar
         self._confirm_short = confirm_short
+        self._warn = warn
         self._runner = BackgroundTaskRunner(parent=self)
         self._runner.progressed.connect(self._on_progress)
         self._runner.succeeded.connect(self._on_succeeded)
@@ -69,7 +71,14 @@ class TabMakeRunner(QObject):
                 return
             self._idle()
             return
-        self._status.setText(str(error))
+        photo_missing = isinstance(error, NoPhotosFound)
+        if photo_missing is True and self._warn is not None:
+            message = str(error)
+            self._warn(message)
+            self._idle()
+            return
+        message = str(error)
+        self._status.setText(message)
         self._idle()
 
     def _idle(self) -> None:

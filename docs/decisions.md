@@ -796,6 +796,12 @@ The Final Cut Pro 7 presenters write clip text, frame rate, and timecode through
 
 This snapshot is version `0.126.0`.
 
+## 2026-12-29 — Music Video can fill short cuts with photos
+
+Music Video can add one or more photo folders, including their subfolders, and a cutoff for short song cuts. The default cutoff is 4 seconds. An empty photo list keeps today's video-only make. A cutoff that is not a number greater than 0 shows a warning and makes nothing. When the chosen folders have no photos, Make shows that warning.
+
+This snapshot is version `0.127.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.
