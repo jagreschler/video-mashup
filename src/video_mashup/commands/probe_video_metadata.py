@@ -2,6 +2,8 @@ from pathlib import Path
 
 import cv2
 
+from video_mashup.queries.is_still_image import IsStillImage
+from video_mashup.queries.read_image_size import ReadImageSize
 from video_mashup.value_objects.project_shot import ProjectShot
 from video_mashup.value_objects.video_metadata import VideoMetadata
 
@@ -44,6 +46,10 @@ class ProbeVideoMetadata:
         file_path = Path(path)
         if file_path.is_file() is False:
             return fallback
+        checker = IsStillImage()
+        still = checker.call(path=path)
+        if still is True:
+            return self._image(path=path, sequence_fps=sequence_fps, fallback=fallback)
         capture = cv2.VideoCapture(path)
         try:
             if capture.isOpened() is False:
@@ -66,3 +72,16 @@ class ProbeVideoMetadata:
             )
         finally:
             capture.release()
+
+    def _image(self, *, path: str, sequence_fps: int, fallback: VideoMetadata) -> VideoMetadata:
+        reader = ReadImageSize()
+        size = reader.call(path=path)
+        if size is None:
+            return VideoMetadata(
+                path=path, width=fallback.width, height=fallback.height,
+                fps=float(sequence_fps), duration_seconds=0.0,
+            )
+        width, height = size
+        return VideoMetadata(
+            path=path, width=width, height=height, fps=float(sequence_fps), duration_seconds=0.0,
+        )
