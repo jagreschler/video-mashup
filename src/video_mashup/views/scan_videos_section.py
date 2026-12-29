@@ -7,6 +7,7 @@ from PySide6.QtWidgets import (
 from video_mashup.commands.scan_videos import ScanVideos
 from video_mashup.views.background_task_runner import BackgroundTaskRunner
 from video_mashup.views.status_bar import StatusBar
+from video_mashup.views.titled_section import TitledSection
 
 
 class ScanVideosSection(QWidget):
@@ -28,7 +29,7 @@ class ScanVideosSection(QWidget):
         layout.setContentsMargins(0, 8, 0, 0)
         layout.setSpacing(8)
         self.setLayout(layout)
-        layout.addWidget(QLabel("Scan Videos"))
+        folder_section = TitledSection(title="Video folder")
         row = QHBoxLayout()
         self._folder = QLineEdit()
         self._folder.setObjectName("scan_videos_folder")
@@ -38,14 +39,15 @@ class ScanVideosSection(QWidget):
         choose.setObjectName("choose_videos_folder")
         choose.clicked.connect(self._choose)
         row.addWidget(choose)
-        layout.addLayout(row)
+        folder_section.add_row(row=row)
         group_label = QLabel("Group (optional)")
         group_label.setObjectName("scan_videos_group_label")
-        layout.addWidget(group_label)
+        folder_section.add(widget=group_label)
         self._group = QLineEdit()
         self._group.setObjectName("scan_videos_group")
         self._group.setPlaceholderText("Optional group name...")
-        layout.addWidget(self._group)
+        folder_section.add(widget=self._group)
+        layout.addWidget(folder_section)
         self._scan_button = QPushButton("Scan Videos")
         self._scan_button.setObjectName("scan_videos_button")
         self._scan_button.clicked.connect(self._scan)

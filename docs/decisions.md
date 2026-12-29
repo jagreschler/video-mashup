@@ -802,6 +802,12 @@ Music Video can add one or more photo folders, including their subfolders, and a
 
 This snapshot is version `0.127.0`.
 
+## 2026-12-29 — Desktop tabs group controls in titled sections
+
+Music Video, Seamless Video, and each Tools sub-tab draw related controls inside a titled box with a border. Make, Scan, Import, and Link stay under the boxes with the status line. The choices and what Make does stay the same.
+
+This snapshot is version `0.128.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

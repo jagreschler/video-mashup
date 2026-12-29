@@ -14,6 +14,7 @@ from video_mashup.views.shape_choice import ShapeChoice
 from video_mashup.views.source_picker import SourcePicker
 from video_mashup.views.status_bar import StatusBar
 from video_mashup.views.tab_make_runner import TabMakeRunner
+from video_mashup.views.titled_section import TitledSection
 
 
 class SeamlessVideoTab(QWidget):
@@ -56,21 +57,18 @@ class SeamlessVideoTab(QWidget):
         layout.setSpacing(8)
         self.setLayout(layout)
         self._source = SourcePicker(topics=choices.topics, videos=choices.videos)
-        layout.addWidget(QLabel("Source"))
-        layout.addWidget(self._source)
+        TitledSection.place_around(layout=layout, title="Sources", widgets=(self._source,))
         self._length = LengthPicker()
-        layout.addWidget(self._length)
+        TitledSection.place_around(layout=layout, title="Length", widgets=(self._length,))
         self._shape = ShapeChoice(landscape_name="seamless_landscape", portrait_name="seamless_portrait")
-        layout.addWidget(self._shape)
         self._dates = QCheckBox("Different dates")
         self._dates.setObjectName("seamless_different_dates")
-        layout.addWidget(self._dates)
-        layout.addWidget(QLabel("Output folder"))
+        TitledSection.place_around(layout=layout, title="Orientation", widgets=(self._shape, self._dates))
         self._output = OutputFolderPicker(
             initial_folder=self._output_folder, input_name="seamless_output_folder",
             button_name="seamless_choose_output_folder", choose_folder=self._choose_output_folder,
         )
-        layout.addWidget(self._output)
+        TitledSection.place_around(layout=layout, title="Output", widgets=(self._output,))
         self._make_button = QPushButton("Make")
         self._make_button.setObjectName("seamless_make")
         self._make_button.clicked.connect(self._make)

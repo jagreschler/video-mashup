@@ -10,6 +10,7 @@ from video_mashup.repositories.song_library import SongLibrary
 from video_mashup.repositories.song_template_store import SongTemplateStore
 from video_mashup.views.link_template_fields import current_template_text, selected_audio_path, selected_template_name
 from video_mashup.views.template_action_buttons import TemplateActionButtons
+from video_mashup.views.titled_section import TitledSection
 
 
 class LinkTemplatesSection(QWidget):
@@ -55,11 +56,9 @@ class LinkTemplatesSection(QWidget):
         self._show_linked.setObjectName("show_linked_templates_checkbox")
         self._show_linked.setChecked(False)
         self._show_linked.toggled.connect(self._on_filter_toggled)
-        layout.addWidget(self._show_linked)
         self._templates = QListWidget()
         self._templates.setObjectName("link_templates_list")
         self._templates.currentRowChanged.connect(self._refresh_selection)
-        layout.addWidget(self._templates, 1)
         self._status = QLabel("")
         self._status.setObjectName("link_template_status")
         self._status.setWordWrap(True)
@@ -68,19 +67,20 @@ class LinkTemplatesSection(QWidget):
             reload_songs=self.reload_songs, on_songs_changed=self._on_songs_changed,
             prompt_rename=self._prompt_rename, confirm_delete=self._confirm_delete,
         )
-        layout.addWidget(self._actions)
         self._current = QLabel("")
         self._current.setObjectName("link_template_current")
         self._current.setWordWrap(True)
-        layout.addWidget(self._current)
+        templates = (self._show_linked, self._templates, self._actions, self._current)
+        templates_section = TitledSection.around(title="Templates", widgets=templates, stretch=1, stretch_at=1)
+        layout.addWidget(templates_section, 1)
         self._search = QLineEdit()
         self._search.setObjectName("link_template_audio_search")
         self._search.setPlaceholderText("Search scanned MP3s...")
         self._search.textChanged.connect(self._refresh_matches)
-        layout.addWidget(self._search)
         self._matches = QListWidget()
         self._matches.setObjectName("link_template_audio_matches")
-        layout.addWidget(self._matches, 1)
+        audio_section = TitledSection.around(title="MP3s", widgets=(self._search, self._matches), stretch=1)
+        layout.addWidget(audio_section, 1)
         button = QPushButton("Link Selected MP3")
         button.setObjectName("link_template_button")
         button.clicked.connect(self._link)

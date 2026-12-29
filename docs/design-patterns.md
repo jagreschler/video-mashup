@@ -318,12 +318,13 @@ A view is a desktop window or dialog. It shows choices and asks before a mash-up
 - `BackgroundTaskRunner` runs one callable on a worker thread and reports progress on the main thread. File: `src/video_mashup/views/background_task_runner.py`.
 - `BackgroundTaskWorker` calls the work function and emits success, failure, or progress. File: `src/video_mashup/views/background_task_worker.py`.
 - `TabMakeRunner` starts a make task, updates the status bar, retries a shorter plan after confirmation, and can show a warning when photo folders have no photos. File: `src/video_mashup/views/tab_make_runner.py`.
-- `MusicVideoTab` shows the source, song, shape, Different dates, photo fill, and output folder choices, makes one mash-up, and can reload songs or video groups. File: `src/video_mashup/views/music_video_tab.py`.
+- `TitledSection` draws a bordered box with a title and holds the controls for one part of a tab. File: `src/video_mashup/views/titled_section.py`.
+- `MusicVideoTab` shows Sources, Song, Orientation, Photos, and Output sections, makes one mash-up, and can reload songs or video groups. File: `src/video_mashup/views/music_video_tab.py`.
 - `PhotoFillControls` holds the optional photo folder list and the cutoff for short song cuts. File: `src/video_mashup/views/photo_fill_controls.py`.
 - `PhotoFolderList` adds photo folders and removes the selected folder. File: `src/video_mashup/views/photo_folder_list.py`.
 - `PhotoUnderPicker` shows the editable cutoff for filling short song cuts with photos. File: `src/video_mashup/views/photo_under_picker.py`.
 - `WarningDialog` shows a warning message with an OK button. File: `src/video_mashup/views/warning_dialog.py`.
-- `SeamlessVideoTab` shows the source, length, shape, Different dates, and output folder choices, makes one mash-up without a song, and can reload video groups. File: `src/video_mashup/views/seamless_video_tab.py`.
+- `SeamlessVideoTab` shows Sources, Length, Orientation, and Output sections, makes one mash-up without a song, and can reload video groups. File: `src/video_mashup/views/seamless_video_tab.py`.
 - `OutputFolderPicker` shows the current output folder and lets the user choose another folder. File: `src/video_mashup/views/output_folder_picker.py`.
 - `ShapeChoice` shows the Landscape and Portrait choices in an exclusive button group and returns the selected orientation. File: `src/video_mashup/views/shape_choice.py`.
 - `LengthPicker` sets a seamless target length with preset buttons and an editable seconds box. File: `src/video_mashup/views/length_picker.py`.

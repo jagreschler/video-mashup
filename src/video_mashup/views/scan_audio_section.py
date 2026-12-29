@@ -8,6 +8,7 @@ from video_mashup.commands.scan_audio import ScanAudio
 from video_mashup.queries.find_scanned_audio_folders import FindScannedAudioFolders
 from video_mashup.views.background_task_runner import BackgroundTaskRunner
 from video_mashup.views.status_bar import StatusBar
+from video_mashup.views.titled_section import TitledSection
 
 
 class ScanAudioSection(QWidget):
@@ -29,7 +30,7 @@ class ScanAudioSection(QWidget):
         layout.setContentsMargins(0, 8, 0, 0)
         layout.setSpacing(8)
         self.setLayout(layout)
-        layout.addWidget(QLabel("Scan Audio"))
+        folder_section = TitledSection(title="Audio folder")
         row = QHBoxLayout()
         self._folder = QLineEdit()
         self._folder.setObjectName("scan_audio_folder")
@@ -39,7 +40,8 @@ class ScanAudioSection(QWidget):
         choose.setObjectName("choose_audio_folder")
         choose.clicked.connect(self._choose)
         row.addWidget(choose)
-        layout.addLayout(row)
+        folder_section.add_row(row=row)
+        layout.addWidget(folder_section)
         self._scan_button = QPushButton("Scan Audio")
         self._scan_button.setObjectName("scan_audio_button")
         self._scan_button.clicked.connect(self._scan)
@@ -48,10 +50,11 @@ class ScanAudioSection(QWidget):
         self._status.setObjectName("scan_audio_status")
         self._status.setWordWrap(True)
         layout.addWidget(self._status)
-        layout.addWidget(QLabel("Scanned Folders"))
         self._folders = QListWidget()
         self._folders.setObjectName("scanned_audio_folders_list")
-        layout.addWidget(self._folders, 1)
+        folders_section = TitledSection(title="Scanned folders")
+        folders_section.add(widget=self._folders, stretch=1)
+        layout.addWidget(folders_section, 1)
         self._runner = BackgroundTaskRunner(parent=self)
         self._runner.progressed.connect(self._on_progress)
         self._runner.succeeded.connect(self._scan_done)

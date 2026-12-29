@@ -17,6 +17,7 @@ from video_mashup.views.song_picker import SongPicker
 from video_mashup.views.source_picker import SourcePicker
 from video_mashup.views.status_bar import StatusBar
 from video_mashup.views.tab_make_runner import TabMakeRunner
+from video_mashup.views.titled_section import TitledSection
 from video_mashup.views.warning_dialog import WarningDialog
 
 
@@ -59,23 +60,21 @@ class MusicVideoTab(QWidget):
         self.setLayout(layout)
         self._source = SourcePicker(topics=choices.topics, videos=choices.videos)
         self._song = SongPicker(song_groups=choices.song_groups)
-        layout.addWidget(QLabel("Source"))
-        layout.addWidget(self._source)
-        layout.addWidget(QLabel("Song"))
-        layout.addWidget(self._song, 1)
+        TitledSection.place_around(layout=layout, title="Sources", widgets=(self._source,))
+        TitledSection.place_around(
+            layout=layout, title="Song", widgets=(self._song,), stretch=1, section_stretch=1,
+        )
         self._shape = ShapeChoice(landscape_name="landscape", portrait_name="portrait")
-        layout.addWidget(self._shape)
         self._dates = QCheckBox("Different dates")
         self._dates.setObjectName("different_dates")
-        layout.addWidget(self._dates)
+        TitledSection.place_around(layout=layout, title="Orientation", widgets=(self._shape, self._dates))
         self._photos = PhotoFillControls(choose_folder=self._choose_photo_folder)
-        layout.addWidget(self._photos)
-        layout.addWidget(QLabel("Output folder"))
+        TitledSection.place_around(layout=layout, title="Photos", widgets=(self._photos,))
         self._output = OutputFolderPicker(
             initial_folder=self._output_folder, input_name="output_folder",
             button_name="choose_output_folder", choose_folder=self._choose_output_folder,
         )
-        layout.addWidget(self._output)
+        TitledSection.place_around(layout=layout, title="Output", widgets=(self._output,))
         self._make_button = QPushButton("Make")
         self._make_button.setObjectName("make")
         self._make_button.clicked.connect(self._make)
