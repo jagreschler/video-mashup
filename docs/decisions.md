@@ -790,6 +790,12 @@ When one or more photo folders are given, a music-video plan uses a photo for ev
 
 This snapshot is version `0.125.0`.
 
+## 2026-12-29 — Filmora XML presenters share text, rate, and timecode helpers
+
+The Final Cut Pro 7 presenters write clip text, frame rate, and timecode through one shared helper. Generated XML stays the same.
+
+This snapshot is version `0.126.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

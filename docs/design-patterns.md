@@ -286,6 +286,7 @@ A presenter turns a result into text or HTML. It does not read the database.
 - `AppendSongAudioTracks` splits quiet and song segments onto separate audio tracks and writes them with `AppendSlicedAudioTrack`. File: `src/video_mashup/presenters/append_song_audio_tracks.py`.
 - `RenderSongReviewXml` builds a Filmora review XML with the full source video and sliced song audio. File: `src/video_mashup/presenters/render_song_review_xml.py`.
 - `AppendFcpAudioClip` adds one song audio clip. The clip spans the sequence, or ends where the song ends when the project has a recap. File: `src/video_mashup/presenters/append_fcp_audio_clip.py`.
+- `AppendFcpXml` writes one XML text node, frame rate, or zeroed NDF timecode. File: `src/video_mashup/presenters/append_fcp_xml.py`.
 - `RenderPreviewHtml` builds the self-contained mash-up preview page. File: `src/video_mashup/presenters/render_preview_html.py`.
 - `FormatAmount` writes a count with its singular or plural word. File: `src/video_mashup/presenters/format_amount.py`.
 - `FormatLength` writes a length in seconds as minutes and seconds. File: `src/video_mashup/presenters/format_length.py`.
