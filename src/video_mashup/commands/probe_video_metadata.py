@@ -2,8 +2,8 @@ from pathlib import Path
 
 import cv2
 
-from video_mashup.commands.read_image_size import ReadImageSize
 from video_mashup.queries.is_still_image import IsStillImage
+from video_mashup.queries.read_image_size import ReadImageSize
 from video_mashup.value_objects.project_shot import ProjectShot
 from video_mashup.value_objects.video_metadata import VideoMetadata
 

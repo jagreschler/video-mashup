@@ -29,7 +29,6 @@ class AppendFcpImageClip:
         source = ET.SubElement(item, "sourcetrack")
         self._text(parent=source, tag="mediatype", value="video")
         self._text(parent=source, tag="trackindex", value="1")
-        self._motion(item=item)
 
     def _file(
         self, *, item: ET.Element, shot: ProjectShot, metadata: VideoMetadata,
@@ -54,15 +53,6 @@ class AppendFcpImageClip:
         sample = ET.SubElement(video, "samplecharacteristics")
         self._text(parent=sample, tag="width", value=str(metadata.width))
         self._text(parent=sample, tag="height", value=str(metadata.height))
-
-    def _motion(self, *, item: ET.Element) -> None:
-        filt = ET.SubElement(item, "filter")
-        effect = ET.SubElement(filt, "effect")
-        self._text(parent=effect, tag="name", value="Basic Motion")
-        self._text(parent=effect, tag="effectid", value="basic")
-        self._text(parent=effect, tag="effectcategory", value="motion")
-        self._text(parent=effect, tag="effecttype", value="motion")
-        self._text(parent=effect, tag="mediatype", value="video")
 
     def _timecode(self, *, parent: ET.Element, fps: int) -> None:
         timecode = ET.SubElement(parent, "timecode")

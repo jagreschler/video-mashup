@@ -24,7 +24,9 @@ class AppendFcpClip:
     ) -> None:
         checker = IsStillImage()
         still = checker.call(path=shot.video_path)
-        if still is True and audio is False:
+        if still is True:
+            if audio is True:
+                return
             writer = AppendFcpImageClip()
             writer.call(
                 track=track, shot=shot, metadata=metadata, clip=clip, fps=fps, index=index, file_ids=file_ids,

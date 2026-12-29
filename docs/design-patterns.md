@@ -29,7 +29,6 @@ A command does one job. The class name is a verb, and the method is `call`. Call
 - `RecordMashup` records one saved mash-up and the matched frame pairs from its shots. File: `src/video_mashup/commands/record_mashup.py`.
 - `WriteProjectFile` writes the pretty-printed mash-up JSON, creating parent folders when needed. File: `src/video_mashup/commands/write_project_file.py`.
 - `ProbeVideoMetadata` reads width, height, fps, and duration for each source video or still image. File: `src/video_mashup/commands/probe_video_metadata.py`.
-- `ReadImageSize` reads width and height from a still image. File: `src/video_mashup/commands/read_image_size.py`.
 - `PreviewMashups` reads planned mash-up JSON files and writes the HTML gallery. File: `src/video_mashup/commands/preview_mashups.py`.
 - `ExportTimeline` reads a project, probes videos, and writes the XML timeline. File: `src/video_mashup/commands/export_timeline.py`.
 - `ExportTimelineFolder` exports every JSON project in a folder as its own XML timeline. File: `src/video_mashup/commands/export_timeline_folder.py`.
@@ -85,6 +84,7 @@ A query answers a question and leaves the files alone.
 - `GroupStoredFrames` groups stored frames by video id. File: `src/video_mashup/queries/group_stored_frames.py`.
 - `ReadProjectFile` reads `mashup.json` and returns validated shots. File: `src/video_mashup/queries/read_project_file.py`.
 - `IsStillImage` reports whether a path is a `.jpg`, `.jpeg`, `.png`, or `.webp` still. File: `src/video_mashup/queries/is_still_image.py`.
+- `ReadImageSize` reads width and height from a still image. File: `src/video_mashup/queries/read_image_size.py`.
 - `FindVideoDate` returns the calendar date of a video from its path or stored modified time. File: `src/video_mashup/queries/find_video_date.py`.
 - `KeepsDatesApart` returns whether different dates stay on for these videos. File: `src/video_mashup/queries/keeps_dates_apart.py`.
 - `FindMissingVideos` returns stored videos in scope whose files are no longer on disk. File: `src/video_mashup/queries/find_missing_videos.py`.
