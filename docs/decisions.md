@@ -814,6 +814,12 @@ Music Video, Seamless Video, and each Tools sub-tab stack their titled boxes in 
 
 This snapshot is version `0.129.0`.
 
+## 2026-12-30 — Music Video make helpers became a presenter and a tab method
+
+The Music Video helper functions became `FormatMusicVideoMade` and a tab method that asks before a shorter video. The tab calls `MakeMashup` directly.
+
+This snapshot is version `0.129.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.
