@@ -31,11 +31,13 @@ def test_song_lists_show_eight_rows_at_the_default_size(tmp_path: Path) -> None:
     app = _app()
     window.show()
     app.processEvents()
-    assert window.height() <= 1100
+    assert window.height() <= 1258
     templated = window.findChild(QTableWidget, "templated_song_table")
     songs = window.findChild(QTableWidget, "song_table")
     assert _visible_rows(table=templated) >= 8
     assert _visible_rows(table=songs) >= 8
+    assert templated.visibleRegion().boundingRect().height() >= templated.height()
+    assert songs.visibleRegion().boundingRect().height() >= songs.height()
     splitter = window.findChild(QSplitter, "music_sections")
     sizes = splitter.sizes()
     song_height = sizes[1]

@@ -5,7 +5,7 @@ from PySide6.QtWidgets import QGroupBox, QHBoxLayout, QSizePolicy, QVBoxLayout, 
 class TitledSection(QGroupBox):
     def __init__(self, *, title: str, parent: QWidget | None = None) -> None:
         super().__init__(title, parent)
-        policy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+        policy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         self.setSizePolicy(policy)
         layout = QVBoxLayout()
         layout.setContentsMargins(6, 6, 6, 4)

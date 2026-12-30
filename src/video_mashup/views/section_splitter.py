@@ -1,5 +1,5 @@
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QResizeEvent
+from PySide6.QtGui import QShowEvent
 from PySide6.QtWidgets import QSplitter, QWidget
 
 
@@ -18,33 +18,87 @@ class SectionSplitter(QSplitter):
             "}"
         )
         self.setStyleSheet(handle_style)
-        self._preferred: tuple[int, ...] | None = None
-        self._ready_height = 0
-        self._moved = False
-        self.splitterMoved.connect(self._mark_moved)
+        self._stretch: list[int] = []
+        self._sized = False
 
-    def add(self, *, widget: QWidget, stretch: int = 0, minimum_height: int = 0) -> None:
-        if minimum_height > 0:
-            widget.setMinimumHeight(minimum_height)
+    def add(self, *, widget: QWidget, stretch: int = 0) -> None:
         self.addWidget(widget)
         index = self.count() - 1
         self.setStretchFactor(index, stretch)
+        self._stretch.append(stretch)
 
-    def prefer(self, *, sizes: tuple[int, ...], ready_height: int = 0) -> None:
-        self._preferred = sizes
-        self._ready_height = ready_height
-
-    def set_sizes(self, *, sizes: tuple[int, ...]) -> None:
-        chosen = list(sizes)
-        self.setSizes(chosen)
-
-    def resizeEvent(self, event: QResizeEvent) -> None:
-        super().resizeEvent(event)
-        if self._moved is True or self._preferred is None:
+    def showEvent(self, event: QShowEvent) -> None:
+        super().showEvent(event)
+        if self._sized is True:
             return
-        if self.height() < self._ready_height:
+        if self.height() <= 0:
             return
-        self.set_sizes(sizes=self._preferred)
+        self._sized = True
+        self._apply_hint_sizes()
 
-    def _mark_moved(self, _pos: int, _index: int) -> None:
-        self._moved = True
+    def _apply_hint_sizes(self) -> None:
+        count = self.count()
+        if count == 0:
+            return
+        handles = self.handleWidth() * (count - 1)
+        available = self.height() - handles
+        if available <= 0:
+            return
+        hints: list[int] = []
+        index = 0
+        while index < count:
+            widget = self.widget(index)
+            hint = widget.sizeHint().height()
+            hints.append(hint)
+            index = index + 1
+        sizes = self._sizes_from_hints(hints=hints, available=available)
+        self.setSizes(sizes)
+
+    def _sizes_from_hints(self, *, hints: list[int], available: int) -> list[int]:
+        fixed = 0
+        stretch_total = 0
+        index = 0
+        for hint in hints:
+            stretch = self._stretch[index]
+            if stretch == 0:
+                fixed = fixed + hint
+            else:
+                stretch_total = stretch_total + stretch
+            index = index + 1
+        if stretch_total == 0:
+            sizes = list(hints)
+            return sizes
+        remaining = available - fixed
+        if remaining < 0:
+            remaining = 0
+        sizes = []
+        index = 0
+        stretch_hints = 0
+        for hint in hints:
+            if self._stretch[index] > 0:
+                stretch_hints = stretch_hints + hint
+            index = index + 1
+        extra = remaining - stretch_hints
+        index = 0
+        for hint in hints:
+            stretch = self._stretch[index]
+            if stretch == 0:
+                sizes.append(hint)
+            elif extra >= 0:
+                share = hint + extra * stretch // stretch_total
+                sizes.append(share)
+            elif stretch_hints > 0:
+                share = remaining * hint // stretch_hints
+                sizes.append(share)
+            else:
+                sizes.append(0)
+            index = index + 1
+        leftover = available - sum(sizes)
+        if leftover != 0:
+            last = len(sizes) - 1
+            while last >= 0:
+                if self._stretch[last] > 0:
+                    sizes[last] = sizes[last] + leftover
+                    break
+                last = last - 1
+        return sizes

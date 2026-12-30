@@ -1,6 +1,9 @@
-from PySide6.QtWidgets import QCheckBox, QComboBox, QLabel, QLineEdit, QSizePolicy, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QCheckBox, QComboBox, QLabel, QLineEdit, QSizePolicy, QVBoxLayout, QWidget,
+)
 
 from video_mashup.presenters.format_length import FormatLength
+from video_mashup.views.song_group_matches import song_group_matches
 from video_mashup.value_objects.song_group import SongGroup
 from video_mashup.views.section_splitter import SectionSplitter
 from video_mashup.views.song_group_table import SongGroupTable
@@ -31,7 +34,7 @@ class SongPicker(QWidget):
     def _build(self) -> None:
         layout = QVBoxLayout()
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(2)
+        layout.setSpacing(4)
         self.setLayout(layout)
         splitter = SectionSplitter(object_name="song_lists")
         self._templated = TemplatedSongsSection(on_group_selected=self._on_templated)
@@ -39,7 +42,7 @@ class SongPicker(QWidget):
         songs_pane = QWidget()
         songs_layout = QVBoxLayout()
         songs_layout.setContentsMargins(0, 0, 0, 0)
-        songs_layout.setSpacing(2)
+        songs_layout.setSpacing(4)
         songs_pane.setLayout(songs_layout)
         songs_layout.addWidget(QLabel("All songs"))
         self._search = QLineEdit()
@@ -48,7 +51,7 @@ class SongPicker(QWidget):
         self._search.textChanged.connect(self._on_search)
         songs_layout.addWidget(self._search)
         builder = SongGroupTable()
-        self._table = builder.build(object_name="song_table", minimum_height=180)
+        self._table = builder.build(object_name="song_table", visible_rows=8)
         self._table.itemSelectionChanged.connect(self._on_selection)
         songs_layout.addWidget(self._table, 1)
         self._advanced_toggle = QCheckBox("Advanced")
@@ -58,7 +61,6 @@ class SongPicker(QWidget):
         self._panel = self._advanced_panel()
         songs_layout.addWidget(self._panel)
         splitter.add(widget=songs_pane, stretch=1)
-        splitter.prefer(sizes=(230, 276), ready_height=400)
         layout.addWidget(splitter, 1)
 
     def _advanced_panel(self) -> QWidget:
@@ -112,20 +114,11 @@ class SongPicker(QWidget):
         needle = query.casefold()
         matched: list[SongGroup] = []
         for group in self._groups:
-            if self._matches(group=group, needle=needle) is True:
+            matched_group = song_group_matches(group=group, needle=needle)
+            if matched_group is True:
                 matched.append(group)
         self._visible = tuple(matched)
         self._fill_table()
-
-    def _matches(self, *, group: SongGroup, needle: str) -> bool:
-        title = group.title.casefold()
-        if needle in title:
-            return True
-        for version in group.versions:
-            name = version.name.casefold()
-            if needle in name:
-                return True
-        return False
 
     def _fill_table(self) -> None:
         builder = SongGroupTable()

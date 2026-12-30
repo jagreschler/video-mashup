@@ -46,7 +46,7 @@ class MashupWindow(QWidget):
         tabs.addTab(self._tools_tab, "Tools")
         layout.addWidget(tabs)
         layout.addWidget(self._status_bar)
-        self.resize(520, 1100)
+        self.resize(520, 1258)
 
     def _songs_changed(self) -> None:
         loader = LoadUiChoices()
