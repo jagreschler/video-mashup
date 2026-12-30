@@ -1,4 +1,4 @@
-from video_mashup.value_objects.cached_video import CachedVideo
+from video_mashup.value_objects.cached_video import UNGROUPED, CachedVideo
 
 
 class TopicVideoPaths:
@@ -7,7 +7,7 @@ class TopicVideoPaths:
         for video in videos:
             group = video.group
             if group is None:
-                group = "(ungrouped)"
+                group = UNGROUPED
             if group == topic:
                 paths.append(video.path)
         return tuple(paths)

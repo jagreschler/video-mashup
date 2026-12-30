@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+UNGROUPED = "(ungrouped)"
+
 
 @dataclass(frozen=True)
 class CachedVideo:

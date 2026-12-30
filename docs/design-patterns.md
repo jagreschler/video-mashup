@@ -333,6 +333,7 @@ A view is a desktop window or dialog. It shows choices and asks before a mash-up
 - `LengthPicker` sets a seamless target length with preset buttons and an editable seconds box. The Length section title names the choice. File: `src/video_mashup/views/length_picker.py`.
 - `ToolsTab` shows Scan Videos, Scan Audio, Import Template, and Link Templates sub-tabs. File: `src/video_mashup/views/tools_tab.py`.
 - `ScanVideosSection` chooses a video folder and optional group, scans videos in the background, and reports progress. File: `src/video_mashup/views/scan_videos_section.py`.
+- `ScanGroupPicker` lists the existing groups in an editable box, accepts a new typed name, and treats an empty box as no group. File: `src/video_mashup/views/scan_group_picker.py`.
 - `ScanAudioSection` chooses an audio folder, scans it in the background, and lists already-scanned top-level folders with their entry counts. File: `src/video_mashup/views/scan_audio_section.py`.
 - `LinkTemplatesSection` lists unlinked templates by default, can show already-linked templates, suggests or searches scanned MP3s, and links the selected template to the chosen MP3. File: `src/video_mashup/views/link_templates_section.py`.
 - `fill_audio_match_list` puts scanned MP3 matches into the Link Templates list. File: `src/video_mashup/views/link_template_fields.py`.

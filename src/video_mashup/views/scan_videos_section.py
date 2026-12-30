@@ -6,6 +6,7 @@ from PySide6.QtWidgets import (
 
 from video_mashup.commands.scan_videos import ScanVideos
 from video_mashup.views.background_task_runner import BackgroundTaskRunner
+from video_mashup.views.scan_group_picker import ScanGroupPicker
 from video_mashup.views.section_splitter import SectionSplitter
 from video_mashup.views.status_bar import StatusBar
 from video_mashup.views.titled_section import TitledSection
@@ -44,9 +45,7 @@ class ScanVideosSection(QWidget):
         group_label = QLabel("Group (optional)")
         group_label.setObjectName("scan_videos_group_label")
         folder_section.add(widget=group_label)
-        self._group = QLineEdit()
-        self._group.setObjectName("scan_videos_group")
-        self._group.setPlaceholderText("Optional group name...")
+        self._group = ScanGroupPicker(db_path=self._db_path)
         folder_section.add(widget=self._group)
         splitter = SectionSplitter(object_name="scan_videos_sections")
         splitter.add(widget=folder_section, stretch=1)
@@ -86,12 +85,9 @@ class ScanVideosSection(QWidget):
             return
         if self._runner.is_running() is True:
             return
-        group_raw = self._group.text()
-        group = group_raw.strip()
+        group = self._group.group_name()
         self._scan_folder = folder
-        self._scan_group = None
-        if group != "":
-            self._scan_group = group
+        self._scan_group = group
         self._scan_button.setEnabled(False)
         if self._status_bar is not None:
             self._status_bar.start(label="Scanning videos...")
@@ -129,8 +125,12 @@ class ScanVideosSection(QWidget):
         self._scan_button.setEnabled(True)
         if self._status_bar is not None:
             self._status_bar.finish()
+        self._group.reload()
         if self._on_videos_changed is not None:
             self._on_videos_changed()
+
+    def reload_groups(self) -> None:
+        self._group.reload()
 
     def _scan_failed(self, error) -> None:
         self._status.setText(str(error))

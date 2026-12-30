@@ -73,3 +73,4 @@ class MashupWindow(QWidget):
         chosen = tuple(groups)
         self._music_tab.reload_groups(groups=chosen)
         self._seamless_tab.reload_groups(groups=chosen)
+        self._tools_tab.reload_groups()

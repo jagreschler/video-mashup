@@ -65,6 +65,9 @@ class ToolsTab(QWidget):
         self._import_section.reload_songs()
         self._link_section.reload_songs()
 
+    def reload_groups(self) -> None:
+        self._scan_videos_section.reload_groups()
+
     def _handle_songs_changed(self) -> None:
         self.reload_songs()
         if self._on_songs_changed is not None:
