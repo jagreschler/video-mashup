@@ -1,6 +1,15 @@
+from PySide6.QtCore import QSize
 from PySide6.QtWidgets import (
-    QFileDialog, QHBoxLayout, QListWidget, QPushButton, QVBoxLayout, QWidget,
+    QFileDialog, QHBoxLayout, QListWidget, QPushButton, QSizePolicy, QVBoxLayout, QWidget,
 )
+
+
+class _FolderList(QListWidget):
+    def sizeHint(self) -> QSize:
+        hint = super().sizeHint()
+        height = self.minimumHeight()
+        hint.setHeight(height)
+        return hint
 
 
 class PhotoFolderList(QWidget):
@@ -10,10 +19,13 @@ class PhotoFolderList(QWidget):
         layout = QVBoxLayout()
         layout.setContentsMargins(0, 0, 0, 0)
         self.setLayout(layout)
-        self._list = QListWidget()
+        self._list = _FolderList()
         self._list.setObjectName("photo_folder_list")
-        self._list.setMaximumHeight(72)
-        layout.addWidget(self._list)
+        minimum = self._two_row_height()
+        self._list.setMinimumHeight(minimum)
+        policy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+        self._list.setSizePolicy(policy)
+        layout.addWidget(self._list, 1)
         buttons = QHBoxLayout()
         add = QPushButton("Add Folder…")
         add.setObjectName("add_photo_folder")
@@ -38,6 +50,14 @@ class PhotoFolderList(QWidget):
             found.append(item.text())
             index = index + 1
         return tuple(found)
+
+    def _two_row_height(self) -> int:
+        self._list.addItem(" ")
+        row = self._list.sizeHintForRow(0)
+        self._list.takeItem(0)
+        frame = self._list.frameWidth() * 2
+        height = row * 2 + frame
+        return height
 
     def _add(self) -> None:
         path = ""

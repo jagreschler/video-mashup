@@ -1,23 +1,17 @@
-from PySide6.QtWidgets import QCheckBox, QLabel, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QLabel, QPushButton, QVBoxLayout, QWidget
 
 from video_mashup.commands.make_mashup import MakeMashup
 from video_mashup.errors.not_enough_content_error import NotEnoughContentError
-from video_mashup.presenters.format_amount import FormatAmount
-from video_mashup.presenters.format_length import FormatLength
+from video_mashup.presenters.format_music_video_made import FormatMusicVideoMade
 from video_mashup.queries.find_group_topic_counts import FindGroupTopicCounts
 from video_mashup.queries.load_ui_choices import LoadUiChoices
 from video_mashup.value_objects.song_group import SongGroup
 from video_mashup.value_objects.ui_choices import UiChoices
 from video_mashup.views.confirm_dialog import ConfirmDialog
 from video_mashup.views.mashup_confirm import MashupConfirm
-from video_mashup.views.output_folder_picker import OutputFolderPicker
-from video_mashup.views.photo_fill_controls import PhotoFillControls
-from video_mashup.views.shape_choice import ShapeChoice
-from video_mashup.views.song_picker import SongPicker
-from video_mashup.views.source_picker import SourcePicker
+from video_mashup.views.music_video_sections import MusicVideoSections
 from video_mashup.views.status_bar import StatusBar
 from video_mashup.views.tab_make_runner import TabMakeRunner
-from video_mashup.views.titled_section import TitledSection
 from video_mashup.views.warning_dialog import WarningDialog
 
 
@@ -59,32 +53,18 @@ class MusicVideoTab(QWidget):
         layout.setContentsMargins(8, 8, 8, 8)
         layout.setSpacing(4)
         self.setLayout(layout)
-        self._source = SourcePicker(topics=choices.topics, videos=choices.videos)
-        self._song = SongPicker(song_groups=choices.song_groups)
-        self._dates = QCheckBox("Different dates")
-        self._dates.setObjectName("different_dates")
-        sources = TitledSection(title="Sources")
-        sources.add(widget=self._source)
-        sources.add(widget=self._dates)
-        layout.addWidget(sources)
-        song = TitledSection(title="Song")
-        song.add(widget=self._song, stretch=1)
-        layout.addWidget(song, 1)
-        self._shape = ShapeChoice(landscape_name="landscape", portrait_name="portrait")
-        orientation = TitledSection(title="Orientation")
-        orientation.add(widget=self._shape)
-        layout.addWidget(orientation)
-        self._photos = PhotoFillControls(choose_folder=self._choose_photo_folder)
-        photos = TitledSection(title="Photos")
-        photos.add(widget=self._photos)
-        layout.addWidget(photos)
-        self._output = OutputFolderPicker(
-            initial_folder=self._output_folder, input_name="output_folder",
-            button_name="choose_output_folder", choose_folder=self._choose_output_folder,
+        sections = MusicVideoSections(
+            choices=choices, output_folder=self._output_folder,
+            choose_output_folder=self._choose_output_folder,
+            choose_photo_folder=self._choose_photo_folder,
         )
-        output = TitledSection(title="Output")
-        output.add(widget=self._output)
-        layout.addWidget(output)
+        self._source = sections.source
+        self._song = sections.song
+        self._dates = sections.dates
+        self._shape = sections.shape
+        self._photos = sections.photos
+        self._output = sections.output
+        layout.addWidget(sections.splitter, 1)
         self._make_button = QPushButton("Make")
         self._make_button.setObjectName("make")
         self._make_button.clicked.connect(self._make)
@@ -128,23 +108,22 @@ class MusicVideoTab(QWidget):
         self._runner.start(label="Preparing music video...", work=self._run_make, on_done=self._show_made)
 
     def _run_make(self, report, allow_shorter: bool):
-        maker = MakeMashup()
-        output_folder = self._chosen_output
-        made = maker.call(
-            db_path=self._db_path, output_folder=output_folder, topic=self._topic, song_name=self._song_name,
-            orientation=self._orientation, different_dates=self._different_dates, allow_shorter=allow_shorter,
+        make_mashup_command = MakeMashup()
+        made = make_mashup_command.call(
+            db_path=self._db_path, output_folder=self._chosen_output, topic=self._topic,
+            song_name=self._song_name, orientation=self._orientation,
+            different_dates=self._different_dates, allow_shorter=allow_shorter,
             video_names=self._video_names, on_progress=report,
             photo_folders=self._photo_folders, photo_under=self._photo_under_seconds,
         )
         return made
 
     def _show_made(self, made) -> None:
-        formatter = FormatLength()
-        length = formatter.call(seconds=made.duration_seconds)
-        amount = FormatAmount()
-        clips = amount.call(count=made.shot_count, singular="clip", plural="clips")
-        self._status.setText(f"Made {self._song_name} ({clips}, {length}) -> {made.output_path}")
+        formatter = FormatMusicVideoMade()
+        text = formatter.call(song_name=self._song_name, made=made)
+        self._status.setText(text)
 
     def _confirm_short(self, error: NotEnoughContentError) -> bool:
         allowed = self._prompts.shorter(parent=self, confirm=self._confirm, error=error)
         return allowed
+

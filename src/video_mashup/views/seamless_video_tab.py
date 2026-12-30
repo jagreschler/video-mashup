@@ -10,6 +10,8 @@ from video_mashup.value_objects.ui_choices import UiChoices
 from video_mashup.views.confirm_dialog import ConfirmDialog
 from video_mashup.views.length_picker import LengthPicker
 from video_mashup.views.output_folder_picker import OutputFolderPicker
+from video_mashup.views.seamless_topic_counts import seamless_topic_counts
+from video_mashup.views.section_splitter import SectionSplitter
 from video_mashup.views.shape_choice import ShapeChoice
 from video_mashup.views.source_picker import SourcePicker
 from video_mashup.views.status_bar import StatusBar
@@ -36,20 +38,8 @@ class SeamlessVideoTab(QWidget):
     def reload_groups(self, *, groups: tuple[str, ...]) -> None:
         loader = LoadUiChoices()
         choices = loader.call(db_path=self._db_path)
-        topics = self._topics_for(groups=groups, topics=choices.topics)
+        topics = seamless_topic_counts(groups=groups, topics=choices.topics)
         self._source.set_library(topics=topics, videos=choices.videos)
-
-    def _topics_for(
-        self, *, groups: tuple[str, ...], topics: tuple[tuple[str, int], ...],
-    ) -> tuple[tuple[str, int], ...]:
-        counts = {}
-        for name, count in topics:
-            counts[name] = count
-        chosen = []
-        for name in groups:
-            count = counts.get(name, 0)
-            chosen.append((name, count))
-        return tuple(chosen)
 
     def _build(self, *, choices: UiChoices) -> None:
         layout = QVBoxLayout()
@@ -62,22 +52,24 @@ class SeamlessVideoTab(QWidget):
         sources = TitledSection(title="Sources")
         sources.add(widget=self._source)
         sources.add(widget=self._dates)
-        layout.addWidget(sources)
         self._length = LengthPicker()
         length = TitledSection(title="Length")
         length.add(widget=self._length)
-        layout.addWidget(length)
         self._shape = ShapeChoice(landscape_name="seamless_landscape", portrait_name="seamless_portrait")
         orientation = TitledSection(title="Orientation")
         orientation.add(widget=self._shape)
-        layout.addWidget(orientation)
         self._output = OutputFolderPicker(
             initial_folder=self._output_folder, input_name="seamless_output_folder",
             button_name="seamless_choose_output_folder", choose_folder=self._choose_output_folder,
         )
         output = TitledSection(title="Output")
         output.add(widget=self._output)
-        layout.addWidget(output)
+        splitter = SectionSplitter(object_name="seamless_sections")
+        splitter.add(widget=sources)
+        splitter.add(widget=length)
+        splitter.add(widget=orientation)
+        splitter.add(widget=output)
+        layout.addWidget(splitter, 1)
         self._make_button = QPushButton("Make")
         self._make_button.setObjectName("seamless_make")
         self._make_button.clicked.connect(self._make)
@@ -121,7 +113,8 @@ class SeamlessVideoTab(QWidget):
         if needed is False:
             return True
         message = "Different dates won't do anything. Every video of that orientation has the same date."
-        return self._confirm.call(parent=self, message=message, button="Make it anyway")
+        allowed = self._confirm.call(parent=self, message=message, button="Make it anyway")
+        return allowed
 
     def _run_make(self, report, allow_shorter: bool):
         maker = MakeSeamlessMashup()
@@ -145,4 +138,5 @@ class SeamlessVideoTab(QWidget):
         formatter = FormatLength()
         length = formatter.call(seconds=error.length_seconds)
         message = f"There's not enough content for a full video. The shorter one would be {length}."
-        return self._confirm.call(parent=self, message=message, button="Make the shorter one")
+        allowed = self._confirm.call(parent=self, message=message, button="Make the shorter one")
+        return allowed

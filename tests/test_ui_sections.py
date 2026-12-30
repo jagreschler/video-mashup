@@ -3,7 +3,7 @@ from pathlib import Path
 
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 
-from PySide6.QtWidgets import QApplication, QCheckBox, QGroupBox, QLabel, QPushButton, QTabWidget
+from PySide6.QtWidgets import QApplication, QCheckBox, QGroupBox, QLabel, QPushButton, QSplitter, QTabWidget
 from video_mashup.queries.load_ui_choices import LoadUiChoices
 from video_mashup.views.mashup_window import MashupWindow
 
@@ -47,10 +47,19 @@ def test_tools_subtabs_group_controls_and_leave_actions_outside(tmp_path: Path) 
 
 
 def _titles(*, widget) -> tuple[str, ...]:
-    boxes = widget.findChildren(QGroupBox)
+    splitter = widget.findChild(QSplitter)
     found = []
-    for box in boxes:
-        found.append(box.title())
+    if splitter is None:
+        boxes = widget.findChildren(QGroupBox)
+        for box in boxes:
+            found.append(box.title())
+        return tuple(found)
+    index = 0
+    while index < splitter.count():
+        child = splitter.widget(index)
+        if isinstance(child, QGroupBox) is True:
+            found.append(child.title())
+        index = index + 1
     return tuple(found)
 
 

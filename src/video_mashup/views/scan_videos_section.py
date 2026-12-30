@@ -6,6 +6,7 @@ from PySide6.QtWidgets import (
 
 from video_mashup.commands.scan_videos import ScanVideos
 from video_mashup.views.background_task_runner import BackgroundTaskRunner
+from video_mashup.views.section_splitter import SectionSplitter
 from video_mashup.views.status_bar import StatusBar
 from video_mashup.views.titled_section import TitledSection
 
@@ -47,7 +48,9 @@ class ScanVideosSection(QWidget):
         self._group.setObjectName("scan_videos_group")
         self._group.setPlaceholderText("Optional group name...")
         folder_section.add(widget=self._group)
-        layout.addWidget(folder_section)
+        splitter = SectionSplitter(object_name="scan_videos_sections")
+        splitter.add(widget=folder_section, stretch=1)
+        layout.addWidget(splitter, 1)
         self._scan_button = QPushButton("Scan Videos")
         self._scan_button.setObjectName("scan_videos_button")
         self._scan_button.clicked.connect(self._scan)
@@ -56,7 +59,6 @@ class ScanVideosSection(QWidget):
         self._status.setObjectName("scan_videos_status")
         self._status.setWordWrap(True)
         layout.addWidget(self._status)
-        layout.addStretch(1)
         self._runner = BackgroundTaskRunner(parent=self)
         self._runner.progressed.connect(self._on_progress)
         self._runner.succeeded.connect(self._scan_done)

@@ -292,6 +292,7 @@ A presenter turns a result into text or HTML. It does not read the database.
 - `RenderPreviewHtml` builds the self-contained mash-up preview page. File: `src/video_mashup/presenters/render_preview_html.py`.
 - `FormatAmount` writes a count with its singular or plural word. File: `src/video_mashup/presenters/format_amount.py`.
 - `FormatLength` writes a length in seconds as minutes and seconds. File: `src/video_mashup/presenters/format_length.py`.
+- `FormatMusicVideoMade` writes the Music Video status line with the song name, clip count, length, and output path. File: `src/video_mashup/presenters/format_music_video_made.py`.
 - `CleanSongTitle` turns a scanned song name into a clean display title. File: `src/video_mashup/presenters/clean_song_title.py`.
 
 ## Event
@@ -319,7 +320,9 @@ A view is a desktop window or dialog. It shows choices and asks before a mash-up
 - `BackgroundTaskWorker` calls the work function and emits success, failure, or progress. File: `src/video_mashup/views/background_task_worker.py`.
 - `TabMakeRunner` starts a make task, updates the status bar, retries a shorter plan after confirmation, and can show a warning when photo folders have no photos. File: `src/video_mashup/views/tab_make_runner.py`.
 - `TitledSection` draws a bordered box with a title and holds the controls for one part of a tab. File: `src/video_mashup/views/titled_section.py`.
+- `SectionSplitter` stacks those boxes vertically, keeps a visible drag handle between them, and does not let a box collapse away. File: `src/video_mashup/views/section_splitter.py`.
 - `MusicVideoTab` shows Sources, Song, Orientation, Photos, and Output sections. Different dates sits in Sources. File: `src/video_mashup/views/music_video_tab.py`.
+- `MusicVideoSections` builds those Music Video sections and stacks them in a vertical splitter. File: `src/video_mashup/views/music_video_sections.py`.
 - `PhotoFillControls` holds the optional photo folder list and the cutoff for short song cuts. File: `src/video_mashup/views/photo_fill_controls.py`.
 - `PhotoFolderList` adds photo folders and removes the selected folder. File: `src/video_mashup/views/photo_folder_list.py`.
 - `PhotoUnderPicker` shows the editable cutoff for filling short song cuts with photos. File: `src/video_mashup/views/photo_under_picker.py`.
@@ -337,7 +340,7 @@ A view is a desktop window or dialog. It shows choices and asks before a mash-up
 - `ImportSongTemplateSection` chooses a Filmora XML file, lists its audio tracks, warns when video clips will be ignored, picks a new or existing song, and imports the song template. File: `src/video_mashup/views/import_song_template_section.py`.
 - `ExistingSongPicker` searches saved songs for Import Song Template and can switch to New song. File: `src/video_mashup/views/existing_song_picker.py`.
 - `SongXmlChooser` chooses a Filmora XML file, lists its audio tracks, and reports how many video clips the file contains. File: `src/video_mashup/views/song_xml_chooser.py`.
-- `SongPicker` searches song groups, shows a templates section above the full song table, highlights a templated song, can pick a version, and can reload the song groups. File: `src/video_mashup/views/song_picker.py`.
+- `SongPicker` searches song groups, shows a templates list and the full song list in a vertical splitter, highlights a templated song, can pick a version, and can reload the song groups. File: `src/video_mashup/views/song_picker.py`.
 - `TemplatedSongsSection` lists song groups that already have a template, shows an empty-state label when none do, and reports the selected group. File: `src/video_mashup/views/templated_songs_section.py`.
 - `SongGroupTable` builds a two-column song table and fills it from song groups. File: `src/video_mashup/views/song_group_table.py`.
 - `StyleTemplatedSongRow` paints a templated song row with a light green background and dark green text. File: `src/video_mashup/views/style_templated_song_row.py`.

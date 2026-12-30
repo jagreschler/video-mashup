@@ -109,7 +109,7 @@ A rerun rebuilds the table and drops rows for videos that are gone or were scann
 
 `video-mashup ui` opens a desktop window for making a mash-up.
 The window has three tabs: Music Video, Seamless Video, and Tools.
-Related controls sit in titled boxes with a border. Make, Scan, Import, and Link stay under those boxes with the status line.
+Related controls sit in titled boxes with a border. Drag the divider between two boxes to make one taller and the other shorter. Inside Song, drag between Songs with templates and All songs. The window opens 520 pixels wide and up to 1100 tall, or shorter when the screen is shorter, and it can be dragged wider, narrower, or taller. A section does not collapse away. Make, Scan, Import, and Link stay under those boxes with the status line.
 Tools has four sub-tabs: Scan Videos, Scan Audio, Import Template, and Link Templates.
 Music Video lists scanned topics and songs. Choose a topic or one folder inside it, a song, and Landscape or Portrait, then press Make.
 Photos is optional. Add Folder… adds a photo folder, Remove Selected drops the highlighted folder, and an empty list makes a video-only mash-up. Photos for cuts under sets the cutoff in seconds, default 4. A cutoff that is not a number greater than 0 shows a warning and makes nothing. If the chosen folders have no photos, Make shows that warning.
