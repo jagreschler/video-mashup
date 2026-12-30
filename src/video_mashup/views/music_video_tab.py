@@ -85,6 +85,8 @@ class MusicVideoTab(QWidget):
         splitter.add(widget=orientation)
         splitter.add(widget=photos)
         splitter.add(widget=output)
+        hints = [sources.sizeHint().height(), song.sizeHint().height(), orientation.sizeHint().height(), photos.sizeHint().height(), output.sizeHint().height()]
+        splitter.setSizes(hints)
         layout.addWidget(splitter, 1)
         self._make_button = QPushButton("Make")
         self._make_button.setObjectName("make")

@@ -1,4 +1,4 @@
-from PySide6.QtWidgets import QTabWidget, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QApplication, QTabWidget, QVBoxLayout, QWidget
 
 from video_mashup import __version__
 from video_mashup.queries.load_ui_choices import LoadUiChoices
@@ -46,7 +46,17 @@ class MashupWindow(QWidget):
         tabs.addTab(self._tools_tab, "Tools")
         layout.addWidget(tabs)
         layout.addWidget(self._status_bar)
-        self.resize(520, 1258)
+        height = self._open_height()
+        self.resize(520, height)
+
+    def _open_height(self) -> int:
+        screen = QApplication.primaryScreen()
+        available = 1100
+        if screen is not None:
+            geometry = screen.availableGeometry()
+            available = geometry.height()
+        height = min(1100, available)
+        return height
 
     def _songs_changed(self) -> None:
         loader = LoadUiChoices()

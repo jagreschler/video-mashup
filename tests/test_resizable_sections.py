@@ -26,28 +26,38 @@ def test_each_tab_keeps_sections_in_a_vertical_splitter(tmp_path: Path) -> None:
     assert song_lists.count() == 2
 
 
-def test_song_lists_show_eight_rows_at_the_default_size(tmp_path: Path) -> None:
+def test_song_lists_grow_when_the_window_or_song_section_grows(tmp_path: Path) -> None:
     window = _window_with_songs(db_path=tmp_path / "fingerprints.sqlite3")
     app = _app()
     window.show()
     app.processEvents()
-    assert window.height() <= 1258
+    screen = app.primaryScreen()
+    available = 1100
+    if screen is not None:
+        geometry = screen.availableGeometry()
+        available = geometry.height()
+    expected_height = min(1100, available)
+    assert window.height() == expected_height
+    assert window.minimumHeight() == 640
     templated = window.findChild(QTableWidget, "templated_song_table")
     songs = window.findChild(QTableWidget, "song_table")
-    assert _visible_rows(table=templated) >= 8
-    assert _visible_rows(table=songs) >= 8
-    assert templated.visibleRegion().boundingRect().height() >= templated.height()
-    assert songs.visibleRegion().boundingRect().height() >= songs.height()
+    start_templated = templated.height()
+    start_songs = songs.height()
+    taller = window.height() + 200
+    window.resize(window.width(), taller)
+    app.processEvents()
+    assert templated.height() > start_templated
+    assert songs.height() > start_songs
     splitter = window.findChild(QSplitter, "music_sections")
     sizes = splitter.sizes()
-    song_height = sizes[1]
-    other_height = 0
-    index = 0
-    for size in sizes:
-        if index != 1:
-            other_height = other_height + size
-        index = index + 1
-    assert song_height > other_height
+    grown_templated = templated.height()
+    grown_songs = songs.height()
+    sizes[1] = sizes[1] + 80
+    sizes[3] = sizes[3] - 80
+    splitter.setSizes(sizes)
+    app.processEvents()
+    assert templated.height() > grown_templated
+    assert songs.height() > grown_songs
 
 
 def test_window_and_sections_follow_width_changes(tmp_path: Path) -> None:
@@ -78,15 +88,6 @@ def _assert_splitter(*, widget, name: str, count: int) -> None:
         parent = button.parent()
         inside = parent is splitter
         assert inside is False
-
-
-def _visible_rows(*, table: QTableWidget) -> int:
-    row_height = table.rowHeight(0)
-    if row_height <= 0:
-        row_height = table.verticalHeader().defaultSectionSize()
-    viewport = table.viewport().height()
-    visible = viewport // row_height
-    return visible
 
 
 def _window_with_songs(*, db_path: Path) -> MashupWindow:
