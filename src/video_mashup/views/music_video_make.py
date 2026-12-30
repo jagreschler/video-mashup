@@ -1,4 +1,5 @@
 from video_mashup.commands.make_mashup import MakeMashup
+from video_mashup.errors.not_enough_content_error import NotEnoughContentError
 from video_mashup.presenters.format_amount import FormatAmount
 from video_mashup.presenters.format_length import FormatLength
 
@@ -17,6 +18,13 @@ def run_music_video_make(
         photo_folders=photo_folders, photo_under=photo_under,
     )
     return made
+
+
+def bind_music_video_short(*, prompts, parent, confirm):
+    def confirm_short(error: NotEnoughContentError) -> bool:
+        allowed = prompts.shorter(parent=parent, confirm=confirm, error=error)
+        return allowed
+    return confirm_short
 
 
 def music_video_made_text(*, song_name: str, made) -> str:

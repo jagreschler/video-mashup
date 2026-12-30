@@ -1,13 +1,12 @@
 from PySide6.QtWidgets import QCheckBox, QLabel, QPushButton, QVBoxLayout, QWidget
 
-from video_mashup.errors.not_enough_content_error import NotEnoughContentError
 from video_mashup.queries.find_group_topic_counts import FindGroupTopicCounts
 from video_mashup.queries.load_ui_choices import LoadUiChoices
 from video_mashup.value_objects.song_group import SongGroup
 from video_mashup.value_objects.ui_choices import UiChoices
 from video_mashup.views.confirm_dialog import ConfirmDialog
 from video_mashup.views.mashup_confirm import MashupConfirm
-from video_mashup.views.music_video_make import music_video_made_text, run_music_video_make
+from video_mashup.views.music_video_make import bind_music_video_short, music_video_made_text, run_music_video_make
 from video_mashup.views.output_folder_picker import OutputFolderPicker
 from video_mashup.views.photo_fill_controls import PhotoFillControls
 from video_mashup.views.section_splitter import SectionSplitter
@@ -85,7 +84,11 @@ class MusicVideoTab(QWidget):
         splitter.add(widget=orientation)
         splitter.add(widget=photos)
         splitter.add(widget=output)
-        hints = [sources.sizeHint().height(), song.sizeHint().height(), orientation.sizeHint().height(), photos.sizeHint().height(), output.sizeHint().height()]
+        hints = []
+        for section in (sources, song, orientation, photos, output):
+            hint = section.sizeHint()
+            height = hint.height()
+            hints.append(height)
         splitter.setSizes(hints)
         layout.addWidget(splitter, 1)
         self._make_button = QPushButton("Make")
@@ -96,9 +99,10 @@ class MusicVideoTab(QWidget):
         self._status.setObjectName("status")
         self._status.setWordWrap(True)
         layout.addWidget(self._status)
+        confirm_short = bind_music_video_short(prompts=self._prompts, parent=self, confirm=self._confirm)
         self._runner = TabMakeRunner(
             button=self._make_button, status=self._status, status_bar=self._status_bar,
-            confirm_short=self._confirm_short, parent=self, warn=self._warn,
+            confirm_short=confirm_short, parent=self, warn=self._warn,
         )
 
     def _make(self) -> None:
@@ -143,7 +147,3 @@ class MusicVideoTab(QWidget):
     def _show_made(self, made) -> None:
         text = music_video_made_text(song_name=self._song_name, made=made)
         self._status.setText(text)
-
-    def _confirm_short(self, error: NotEnoughContentError) -> bool:
-        allowed = self._prompts.shorter(parent=self, confirm=self._confirm, error=error)
-        return allowed
