@@ -1,4 +1,4 @@
-from video_mashup.value_objects.cached_video import CachedVideo
+from video_mashup.value_objects.cached_video import UNGROUPED, CachedVideo
 
 
 class FindGroups:
@@ -15,5 +15,5 @@ class FindGroups:
         for name in sorted(counts):
             rows.append((name, counts[name]))
         if ungrouped > 0:
-            rows.append(("(ungrouped)", ungrouped))
+            rows.append((UNGROUPED, ungrouped))
         return tuple(rows)

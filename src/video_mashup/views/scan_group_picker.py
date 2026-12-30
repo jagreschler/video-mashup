@@ -1,7 +1,9 @@
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QComboBox, QVBoxLayout, QWidget
 
-from video_mashup.queries.load_ui_choices import LoadUiChoices
+from video_mashup.queries.find_groups import FindGroups
+from video_mashup.repositories.fingerprint_store import FingerprintStore
+from video_mashup.value_objects.cached_video import UNGROUPED
 
 
 class ScanGroupPicker(QWidget):
@@ -35,11 +37,14 @@ class ScanGroupPicker(QWidget):
 
     def reload(self) -> None:
         current = self._combo.currentText()
-        loader = LoadUiChoices()
-        choices = loader.call(db_path=self._db_path)
+        store = FingerprintStore(path=self._db_path)
+        with store:
+            videos = store.list_videos()
+        finder = FindGroups()
+        topics = finder.call(videos=videos)
         self._combo.clear()
-        for name, _count in choices.topics:
-            if name == "(ungrouped)":
+        for name, _count in topics:
+            if name == UNGROUPED:
                 continue
             self._combo.addItem(name)
         self._combo.setEditText(current)
