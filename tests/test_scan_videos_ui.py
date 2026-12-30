@@ -4,7 +4,7 @@ from pathlib import Path
 
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 
-from PySide6.QtWidgets import QApplication, QLabel, QLineEdit, QPushButton, QTabWidget
+from PySide6.QtWidgets import QApplication, QComboBox, QLabel, QLineEdit, QPushButton, QTabWidget
 from video_builders import patterned_frame, write_video
 from video_mashup.commands.scan_videos import ScanVideos
 from video_mashup.value_objects.scan_result import ScanResult
@@ -21,7 +21,9 @@ def test_tools_has_scan_videos_subtab_and_controls(tmp_path: Path) -> None:
     group_label = tab.findChild(QLabel, "scan_videos_group_label")
     assert group_label is not None
     assert group_label.text() == "Group (optional)"
-    assert tab.findChild(QLineEdit, "scan_videos_group") is not None
+    group_input = tab.findChild(QComboBox, "scan_videos_group")
+    assert group_input is not None
+    assert group_input.isEditable() is True
     assert tab.findChild(QPushButton, "scan_videos_button") is not None
     assert tab.findChild(QLabel, "scan_videos_status") is not None
 
@@ -50,8 +52,8 @@ def test_scan_videos_calls_command_and_notifies(tmp_path: Path) -> None:
     tab = _tab(db_path=tmp_path / "fingerprints.sqlite3", on_videos_changed=on_changed, scan_videos_command=fake)
     folder_input = tab.findChild(QLineEdit, "scan_videos_folder")
     folder_input.setText(str(folder))
-    group_input = tab.findChild(QLineEdit, "scan_videos_group")
-    group_input.setText("  beach  ")
+    group_input = tab.findChild(QComboBox, "scan_videos_group")
+    group_input.setEditText("  beach  ")
     scan = tab.findChild(QPushButton, "scan_videos_button")
     scan.click()
     _wait(scan=scan)
@@ -60,7 +62,7 @@ def test_scan_videos_calls_command_and_notifies(tmp_path: Path) -> None:
     assert fake.calls[0]["group"] == "beach"
     assert "Scanned 1 video(s), 0 cached, 0 duplicate(s), 4 frame(s) stored." in status.text()
     assert changed["count"] >= 1
-    group_input.setText("   ")
+    group_input.setEditText("   ")
     scan.click()
     _wait(scan=scan)
     assert fake.calls[1]["group"] is None

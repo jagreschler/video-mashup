@@ -820,6 +820,12 @@ The Music Video helper functions became `FormatMusicVideoMade` and a tab method 
 
 This snapshot is version `0.129.0`.
 
+## 2026-12-30 — Scan Videos lists existing groups
+
+The Scan Videos group box is an editable list of the groups already stored in the library, sorted by name. A new name can still be typed, and an empty box still means no group. The list refreshes after a scan and when the topic lists refresh. Group storage is unchanged.
+
+This snapshot is version `0.130.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.
