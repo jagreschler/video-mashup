@@ -14,10 +14,8 @@ from video_mashup.views.titled_section import TitledSection
 class MusicVideoSections:
     def __init__(
         self, *, choices: UiChoices, output_folder: str,
-        choose_output_folder=None, choose_photo_folder=None, preferences=None,
+        choose_output_folder=None, choose_photo_folder=None, preferences=NoUiPreferences(),
     ) -> None:
-        if preferences is None:
-            preferences = NoUiPreferences()
         self.source = SourcePicker(topics=choices.topics, videos=choices.videos)
         self.song = SongPicker(song_groups=choices.song_groups)
         self.dates = QCheckBox("Different dates")
@@ -34,11 +32,10 @@ class MusicVideoSections:
         photos = TitledSection(title="Photos")
         photos.add(widget=self.photos, stretch=1)
         initial_output = preferences.music_output_folder(default=output_folder)
-        save_output = lambda folder: preferences.save_music_output_folder(folder=folder)
         self.output = OutputFolderPicker(
             initial_folder=initial_output, input_name="output_folder",
             button_name="choose_output_folder", choose_folder=choose_output_folder,
-            on_changed=save_output,
+            on_changed=preferences.save_music_output_folder,
         )
         output = TitledSection(title="Output")
         output.add(widget=self.output)

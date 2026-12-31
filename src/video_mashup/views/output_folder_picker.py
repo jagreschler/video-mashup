@@ -48,4 +48,4 @@ class OutputFolderPicker(QWidget):
         if self._on_changed is None:
             return
         folder = self.folder()
-        self._on_changed(folder)
+        self._on_changed(folder=folder)

@@ -15,11 +15,9 @@ class MashupWindow(QWidget):
     def __init__(
         self, *, db_path: str, choices: UiChoices, output_folder: str = ".",
         confirm_dialog: ConfirmDialog | None = None, choose_folder=None, metadata_reader=None,
-        choose_xml_file=None, preferences=None, choose_photo_folder=None, choose_output_folder=None,
+        choose_xml_file=None, preferences=NoUiPreferences(), choose_photo_folder=None, choose_output_folder=None,
     ) -> None:
         super().__init__()
-        if preferences is None:
-            preferences = NoUiPreferences()
         self._db_path = db_path
         title = f"Video Mash-up (v{__version__})"
         self.setWindowTitle(title)

@@ -7,11 +7,11 @@ from video_mashup.views.photo_under_picker import PhotoUnderPicker
 
 
 class PhotoFillControls(QWidget):
-    def __init__(self, *, choose_folder=None, preferences=None, parent: QWidget | None = None) -> None:
+    def __init__(
+        self, *, choose_folder=None, preferences=NoUiPreferences(), parent: QWidget | None = None,
+    ) -> None:
         super().__init__(parent)
         self._preferences = preferences
-        if self._preferences is None:
-            self._preferences = NoUiPreferences()
         policy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self.setSizePolicy(policy)
         layout = QVBoxLayout()

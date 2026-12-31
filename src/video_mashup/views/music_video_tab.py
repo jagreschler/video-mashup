@@ -5,6 +5,7 @@ from video_mashup.errors.not_enough_content_error import NotEnoughContentError
 from video_mashup.presenters.format_music_video_made import FormatMusicVideoMade
 from video_mashup.queries.find_group_topic_counts import FindGroupTopicCounts
 from video_mashup.queries.load_ui_choices import LoadUiChoices
+from video_mashup.repositories.no_ui_preferences import NoUiPreferences
 from video_mashup.value_objects.song_group import SongGroup
 from video_mashup.value_objects.ui_choices import UiChoices
 from video_mashup.views.confirm_dialog import ConfirmDialog
@@ -20,7 +21,7 @@ class MusicVideoTab(QWidget):
         self, *, db_path: str, choices: UiChoices, output_folder: str = ".",
         confirm_dialog: ConfirmDialog | None = None, choose_output_folder=None,
         status_bar: StatusBar | None = None, choose_photo_folder=None, warn=None,
-        preferences=None,
+        preferences=NoUiPreferences(),
     ) -> None:
         super().__init__()
         self._db_path = db_path
