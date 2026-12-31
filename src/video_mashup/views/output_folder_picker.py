@@ -19,7 +19,7 @@ class OutputFolderPicker(QWidget):
         self._input = QLineEdit(self._initial)
         self._input.setObjectName(input_name)
         self._input.setPlaceholderText("Choose an output folder...")
-        self._input.textChanged.connect(self._changed)
+        self._input.editingFinished.connect(self._changed)
         layout.addWidget(self._input)
         button = QPushButton("Choose Folder...")
         button.setObjectName(button_name)
@@ -42,8 +42,9 @@ class OutputFolderPicker(QWidget):
         if path is None or path == "":
             return
         self._input.setText(path)
+        self._changed()
 
-    def _changed(self, _text: str) -> None:
+    def _changed(self) -> None:
         if self._on_changed is None:
             return
         folder = self.folder()

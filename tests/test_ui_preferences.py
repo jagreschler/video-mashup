@@ -30,6 +30,7 @@ def test_photo_cutoff_is_remembered_in_the_next_window(tmp_path: Path) -> None:
     window = _window(tmp_path=tmp_path, prefs_path=prefs_path)
     cutoff = window.findChild(QLineEdit, "photo_under")
     cutoff.setText("3.5")
+    cutoff.editingFinished.emit()
     window.close()
     again = _window(tmp_path=tmp_path, prefs_path=prefs_path)
     remembered = again.findChild(QLineEdit, "photo_under")

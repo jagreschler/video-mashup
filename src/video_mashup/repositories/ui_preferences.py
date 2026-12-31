@@ -3,9 +3,6 @@ from pathlib import Path
 from PySide6.QtCore import QSettings
 
 from video_mashup.queries.parse_photo_under import ParsePhotoUnder
-from video_mashup.value_objects.plan_defaults import PlanDefaults
-
-_DEFAULTS = PlanDefaults()
 
 
 class UiPreferences:
@@ -36,16 +33,15 @@ class UiPreferences:
         self._settings.setValue("photo_folders", stored)
         self._settings.sync()
 
-    def photo_under_text(self) -> str:
-        raw = self._settings.value("photo_under", "")
-        default_text = self._default_under_text()
+    def photo_under_text(self) -> str | None:
+        raw = self._settings.value("photo_under", None)
         if raw is None:
-            return default_text
+            return None
         text = str(raw)
         parser = ParsePhotoUnder()
         parsed = parser.call(text=text)
         if parsed is None:
-            return default_text
+            return None
         shown = text.strip()
         return shown
 
@@ -57,7 +53,7 @@ class UiPreferences:
         folder = self._saved_output_folder(key="music_output_folder", default=default)
         return folder
 
-    def save_music_output_folder(self, folder: str) -> None:
+    def save_music_output_folder(self, *, folder: str) -> None:
         self._settings.setValue("music_output_folder", folder)
         self._settings.sync()
 
@@ -65,7 +61,7 @@ class UiPreferences:
         folder = self._saved_output_folder(key="seamless_output_folder", default=default)
         return folder
 
-    def save_seamless_output_folder(self, folder: str) -> None:
+    def save_seamless_output_folder(self, *, folder: str) -> None:
         self._settings.setValue("seamless_output_folder", folder)
         self._settings.sync()
 
@@ -81,9 +77,3 @@ class UiPreferences:
         if exists is False:
             return default
         return text
-
-    def _default_under_text(self) -> str:
-        default_text = str(_DEFAULTS.photo_under)
-        if default_text.endswith(".0"):
-            default_text = default_text[:-2]
-        return default_text

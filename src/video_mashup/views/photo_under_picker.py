@@ -20,7 +20,7 @@ class PhotoUnderPicker(QWidget):
             default_text = default_text[:-2]
         self._input.setText(default_text)
         self._input.setMaximumWidth(56)
-        self._input.textChanged.connect(self._changed)
+        self._input.editingFinished.connect(self._changed)
         row.addWidget(self._input)
         row.addWidget(QLabel("s"))
         row.addStretch()
@@ -32,7 +32,7 @@ class PhotoUnderPicker(QWidget):
     def set_text(self, *, text: str) -> None:
         self._input.setText(text)
 
-    def _changed(self, _text: str) -> None:
+    def _changed(self) -> None:
         if self._on_changed is None:
             return
         self._on_changed()

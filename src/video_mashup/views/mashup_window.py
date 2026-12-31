@@ -2,6 +2,7 @@ from PySide6.QtWidgets import QApplication, QTabWidget, QVBoxLayout, QWidget
 
 from video_mashup import __version__
 from video_mashup.queries.load_ui_choices import LoadUiChoices
+from video_mashup.repositories.no_ui_preferences import NoUiPreferences
 from video_mashup.value_objects.ui_choices import UiChoices
 from video_mashup.views.confirm_dialog import ConfirmDialog
 from video_mashup.views.music_video_tab import MusicVideoTab
@@ -17,6 +18,8 @@ class MashupWindow(QWidget):
         choose_xml_file=None, preferences=None, choose_photo_folder=None, choose_output_folder=None,
     ) -> None:
         super().__init__()
+        if preferences is None:
+            preferences = NoUiPreferences()
         self._db_path = db_path
         title = f"Video Mash-up (v{__version__})"
         self.setWindowTitle(title)

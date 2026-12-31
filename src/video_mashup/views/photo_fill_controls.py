@@ -1,6 +1,7 @@
 from PySide6.QtWidgets import QSizePolicy, QVBoxLayout, QWidget
 
 from video_mashup.queries.parse_photo_under import ParsePhotoUnder
+from video_mashup.repositories.no_ui_preferences import NoUiPreferences
 from video_mashup.views.photo_folder_list import PhotoFolderList
 from video_mashup.views.photo_under_picker import PhotoUnderPicker
 
@@ -9,6 +10,8 @@ class PhotoFillControls(QWidget):
     def __init__(self, *, choose_folder=None, preferences=None, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._preferences = preferences
+        if self._preferences is None:
+            self._preferences = NoUiPreferences()
         policy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self.setSizePolicy(policy)
         layout = QVBoxLayout()
@@ -34,21 +37,17 @@ class PhotoFillControls(QWidget):
         return parsed
 
     def _load(self) -> None:
-        if self._preferences is None:
-            return
         folders = self._preferences.photo_folders()
         self._folders.set_folders(folders=folders)
         text = self._preferences.photo_under_text()
+        if text is None:
+            return
         self._under.set_text(text=text)
 
     def _save_folders(self) -> None:
-        if self._preferences is None:
-            return
         folders = self._folders.folders()
         self._preferences.save_photo_folders(folders=folders)
 
     def _save_under(self) -> None:
-        if self._preferences is None:
-            return
         text = self._under.text()
         self._preferences.save_photo_under(text=text)

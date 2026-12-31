@@ -232,6 +232,7 @@ A repository reads and writes stored data. Other code asks the repository instea
 - `AudioLibrary` creates the `audio_files` table, upserts one audio file by path, links a filepath to a song, lists files for one song, lists every indexed file, counts songs with a linked audio file, and deletes hidden rows. File: `src/video_mashup/repositories/audio_library.py`.
 - `ScannedAudioFolderStore` creates the `scanned_audio_folders` table, upserts one scanned folder by path, and lists every recorded folder. File: `src/video_mashup/repositories/scanned_audio_folder_store.py`.
 - `UiPreferences` reads and writes the desktop photo folders, photo cutoff, and output folders in `QSettings`. File: `src/video_mashup/repositories/ui_preferences.py`.
+- `NoUiPreferences` is the do-nothing stand-in when the window has no saved settings. File: `src/video_mashup/repositories/no_ui_preferences.py`.
 
 ## Entry point
 
