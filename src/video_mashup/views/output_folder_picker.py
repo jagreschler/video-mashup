@@ -6,18 +6,20 @@ from PySide6.QtWidgets import QFileDialog, QHBoxLayout, QLineEdit, QPushButton, 
 class OutputFolderPicker(QWidget):
     def __init__(
         self, *, initial_folder: str, input_name: str, button_name: str,
-        choose_folder=None, parent: QWidget | None = None,
+        choose_folder=None, on_changed=None, parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
         resolved = Path(initial_folder).expanduser().resolve()
         self._initial = str(resolved)
         self._choose_folder = choose_folder
+        self._on_changed = on_changed
         layout = QHBoxLayout()
         layout.setContentsMargins(0, 0, 0, 0)
         self.setLayout(layout)
         self._input = QLineEdit(self._initial)
         self._input.setObjectName(input_name)
         self._input.setPlaceholderText("Choose an output folder...")
+        self._input.textChanged.connect(self._changed)
         layout.addWidget(self._input)
         button = QPushButton("Choose Folder...")
         button.setObjectName(button_name)
@@ -40,3 +42,9 @@ class OutputFolderPicker(QWidget):
         if path is None or path == "":
             return
         self._input.setText(path)
+
+    def _changed(self, _text: str) -> None:
+        if self._on_changed is None:
+            return
+        folder = self.folder()
+        self._on_changed(folder)

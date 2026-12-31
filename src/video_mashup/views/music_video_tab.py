@@ -20,12 +20,14 @@ class MusicVideoTab(QWidget):
         self, *, db_path: str, choices: UiChoices, output_folder: str = ".",
         confirm_dialog: ConfirmDialog | None = None, choose_output_folder=None,
         status_bar: StatusBar | None = None, choose_photo_folder=None, warn=None,
+        preferences=None,
     ) -> None:
         super().__init__()
         self._db_path = db_path
         self._output_folder = output_folder
         self._choose_output_folder = choose_output_folder
         self._choose_photo_folder = choose_photo_folder
+        self._preferences = preferences
         self._status_bar = status_bar
         self._confirm = confirm_dialog
         if self._confirm is None:
@@ -57,6 +59,7 @@ class MusicVideoTab(QWidget):
             choices=choices, output_folder=self._output_folder,
             choose_output_folder=self._choose_output_folder,
             choose_photo_folder=self._choose_photo_folder,
+            preferences=self._preferences,
         )
         self._source = sections.source
         self._song = sections.song

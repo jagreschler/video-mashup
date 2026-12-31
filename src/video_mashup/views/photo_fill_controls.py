@@ -6,17 +6,19 @@ from video_mashup.views.photo_under_picker import PhotoUnderPicker
 
 
 class PhotoFillControls(QWidget):
-    def __init__(self, *, choose_folder=None, parent: QWidget | None = None) -> None:
+    def __init__(self, *, choose_folder=None, preferences=None, parent: QWidget | None = None) -> None:
         super().__init__(parent)
+        self._preferences = preferences
         policy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self.setSizePolicy(policy)
         layout = QVBoxLayout()
         layout.setContentsMargins(0, 0, 0, 0)
         self.setLayout(layout)
-        self._folders = PhotoFolderList(choose_folder=choose_folder)
+        self._folders = PhotoFolderList(choose_folder=choose_folder, on_changed=self._save_folders)
         layout.addWidget(self._folders, 1)
-        self._under = PhotoUnderPicker()
+        self._under = PhotoUnderPicker(on_changed=self._save_under)
         layout.addWidget(self._under)
+        self._load()
 
     def folders(self) -> tuple[str, ...]:
         found = self._folders.folders()
@@ -30,3 +32,23 @@ class PhotoFillControls(QWidget):
             warn("Photos for cuts under must be a number greater than 0.")
             return None
         return parsed
+
+    def _load(self) -> None:
+        if self._preferences is None:
+            return
+        folders = self._preferences.photo_folders()
+        self._folders.set_folders(folders=folders)
+        text = self._preferences.photo_under_text()
+        self._under.set_text(text=text)
+
+    def _save_folders(self) -> None:
+        if self._preferences is None:
+            return
+        folders = self._folders.folders()
+        self._preferences.save_photo_folders(folders=folders)
+
+    def _save_under(self) -> None:
+        if self._preferences is None:
+            return
+        text = self._under.text()
+        self._preferences.save_photo_under(text=text)

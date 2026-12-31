@@ -13,7 +13,7 @@ from video_mashup.views.titled_section import TitledSection
 class MusicVideoSections:
     def __init__(
         self, *, choices: UiChoices, output_folder: str,
-        choose_output_folder=None, choose_photo_folder=None,
+        choose_output_folder=None, choose_photo_folder=None, preferences=None,
     ) -> None:
         self.source = SourcePicker(topics=choices.topics, videos=choices.videos)
         self.song = SongPicker(song_groups=choices.song_groups)
@@ -27,12 +27,18 @@ class MusicVideoSections:
         self.shape = ShapeChoice(landscape_name="landscape", portrait_name="portrait")
         orientation = TitledSection(title="Orientation")
         orientation.add(widget=self.shape)
-        self.photos = PhotoFillControls(choose_folder=choose_photo_folder)
+        self.photos = PhotoFillControls(choose_folder=choose_photo_folder, preferences=preferences)
         photos = TitledSection(title="Photos")
         photos.add(widget=self.photos, stretch=1)
+        initial_output = output_folder
+        save_output = None
+        if preferences is not None:
+            initial_output = preferences.music_output_folder(default=output_folder)
+            save_output = preferences.save_music_output_folder
         self.output = OutputFolderPicker(
-            initial_folder=output_folder, input_name="output_folder",
+            initial_folder=initial_output, input_name="output_folder",
             button_name="choose_output_folder", choose_folder=choose_output_folder,
+            on_changed=save_output,
         )
         output = TitledSection(title="Output")
         output.add(widget=self.output)

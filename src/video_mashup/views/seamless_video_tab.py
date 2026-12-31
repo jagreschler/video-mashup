@@ -23,12 +23,13 @@ class SeamlessVideoTab(QWidget):
     def __init__(
         self, *, db_path: str, choices: UiChoices, output_folder: str = ".",
         confirm_dialog: ConfirmDialog | None = None, choose_output_folder=None,
-        status_bar: StatusBar | None = None,
+        status_bar: StatusBar | None = None, preferences=None,
     ) -> None:
         super().__init__()
         self._db_path = db_path
         self._output_folder = output_folder
         self._choose_output_folder = choose_output_folder
+        self._preferences = preferences
         self._status_bar = status_bar
         self._confirm = confirm_dialog
         if self._confirm is None:
@@ -58,9 +59,15 @@ class SeamlessVideoTab(QWidget):
         self._shape = ShapeChoice(landscape_name="seamless_landscape", portrait_name="seamless_portrait")
         orientation = TitledSection(title="Orientation")
         orientation.add(widget=self._shape)
+        output_folder = self._output_folder
+        save_output = None
+        if self._preferences is not None:
+            output_folder = self._preferences.seamless_output_folder(default=self._output_folder)
+            save_output = self._preferences.save_seamless_output_folder
         self._output = OutputFolderPicker(
-            initial_folder=self._output_folder, input_name="seamless_output_folder",
+            initial_folder=output_folder, input_name="seamless_output_folder",
             button_name="seamless_choose_output_folder", choose_folder=self._choose_output_folder,
+            on_changed=save_output,
         )
         output = TitledSection(title="Output")
         output.add(widget=self._output)

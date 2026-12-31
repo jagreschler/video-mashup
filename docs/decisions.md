@@ -826,6 +826,12 @@ The Scan Videos group box is an editable list of the groups already stored in th
 
 This snapshot is version `0.130.0`.
 
+## 2026-12-31 — Desktop UI remembers photo and output settings
+
+The desktop window saves the Music Video photo folders, the photo cutoff, and each make tab's output folder in Qt `QSettings`. Those values are per-user app settings, not mash-up data, so they stay out of SQLite. A missing saved output folder falls back to the launch default, and an invalid saved cutoff falls back to 4.
+
+This snapshot is version `0.131.0`.
+
 ## 2026-12-18 — Release tag matches pyproject.toml
 
 When a pull request merge lands on `main`, the release workflow reads `version` from `pyproject.toml` and tags `v<version>` if that tag is not already on the remote. The GitHub Release notes are the merged pull request body, or the commit message when no pull request is found.

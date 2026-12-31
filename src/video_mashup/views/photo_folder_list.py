@@ -13,9 +13,10 @@ class _FolderList(QListWidget):
 
 
 class PhotoFolderList(QWidget):
-    def __init__(self, *, choose_folder=None, parent: QWidget | None = None) -> None:
+    def __init__(self, *, choose_folder=None, on_changed=None, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._choose_folder = choose_folder
+        self._on_changed = on_changed
         layout = QVBoxLayout()
         layout.setContentsMargins(0, 0, 0, 0)
         self.setLayout(layout)
@@ -51,6 +52,11 @@ class PhotoFolderList(QWidget):
             index = index + 1
         return tuple(found)
 
+    def set_folders(self, *, folders: tuple[str, ...]) -> None:
+        self._list.clear()
+        for folder in folders:
+            self._list.addItem(folder)
+
     def _two_row_height(self) -> int:
         self._list.addItem(" ")
         row = self._list.sizeHintForRow(0)
@@ -73,6 +79,7 @@ class PhotoFolderList(QWidget):
         if path in existing:
             return
         self._list.addItem(path)
+        self._notify()
 
     def _remove(self) -> None:
         row = self._list.currentRow()
@@ -81,3 +88,9 @@ class PhotoFolderList(QWidget):
         taken = self._list.takeItem(row)
         if taken is None:
             return
+        self._notify()
+
+    def _notify(self) -> None:
+        if self._on_changed is None:
+            return
+        self._on_changed()
